@@ -33,13 +33,13 @@ export interface Biome {
 
 export const BIOMES: Record<BiomeId, Biome> = {
   meadow: {
-    ink: { tint: [0.9, 1.02, 0.72], high: 0 },
-    groundA: 0x5f9a36, groundB: 0x82b143, groundC: 0xb8c24e, rockA: 0x75695f, rockB: 0xb2a48f, roadA: 0xc2a071, roadB: 0x8f6d49, cobble: 0.35,
-    shore: 0xd6c384, peak: 0xf0efe6, peakH: 16, waterShallow: 0x5ed1c7, waterDeep: 0x1b6d94, lava: false,
+    ink: { tint: [0.92, 1, 0.98], high: 0.28 },
+    groundA: 0x34784e, groundB: 0x66a34f, groundC: 0xc1ce62, rockA: 0x75695f, rockB: 0xb2a48f, roadA: 0xd6a572, roadB: 0xa76b49, cobble: 0.35,
+    shore: 0xb9a564, peak: 0xf0efe6, peakH: 16, waterShallow: 0x45c9b6, waterDeep: 0x156f95, lava: false,
     zenith: 0x4388d8, horizon: 0xffe2b4, low: 0xf7c293, cloudLit: 0xfff4e2, cloudShade: 0xd99b84,
-    sunColor: 0xffe2b5, sunI: 3.6, sunDir: [-0.62, 0.72, 0.38], hemiSky: 0xc8dcff, hemiGround: 0x74803e, hemiI: 1.25, envI: 0.45,
-    fog: 0xf3d3a8, fogDensity: 0.0026, rim: 0xffd9a8, grass: [0x4a8a2f, 0xa7c94e], grassDensity: 1, flowers: [0xffe25c, 0xff7d7d, 0xffffff, 0xd9a0ff],
-    ambient: 'pollen', rays: 7, rayColor: 0xffe6b0, grade: { lift: [0.012, 0.004, 0], gain: [1.05, 1.01, 0.96], sat: 1.14 },
+    sunColor: 0xffe8c9, sunI: 3.35, sunDir: [-0.62, 0.72, 0.38], hemiSky: 0xc8dcff, hemiGround: 0x74803e, hemiI: 1.25, envI: 0.45,
+    fog: 0xadd4db, fogDensity: 0.002, rim: 0xffd9a8, grass: [0x2e7044, 0x92c84f], grassDensity: 1, flowers: [0xffe25c, 0xff7d7d, 0xffffff, 0xd9a0ff],
+    ambient: 'pollen', rays: 7, rayColor: 0xffe6b0, grade: { lift: [0.012, 0.004, 0], gain: [1.02, 1, 1.02], sat: 1.06 },
     music: { root: 62, scale: 'lydian', bpm: 84 },
   },
   forest: {
@@ -75,7 +75,7 @@ export const BIOMES: Record<BiomeId, Biome> = {
   desert: {
     ink: { tint: [1.04, 0.98, 0.84], high: 0.45 },
     groundA: 0xe3b269, groundB: 0xd59d55, groundC: 0xf0d092, rockA: 0xa35933, rockB: 0xe6a763, roadA: 0xb08554, roadB: 0x83603e, cobble: 0.55,
-    shore: 0xd9b36c, peak: 0xf3d7a3, peakH: 22, waterShallow: 0x5ed1c7, waterDeep: 0x1b6d94, lava: false,
+    shore: 0xd9b36c, peak: 0xf3d7a3, peakH: 22, waterShallow: 0x45c9b6, waterDeep: 0x156f95, lava: false,
     zenith: 0x3e62a8, horizon: 0xffbd7c, low: 0xeb8e5e, cloudLit: 0xffe4c0, cloudShade: 0xc66a58,
     sunColor: 0xffcd96, sunI: 3.9, sunDir: [0.7, 0.55, 0.45], hemiSky: 0xbcc7ee, hemiGround: 0xc0833f, hemiI: 1.1, envI: 0.4,
     fog: 0xf0c08c, fogDensity: 0.0032, rim: 0xffc890, grass: [0xa59045, 0xdcc472], grassDensity: 0.16, flowers: [0xff8ca0],

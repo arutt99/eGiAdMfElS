@@ -416,23 +416,47 @@ export function lanternGeo() {
   const m = new MB();
   const metal = new MB();
   const core = new MB();
-  const gold: [number, number] = [0xb07f2b, 0xffd98a];
-  m.cyl(2.3, 2.7, 0.55, [0x6d6a72, 0x9d958d], { p: [0, 0.28, 0], wobble: 0.05 }, 16);
-  m.cyl(1.75, 2.1, 0.5, [0x7c7770, 0xb1a899], { p: [0, 0.8, 0], wobble: 0.04 }, 14);
-  for (let i = 0; i < 10; i++) {
-    const a = (i / 10) * Math.PI * 2;
-    m.ico(0.35, [0x6d6a72, 0x9d958d], { p: [Math.cos(a) * 2.5, 0.25, Math.sin(a) * 2.5], s: [1.1, 0.8, 1.1] }, 0);
+  const gold: [number, number] = [0xb35d20, 0xffdc77];
+  const slate: [number, number] = [0x26314a, 0x59748a];
+  const enamel: [number, number] = [0x12324a, 0x278487];
+  const stone: [number, number] = [0x655770, 0xc6b49b];
+  const band = (radius: number, y: number, width: number) =>
+    metal.torus(radius, width, gold, { p: [0, y, 0], r: [Math.PI / 2, 0, 0] }, 6, 24);
+
+  // Stepped dais with a compass rose set into the stone.
+  m.cyl(2.45, 2.68, 0.48, stone, { p: [0, 0.2, 0], wobble: 0.045 }, 16);
+  m.cyl(2.12, 2.28, 0.36, slate, { p: [0, 0.6, 0] }, 16);
+  m.cyl(2.18, 2.12, 0.14, stone, { p: [0, 0.84, 0] }, 16);
+  band(2.1, 0.91, 0.044);
+  for (let i = 0; i < 16; i++) {
+    const a = i * Math.PI / 8;
+    metal.add(new THREE.OctahedronGeometry(1), gold, {
+      p: [1.54 * Math.sin(a), 0.91, 1.54 * Math.cos(a)], r: [0, a, 0], s: [0.115, 0.06, i % 2 ? 0.26 : 0.52],
+    });
   }
-  m.lathe([[1.25, 1.05], [0.64, 1.5], [0.46, 2.6], [0.72, 3.0], [0.98, 3.12], [0, 3.14]], [0x7c7770, 0xc4b9a6], { wobble: 0.02 }, 12);
-  metal.torus(0.98, 0.08, gold, { p: [0, 3.14, 0], r: [Math.PI / 2, 0, 0] }, 6, 22);
-  metal.torus(0.98, 0.08, gold, { p: [0, 5.65, 0], r: [Math.PI / 2, 0, 0] }, 6, 22);
+  m.lathe([[1.25, 0.91], [1.18, 1.16], [0.76, 1.44], [0.51, 2.42], [0.83, 2.71], [1.35, 2.95], [1.22, 3.15], [0, 3.15]], slate, {}, 12);
+  band(1.16, 1.16, 0.08);
+  band(0.72, 1.52, 0.08);
+  band(0.58, 2.44, 0.08);
+  band(1.31, 2.98, 0.1);
+  band(1.14, 3.16, 0.07);
+
+  // Faceted copper roof and brass ribs. Leave the center clear for the flame.
+  m.lathe([[0, 5.68], [1.56, 5.68], [1.52, 5.88], [0.85, 6.19], [0.5, 6.68], [0.26, 6.85], [0, 6.85]], enamel, { flat: true }, 12);
+  band(1.55, 5.76, 0.085);
+  band(0.52, 6.66, 0.07);
   for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * Math.PI * 2;
-    metal.cyl(0.055, 0.07, 2.55, gold, { p: [Math.cos(a) * 0.98, 4.4, Math.sin(a) * 0.98] }, 6);
+    const a = i * Math.PI / 3;
+    const x = Math.sin(a), z = Math.cos(a);
+    metal.cyl(0.066, 0.09, 2.55, gold, { p: [x * 1.1, 4.42, z * 1.1] }, 6);
+    for (const y of [3.32, 5.5]) metal.crystal(0.16, 0.55, gold, { p: [x * 1.1, y, z * 1.1] });
+    metal.crystal(0.13, 0.56, gold, { p: [x * 1.52, 5.87, z * 1.52] });
+    metal.add(new THREE.BoxGeometry(0.08, 0.09, 0.82).rotateX(0.43), gold, { p: [x * 1.2, 6.045, z * 1.2], r: [0, a, 0] });
   }
-  metal.lathe([[1.22, 5.65], [0.56, 6.5], [0.14, 7.05], [0.08, 7.5], [0, 7.6]], gold, {}, 10);
-  metal.torus(0.22, 0.04, gold, { p: [0, 7.72, 0] }, 5, 16);
-  core.sphere(0.72, [0xff9a2e, 0xfff0b5], { gain: 6, s: [1, 1.42, 1] }, 18, 14);
+  metal.cyl(0.2, 0.36, 0.28, gold, { p: [0, 6.94, 0] }, 8);
+  metal.torus(0.41, 0.075, gold, { p: [0, 7.44, 0] }, 6, 20);
+  metal.crystal(0.16, 0.45, gold, { p: [0, 7.44, 0] });
+  core.lathe([[0, -1.16], [0.42, -0.87], [0.69, -0.36], [0.62, 0.16], [0.29, 0.75], [0, 1.26]], [0xff7516, 0xfff5bb], { gain: INK ? 5 : 2.8 }, 16);
   return { base: m.build(), metal: metal.build(), core: core.build(), coreY: 4.4, height: 7.8 };
 }
 
