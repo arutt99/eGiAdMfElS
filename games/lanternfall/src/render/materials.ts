@@ -60,6 +60,8 @@ export interface PaintOpts {
   wind?: number;
   rim?: number;
   brush?: number;
+  foliage?: boolean;
+  grass?: boolean;
 }
 
 const PAINT_VERT_HEAD = /* glsl */ `
@@ -181,7 +183,8 @@ export function paint<T extends THREE.Material>(mat: T, opts: PaintOpts = {}): T
       `)
       .replace('#include <project_vertex>', /* glsl */ `
         #include <project_vertex>
-        vec4 pWorld = vec4(transformed, 1.0);
+        // Anchor the brushwork to the rest pose so it moves with the leaves.
+        vec4 pWorld = vec4(position, 1.0);
         #ifdef USE_INSTANCING
           pWorld = instanceMatrix * pWorld;
         #endif
@@ -197,6 +200,15 @@ export function paint<T extends THREE.Material>(mat: T, opts: PaintOpts = {}): T
           float bm = (b * 0.6 + b2 * 0.4) - 0.5;
           diffuseColor.rgb *= 1.0 + bm * 0.62 * uBrushAmt;
           diffuseColor.rgb += bm * vec3(0.05, 0.015, -0.045) * uBrushAmt;
+          ${opts.foliage ? /* glsl */ `
+          // Cross the brush directions to break up long streaks on vertical faces.
+          float crossBrush = texture2D(uBrush, vPWorld.xy * 0.17 - vPWorld.z * vec2(0.11, 0.13)).r;
+          float dapples = 0.38 * bm + 0.62 * (crossBrush - 0.5);
+          float fleck = smoothstep(0.038, 0.088, dapples);
+          float shade = 1.0 - smoothstep(-0.075, 0.012, dapples);
+          diffuseColor.rgb *= mix(vec3(1.0), vec3(0.67, 0.78, 0.9), shade);
+          diffuseColor.rgb += (diffuseColor.rgb + 0.06) * vec3(0.46, 0.32, 0.13) * fleck;
+          ` : ''}
         }
       `)
       .replace('#include <emissivemap_fragment>', /* glsl */ `
@@ -208,8 +220,14 @@ export function paint<T extends THREE.Material>(mat: T, opts: PaintOpts = {}): T
         }
         ` : ''}
       `);
+    if (opts.grass) {
+      // The blades use upward normals on both faces. Undo Three's back-face
+      // flip so the reverse side takes the same sunlight as the front.
+      s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>',
+        '#include <normal_fragment_begin>\nnormal *= faceDirection;');
+    }
   };
-  mat.customProgramCacheKey = () => `paint-${wind}-${rim}-${brush}-${mat.type}`;
+  mat.customProgramCacheKey = () => `paint-${wind}-${rim}-${brush}-${mat.type}-${!!opts.foliage}-${!!opts.grass}`;
   return mat;
 }
 
@@ -226,7 +244,7 @@ export const Mats = {
 export function initMaterials() {
   shared.uBrush.value = makeBrushTexture();
   Mats.std = paint(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.04 }));
-  Mats.stdFoliage = paint(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 }), { wind: 0.0042, rim: 1.3 });
+  Mats.stdFoliage = paint(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 }), { wind: 0.0042, rim: 1.3, foliage: true });
   Mats.metal = paint(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.72 }), { brush: 0.5 });
   Mats.glow = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: true });
   if (INK) {

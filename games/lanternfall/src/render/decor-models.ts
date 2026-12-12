@@ -8,6 +8,7 @@ export interface DecorGeo {
   /** Wind-swayed foliage. */
   leaf?: THREE.BufferGeometry;
   glow?: THREE.BufferGeometry;
+  sails?: THREE.BufferGeometry;
 }
 
 const BARK: [number, number] = [0x3f2a1e, 0x6e4c32];
@@ -17,8 +18,18 @@ const SAND: [number, number] = [0xb9884f, 0xeac88b];
 const OBS: [number, number] = [0x15111a, 0x3d3145];
 
 function canopy(l: MB, blobs: [number, number, number, number][], col: [number, number]) {
-  for (const [x, y, z, r] of blobs) {
-    l.ico(r, col, { p: [x, y, z], wobble: r * 0.12, wobbleFreq: 1.6, flat: false, puff: 0.75 }, 2);
+  // Break the silhouette with small sprays at the edge of each crown. A
+  // simpler central mesh keeps the combined triangle count below the old one.
+  for (const [i, [x, y, z, r]] of blobs.entries()) {
+    l.ico(r, col, { p: [x, y, z], wobble: r * 0.15, flat: false, puff: 0.8 }, 1);
+    for (let j = 0; j < 3; j++) {
+      const a = i * 2.4 + j * 2.1;
+      const d = r * (j === 0 ? 0.54 : 0.82);
+      l.ico(r * (j === 0 ? 0.39 : 0.34), col, {
+        p: [x + Math.cos(a) * d, y + r * (j === 0 ? 0.64 : 0.3), z + Math.sin(a) * d],
+        s: [1.18, 0.87, 1], puff: 0.85, gain: 0.86 + j * 0.14,
+      }, 0);
+    }
   }
 }
 
@@ -46,14 +57,14 @@ const builders: Record<string, () => DecorGeo> = {
   oak() {
     const m = new MB(); const l = new MB();
     trunk(m, 2.6, 0.4, BARK);
-    canopy(l, [[0, 3.6, 0, 1.75], [1.15, 3.05, 0.35, 1.15], [-1.1, 3.1, -0.3, 1.2], [0.2, 2.95, -1.1, 1.05], [-0.3, 3.0, 1.1, 1.0], [0.3, 4.6, 0.1, 1]], [0x2f7a30, 0xa5d04f]);
+    canopy(l, [[0, 3.6, 0, 1.75], [1.15, 3.05, 0.35, 1.15], [-1.1, 3.1, -0.3, 1.2], [0.2, 2.95, -1.1, 1.05], [-0.3, 3.0, 1.1, 1.0], [0.3, 4.6, 0.1, 1]], [0x155f47, 0x88c64e]);
     return { solid: m.build(), leaf: l.build() };
   },
   birch() {
     const m = new MB(); const l = new MB();
     trunk(m, 4.2, 0.2, BIRCH, 0.03);
     for (let i = 0; i < 5; i++) m.box(0.17, 0.05, 0.42, 0x2f2a28, { p: [0, 0.8 + i * 0.68, 0.02], s: [1, 1, 1], r: [0, i * 1.7, 0] });
-    canopy(l, [[0, 4.8, 0, 1.25], [0.6, 4.1, 0.2, 0.85], [-0.55, 4.25, -0.2, 0.85], [0, 5.7, 0, 0.75]], [0x8ca82a, 0xf2d84f]);
+    canopy(l, [[0, 4.8, 0, 1.25], [0.6, 4.1, 0.2, 0.85], [-0.55, 4.25, -0.2, 0.85], [0, 5.7, 0, 0.75]], [0x928326, 0xffbf4f]);
     return { solid: m.build(), leaf: l.build() };
   },
   bush() {
@@ -236,7 +247,14 @@ const builders: Record<string, () => DecorGeo> = {
     const roof = new THREE.CylinderGeometry(0.02, 2, 1.9, 4, 1);
     roof.rotateY(Math.PI / 4);
     roof.scale(1.14, 1, 0.92);
-    m.add(roof, [0xa54b2e, 0xd77a48], { p: [0, 2.95, 0], wobble: 0.03, flat: true });
+    m.add(roof, [0x7e2b30, 0xe76132], { p: [0, 2.95, 0], wobble: 0.03, flat: true });
+    m.box(3.32, 0.14, 2.7, 0x55313a, { p: [0, 1.99, 0] });
+    for (const sign of [-1, 1]) {
+      m.box(0.08, 0.83, 0.86, 0x54313a, { p: [sign * 1.46, 1.2, 0] });
+      g.box(0.07, 0.56, 0.63, 0xffab42, { p: [sign * 1.5, 1.2, 0], gain: 2 });
+      m.box(0.06, 0.7, 0.065, 0x54313a, { p: [sign * 1.54, 1.2, 0] });
+    }
+    m.cyl(0.35, 0.35, 0.18, 0x583c45, { p: [1, 3.94, -0.5] }, 8);
     m.cyl(0.26, 0.3, 1.5, STONE, { p: [1, 3.2, -0.5] }, 8);
     m.box(0.58, 1, 0.08, 0x5e3f28, { p: [-0.55, 0.85, 1.17] });
     g.box(0.5, 0.5, 0.05, 0xffb35c, { p: [0.75, 1.3, 1.17], gain: 2.5 });
@@ -248,12 +266,20 @@ const builders: Record<string, () => DecorGeo> = {
     m.lathe([[1.8, 0], [1.5, 1], [1.05, 4.6], [1.1, 4.7], [0, 4.7]], STONE, { wobble: 0.03 }, 12);
     m.cone(1.3, 1.55, [0x8f4228, 0xcf6f3f], { p: [0, 5.45, 0] }, 10);
     m.cyl(0.12, 0.12, 1.1, 0x4f3322, { p: [0, 4.6, 1.2], r: [Math.PI / 2, 0, 0] }, 7);
+    m.cyl(1.18, 1.2, 0.18, 0x5b3a36, { p: [0, 4.64, 0] }, 12);
+    m.box(0.76, 1.5, 0.38, 0x5b3a36, { p: [0, 0.72, 1.53] });
+    const sails = new MB();
+    sails.sphere(0.28, 0xb87135, { p: [0, 0, 0.1] }, 8, 6);
     for (let i = 0; i < 4; i++) {
-      const a = (i / 4) * Math.PI * 2 + 0.5;
-      m.box(0.13, 3.1, 0.08, 0x5a3b26, { p: [Math.cos(a) * 1.55, 4.6 + Math.sin(a) * 1.55, 1.7], r: [0, 0, a - Math.PI / 2] });
-      m.box(0.68, 2.3, 0.04, 0xf0e4c7, { p: [Math.cos(a) * 1.9 + Math.cos(a + Math.PI / 2) * 0.32, 4.6 + Math.sin(a) * 1.9 + Math.sin(a + Math.PI / 2) * 0.32, 1.7], r: [0, 0, a - Math.PI / 2] });
+      const a = i * Math.PI / 2;
+      const c = Math.cos(a), s = Math.sin(a);
+      sails.box(3.25, 0.15, 0.1, 0x5a3b26, { p: [c * 1.6, s * 1.6, 0], r: [0, 0, a] });
+      sails.box(2.35, 0.72, 0.06, 0xffedc8, { p: [c * 1.95 - s * 0.36, s * 1.95 + c * 0.36, 0], r: [0, 0, a] });
+      for (const d of [0.82, 1.94, 3.08]) {
+        sails.box(0.085, 0.76, 0.09, 0xa45536, { p: [c * d - s * 0.36, s * d + c * 0.36, 0], r: [0, 0, a] });
+      }
     }
-    return { solid: m.build() };
+    return { solid: m.build(), sails: sails.build() };
   },
   stones() {
     const m = new MB(); const g = new MB();

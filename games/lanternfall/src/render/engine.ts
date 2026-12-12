@@ -95,15 +95,29 @@ const FinalShader = {
     uTime: { value: 0 },
     uFade: { value: 0 },
     uDesat: { value: 0 },
+    uTitle: { value: false },
+    uAA: { value: false },
   },
   vertexShader: /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
   fragmentShader: /* glsl */ `
     uniform sampler2D tDiffuse; uniform vec2 uTexel; uniform float uTilt, uSat, uVignette, uTime, uFade, uDesat;
     uniform vec3 uLift, uGain;
+    uniform bool uTitle, uAA;
     varying vec2 vUv;
     float rnd(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     void main() {
       vec3 c = texture2D(tDiffuse, vUv).rgb;
+      // Soften stair steps on high-contrast edges when hardware MSAA is off.
+      if (uAA) {
+        vec3 x0 = texture2D(tDiffuse, vUv - vec2(uTexel.x, 0.0)).rgb;
+        vec3 x1 = texture2D(tDiffuse, vUv + vec2(uTexel.x, 0.0)).rgb;
+        vec3 y0 = texture2D(tDiffuse, vUv - vec2(0.0, uTexel.y)).rgb;
+        vec3 y1 = texture2D(tDiffuse, vUv + vec2(0.0, uTexel.y)).rgb;
+        vec3 lum = vec3(0.25, 0.65, 0.1);
+        vec2 edge = abs(vec2(dot(x1 - x0, lum), dot(y1 - y0, lum)));
+        float corner = smoothstep(0.035, 0.18, min(edge.x, edge.y));
+        c = mix(c, (x0 + x1 + y0 + y1) * 0.25, 0.42 * corner);
+      }
       // Tilt-shift gives the battlefield the feel of a handcrafted miniature.
       float tilt = smoothstep(0.2, 0.62, abs(vUv.y - 0.5)) * uTilt * 5.5;
       if (tilt > 0.05) {
@@ -118,6 +132,12 @@ const FinalShader = {
       c = c * uGain + uLift;
       float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
       c = mix(vec3(l), c, uSat * (1.0 - uDesat));
+      // Cool the title scene toward twilight while keeping brilliant lantern light warm.
+      if (uTitle) {
+        float light = smoothstep(0.46, 1.19, l + (c.r - c.b) * 0.36);
+        vec3 dusk = c * vec3(0.12, 0.28, 0.48) + vec3(0.018, 0.035, 0.095) * l;
+        c = mix(dusk, c * vec3(1.15, 0.86, 0.62), light);
+      }
       vec2 q = vUv - 0.5;
       float v = 1.0 - dot(q, q) * 2.0 * uVignette * 2.0;
       c *= clamp(v, 0.0, 1.0);
@@ -324,11 +344,13 @@ export class Engine {
     this.fadeTarget = v;
   }
 
-  render(dt: number, time: number) {
+  render(dt: number, time: number, title = false) {
     this.rig.update(dt);
     this.fade += (this.fadeTarget - this.fade) * (1 - Math.exp(-dt * 7));
     const u = this.finalPass.uniforms;
     u.uFade.value = this.fade;
+    u.uTitle.value = title;
+    u.uAA.value = this.quality.msaa === 0;
     u.uTime.value = time % 10;
     u.uDesat.value = this.desat;
     this.composer.render(dt);

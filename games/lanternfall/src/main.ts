@@ -76,6 +76,7 @@ class App implements AppActions {
   last = performance.now();
   time = 0;
   menuOrbit = true;
+  private titleView = false;
   private revealed = false;
 
   buildType: TowerId | null = null;
@@ -164,6 +165,22 @@ class App implements AppActions {
     rig.tPitch = 0.62;
     rig.tYaw = 0.5;
     this.menuOrbit = true;
+  }
+
+  /** Keep the beacon on the right of the title, clear of the menu as the camera drifts. */
+  private frameLantern() {
+    const rig = this.engine.rig;
+    const { lanternPos: l, world } = this.stage!;
+    const path = world.map.paths[0];
+    const [x, z] = path[path.length - 2];
+    // In Whisperwood the last bend runs directly behind a tall tree.
+    const approach = world.map.biome === 'forest' ? 1.42 : Math.atan2(x - l.x, z - l.z);
+    const yaw = approach + 0.14 * Math.sin(this.time * 0.16);
+    const offset = Math.min(10, 3.9 * Math.max(1.6, this.engine.camera.aspect));
+    rig.tYaw = yaw;
+    rig.tPitch = 0.48;
+    rig.tDist = 28;
+    rig.tTarget.set(l.x - Math.cos(yaw) * offset, l.y + 3.65, l.z + Math.sin(yaw) * offset);
   }
 
   private resetCameraForGame() {
@@ -1394,6 +1411,14 @@ class App implements AppActions {
     if (this.dilation < 1) this.dilation = Math.min(1, this.dilation + dt * this.dilationRate);
 
     const g = this.game;
+    const title = !g && this.menuOrbit && !!this.ui.menu.firstElementChild?.classList.contains('title-screen');
+    if (title) {
+      this.frameLantern();
+      if (!this.titleView) this.engine.rig.snap();
+    } else if (this.titleView && !g && this.menuOrbit) {
+      this.resetCameraForMenu();
+    }
+    this.titleView = title;
     if (g && this.view) {
       if (this.cine) this.updateCinematicCamera(dt);
       else this.updateCameraKeys(dt);
@@ -1425,11 +1450,11 @@ class App implements AppActions {
       this.ui.updateFloats(dt, this.project);
       const lantern = this.stage!.lanternPos;
       this.ui.updateLanternHp(g, this.project(lantern.x, lantern.y + LANTERN_HP_HEIGHT, lantern.z));
-    } else if (this.menuOrbit) {
+    } else if (this.menuOrbit && !title) {
       this.engine.rig.tYaw += dt * 0.035;
     }
-    this.stage?.update(this.time);
-    this.engine.render(dt, this.time);
+    this.stage?.update(this.time, title);
+    this.engine.render(dt, this.time, title);
     if (!this.revealed) {
       // The first frame compiles every shader, so the loading screen stays up until it has drawn.
       this.revealed = true;

@@ -59,7 +59,8 @@ const WATER_FRAG = /* glsl */ `
   varying vec3 vW;
   void main() {
     vec2 fuv = (vW.xz + uExt) / (2.0 * uExt);
-    float h = texture2D(uField, fuv).g;
+    vec2 fieldSize = vec2(textureSize(uField, 0));
+    float h = texture2D(uField, (fuv * (fieldSize - 1.0) + 0.5) / fieldSize).g;
     if (h < -5.0 || h > uLevel + 0.08) discard;
     float depth = clamp(uLevel - h, 0.0, 2.2);
     float t = uTime;
@@ -73,7 +74,11 @@ const WATER_FRAG = /* glsl */ `
       float pulse = 0.85 + 0.15 * sin(t * 0.8 + n1 * 9.0);
       col = mix(vec3(0.16, 0.03, 0.02), uDeep * 2.0, m);
       col = mix(col, uShallow * 4.2, smoothstep(0.54, 0.7, n1 * 0.4 + n2 * 0.4 + n3 * 0.2)) * pulse;
-      col += uShallow * 2.5 * smoothstep(0.35, 0.0, depth);
+      float crust = texture2D(uBrush, p * 0.58 + vec2(t * 0.005, n2 * 0.12), 2.0).r;
+      float fissure = abs(crust + 0.24 * (n1 - 0.5) - 0.49);
+      col *= 0.38 + 0.62 * m;
+      col += uShallow * (2.5 * (1.0 - smoothstep(0.0, 0.35, depth))
+        + 1.45 * pulse * (1.0 - smoothstep(0.003, 0.017, fissure)));
       alpha = 1.0;
     } else {
       vec2 p = vW.xz;
@@ -84,17 +89,21 @@ const WATER_FRAG = /* glsl */ `
       vec3 nrm = normalize(vec3((n1 - 0.5) * 0.55 + (n2 - 0.5) * 0.45, 1.0, (n2 - 0.5) * 0.55 - (n1 - 0.5) * 0.45));
       vec3 view = normalize(cameraPosition - vW);
       float fres = pow(1.0 - clamp(dot(view, nrm), 0.0, 1.0), 3.0);
-      col = mix(uShallow, uDeep, smoothstep(0.0, 1.5, depth));
+      float ripple = sin(p.y * 6.2 + 8.0 * n1 + 10.0 * n2 + t * 1.4);
+      float flecks = smoothstep(0.552, 0.61, n1 * 0.4 + n2 * 0.6);
+      col = mix(uShallow, uDeep, smoothstep(0.08, 1.8, depth + (n1 - 0.5) * 1.3));
+      col *= 0.86 + 0.26 * smoothstep(0.42, 0.55, n1 + 0.045 * ripple);
+      col += uFoam * flecks * smoothstep(0.82, 0.99, ripple) * 0.52;
       col = mix(col, uSky, fres * 0.75 + 0.05);
       vec3 hv = normalize(uSunDir + view);
       float spec = pow(max(dot(nrm, hv), 0.0), 170.0);
       col += uSun * ${INK ? 'smoothstep(0.5, 0.6, spec) * 0.4' : 'spec * 2.4'};
       // Stylized foam ripples washing against the shore.
-      float wave = sin(depth * 11.0 - t * 1.3 + n1 * 7.0);
-      float foam = smoothstep(0.7, 0.98, wave) * smoothstep(0.26, 0.04, depth) * 0.7;
-      foam += smoothstep(0.08, 0.0, depth);
+      float wave = sin(depth * 17.0 - t * 1.35 + n1 * 5.0);
+      float foam = smoothstep(0.7, 0.98, wave) * (1.0 - smoothstep(0.08, 0.66, depth)) * 0.83;
+      foam += 1.0 - smoothstep(0.03, 0.14, depth);
       col = mix(col, uFoam * 0.8, clamp(foam, 0.0, 1.0) * 0.6);
-      alpha = smoothstep(0.0, 0.3, depth) * 0.42 + 0.56;
+      alpha = smoothstep(0.0, 0.25, depth) * 0.26 + 0.74;
     }
     float d = length(cameraPosition - vW);
     float fog = 1.0 - exp(-d * d * uFogDensity * uFogDensity);
@@ -204,10 +213,12 @@ const PORTAL_FRAG = /* glsl */ `
     vec2 q = vUv - 0.5;
     float r = length(q) * 2.0;
     if (r > 1.0) discard;
-    float a = atan(q.y, q.x);
+    float a = atan(q.y, q.x + 0.00001);
     float swirl = texture2D(uBrush, vec2(a * 0.32 + r * 0.8 - uTime * 0.07, r * 0.3 - uTime * 0.11)).r;
     vec3 col = mix(vec3(0.02, 0.0, 0.05), vec3(0.75, 0.2, 1.3), smoothstep(0.38, 0.78, swirl) * r);
     col += vec3(1.6, 0.42, 1.4) * smoothstep(0.74, 1.0, r);
+    float spiral = sin(a * 3.0 + r * 14.0 - uTime * 1.7 + swirl * 3.0);
+    col += vec3(0.56, 0.16, 1.25) * smoothstep(0.58, 1.0, spiral) * smoothstep(0.15, 0.7, r);
     gl_FragColor = vec4(col, 1.0);
   }
 `;
@@ -226,7 +237,7 @@ export class Stage {
   flashLights: THREE.PointLight[] = [];
   private disposables: { dispose(): void }[] = [];
   private islets: { obj: THREE.Object3D; y: number; phase: number }[] = [];
-  private ambientMat?: THREE.ShaderMaterial;
+  private titleSparks!: THREE.Points;
   private animated: THREE.ShaderMaterial[] = [];
   private fieldTex!: THREE.DataTexture;
   private buildTex!: THREE.DataTexture;
@@ -319,8 +330,9 @@ export class Stage {
 
   private buildField() {
     const w = this.world;
-    const fw = Math.ceil(w.extW * 2 * 2) + 1;
-    const fh = Math.ceil(w.extH * 2 * 2) + 1;
+    const density = 2; // samples per world unit
+    const fw = Math.ceil(w.extW * 2 * density) + 1;
+    const fh = Math.ceil(w.extH * 2 * density) + 1;
     const data = new Uint16Array(fw * fh * 4);
     let k = 0;
     for (let j = 0; j < fh; j++) {
@@ -330,9 +342,27 @@ export class Stage {
         data[k++] = DataUtilsHalf(w.roadDistance(x, z));
         data[k++] = DataUtilsHalf(w.height(x, z));
         data[k++] = 0;
-        data[k++] = DataUtilsHalf(1);
+        // A broad wash of light, independent of the repeating brush texture.
+        data[k++] = DataUtilsHalf(fbm(x * 0.053, z * 0.053, w.map.seed + 17, 3));
       }
     }
+    // Stamp contact shade into the unused blue channel once per island. Work only
+    // within each footprint and take the deepest shade where canopies overlap.
+    const shade = (x: number, z: number, radius: number) => {
+      const cx = (x + w.extW) * density, cz = (z + w.extH) * density;
+      const r = radius * density;
+      for (let j = Math.max(0, Math.ceil(cz - r)); j <= Math.min(fh - 1, cz + r); j++) {
+        for (let i = Math.max(0, Math.ceil(cx - r)); i <= Math.min(fw - 1, cx + r); i++) {
+          const falloff = Math.max(0, 1 - ((i - cx) ** 2 + (j - cz) ** 2) / (r * r));
+          const idx = (j * fw + i) * 4 + 2;
+          data[idx] = Math.max(data[idx], DataUtilsHalf(falloff * falloff));
+        }
+      }
+    };
+    for (const b of w.blockers) shade(b.x, b.z, b.r * 2.1 + 0.65);
+    for (const path of w.map.paths) shade(path[0][0], path[0][1], 5);
+    const path = w.map.paths[0];
+    shade(...path[path.length - 1], 5);
     const tex = new THREE.DataTexture(data, fw, fh, THREE.RGBAFormat, THREE.HalfFloatType);
     tex.minFilter = tex.magFilter = THREE.LinearFilter;
     tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
@@ -436,7 +466,9 @@ export class Stage {
         .replace('#include <color_fragment>', /* glsl */ `
           #include <color_fragment>
           vec2 fuv = (vPWorld.xz + uExt) / (2.0 * uExt);
-          float roadD = texture2D(uField, fuv).r;
+          vec2 fieldSize = vec2(textureSize(uField, 0));
+          vec4 field = texture2D(uField, (fuv * (fieldSize - 1.0) + 0.5) / fieldSize);
+          float roadD = field.r;
           float n1 = texture2D(uBrush, vPWorld.xz * 0.033).r;
           float n2 = texture2D(uBrush, vPWorld.xz * 0.13 + 0.3).r;
           float n3 = texture2D(uBrush, vPWorld.xz * 0.47 + 0.6).r;
@@ -446,10 +478,11 @@ export class Stage {
           col *= 0.9 + n3 * 0.22;
           ${inkGround ? /* glsl */ `
           // Broad painted patches with crisp edges in place of fine noise.
-          float inkPat = n1 * 0.72 + n2 * 0.28 + (n3 - 0.5) * 0.015;
-          col = mix(uGroundA * ${inkTint} * 0.94, uGroundB * ${inkTint}, smoothstep(0.455, 0.47, inkPat));
-          col = mix(col, mix(uGroundB * 1.12, uGroundC, ${b.ink.high.toFixed(2)}) * ${inkTint}, smoothstep(0.525, 0.54, inkPat));
+          float inkPat = field.a * 0.55 + n1 * 0.36 + n2 * 0.09;
+          col = mix(uGroundA * ${inkTint} * 0.94, uGroundB * ${inkTint}, smoothstep(0.39, 0.495, inkPat));
+          col = mix(col, mix(uGroundB * 1.12, uGroundC, ${b.ink.high.toFixed(2)}) * ${inkTint}, smoothstep(0.514, 0.58, inkPat));
           ` : ''}
+          col *= 0.93 + 0.12 * smoothstep(0.48, 0.53, n1 * 0.66 + n2 * 0.34);
           // Cliffs and steep slopes, with layered strata.
           float slope = 1.0 - clamp(vPNormal.y, 0.0, 1.0);
           float rock = smoothstep(0.2, 0.46, slope + (n2 - 0.5) * 0.14);
@@ -458,7 +491,7 @@ export class Stage {
           col = mix(col, rockCol, rock);
           // Beaches.
           if (uHasWater > 0.5) {
-            float shore = 1.0 - smoothstep(${inkGround ? 'uWaterLevel + 0.4, uWaterLevel + 0.46' : 'uWaterLevel + 0.03, uWaterLevel + 0.72'}, hgt + (n2 - 0.5) * 0.42);
+            float shore = 1.0 - smoothstep(${inkGround ? 'uWaterLevel + 0.06, uWaterLevel + 0.34' : 'uWaterLevel + 0.03, uWaterLevel + 0.72'}, hgt + (n2 - 0.5) * 0.42);
             col = mix(col, uShore, shore * (1.0 - rock * 0.6));
           }
           // Snowcaps or lighter peaks on the surrounding mountains.
@@ -470,10 +503,14 @@ export class Stage {
           col = mix(col, col * vec3(0.76, 0.72, 0.64), margin * (1.0 - roadMask));
           vec3 roadCol = mix(uRoadB, uRoadA, n3 * 0.6 + n2 * 0.4);
           if (uCobble > 0.0) {
-            vec3 cb = cobbles(vPWorld.xz * 1.45);
-            float patchy = ${inkGround ? 'smoothstep(0.535, 0.55, n2 * 0.7 + n1 * 0.3)' : 'smoothstep(0.5 - uCobble * 0.42, 0.72 - uCobble * 0.3, n2 * 0.7 + n1 * 0.3)'};
-            vec3 stone = mix(uRoadA, uRoadB, cb.y * 0.7) * (0.84 + cb.z * 0.32);
-            stone = mix(uRoadB * 0.55, stone, smoothstep(0.03, 0.14, cb.x));
+            vec3 cb = cobbles(vPWorld.xz * vec2(0.96, 1.14));
+            // Larger worn flagstones, with a thin bevel that fades at map scale.
+            float patchy = smoothstep(0.395, 0.61, n2 * 0.55 + field.a * 0.45) * (0.6 + uCobble * 0.65);
+            float aa = clamp(fwidth(cb.x), 0.02, 0.16);
+            float bevel = smoothstep(0.075 - aa, 0.075 + aa, cb.x);
+            vec3 stone = mix(uRoadA, uRoadB, cb.y * 0.88) * (0.75 + cb.z * 0.49);
+            stone += uRoadA * 0.18 * (1.0 - smoothstep(0.1, 0.24, cb.x));
+            stone = mix(uRoadB * 0.56, stone, bevel);
             roadCol = mix(roadCol, stone, patchy);
           }
           ${inkGround ? /* glsl */ `
@@ -485,6 +522,10 @@ export class Stage {
           float inkEdge = smoothstep(edge - 0.2, edge - 0.08, roadD) * (1.0 - smoothstep(edge + 0.02, edge + 0.14, roadD));
           col = mix(col, vec3(0.12, 0.06, 0.035), inkEdge * 0.8);
           ` : ''}
+          // Cool shadows at the foot of scenery and along the outer slopes.
+          float border = smoothstep(0.72, 1.22, max(abs(vPWorld.x) / uHalf.x, abs(vPWorld.z) / uHalf.y));
+          col *= mix(vec3(1.0), vec3(0.48, 0.64, 0.85), border * (1.0 - roadMask * 0.85));
+          col *= mix(vec3(1.0), vec3(0.24, 0.34, 0.5), field.b);
           diffuseColor.rgb = col;
         `)
         .replace('#include <emissivemap_fragment>', /* glsl */ `
@@ -646,6 +687,8 @@ export class Stage {
     const S = new THREE.Vector3();
     for (const [kind, list] of groups) {
       const geo = decorGeo(kind);
+      geo.leaf?.computeBoundingBox();
+      const crownHeight = geo.leaf?.boundingBox?.max.y ?? 0;
       const mats: THREE.Matrix4[] = [];
       const cols: THREE.Color[] = [];
       for (const b of list) {
@@ -653,7 +696,26 @@ export class Stage {
         Q.setFromAxisAngle(Y, b.rot);
         P.set(b.x, y - 0.08, b.z);
         S.setScalar(b.scale);
+        // Keep foreground crowns below the sightline to the lane. This changes
+        // only the rendered scale, leaving the build footprint and world intact.
+        if (crownHeight > 3) {
+          const clearance = world.roadDistance(b.x, b.z) - PATH_WIDTH * 0.5;
+          const heightLimit = 1.6 + clearance * 0.78;
+          S.setScalar(Math.min(b.scale, heightLimit / crownHeight));
+        }
         mats.push(M.compose(P, Q, S).clone());
+        if (geo.sails) {
+          const mill = new THREE.Group();
+          mill.position.copy(P);
+          mill.quaternion.copy(Q);
+          mill.scale.copy(S);
+          const sails = inked(new THREE.Mesh(geo.sails, Mats.std));
+          sails.position.set(0, 4.6, 1.75);
+          sails.castShadow = true;
+          mill.add(sails);
+          this.scene.add(mill);
+          this.windmills.push(sails);
+        }
         const t = 0.84 + b.tint * 0.32;
         cols.push(new THREE.Color(t, t * (0.95 + b.tint * 0.08), t * (0.9 + (1 - b.tint) * 0.14)));
       }
@@ -676,7 +738,7 @@ export class Stage {
         const r = 0.09;
         const h = 0.42 + (i % 3) * 0.13;
         const geo = new THREE.BufferGeometry();
-        const w = 0.075;
+        const w = 0.105;
         const c = Math.cos(a), s = Math.sin(a);
         const lean = 0.18;
         const v = [
@@ -691,7 +753,7 @@ export class Stage {
       }
       const geo = blades.build();
       this.track(geo);
-      const mat = this.track(paint(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), { wind: 0.28, brush: 0.5 }));
+      const mat = this.track(paint(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), { wind: 0.28, brush: 0.5, grass: true }));
       const mesh = new THREE.InstancedMesh(geo, mat, budget);
       const m = new THREE.Matrix4();
       const q = new THREE.Quaternion();
@@ -737,12 +799,19 @@ export class Stage {
     const fb = new MB();
     fb.cyl(0.012, 0.016, 0.34, 0x4f7a32, { p: [0, 0.17, 0] }, 4);
     const fbHead = new MB();
-    fbHead.sphere(0.075, 0xffffff, { p: [0, 0.36, 0], s: [1, 0.55, 1] }, 6, 4);
+    // Five petals and a sunlit center in the existing two instance batches.
+    fb.crystal(0.068, 0.09, 0xffc136, { p: [0, 0.41, 0] });
+    for (let i = 0; i < 5; i++) {
+      const a = i * Math.PI * 0.4;
+      fbHead.add(new THREE.OctahedronGeometry(1), 0xffffff, {
+        p: [0.081 * Math.sin(a), 0.38, 0.081 * Math.cos(a)], r: [0, a, 0], s: [0.075, 0.042, 0.098],
+      });
+    }
     const stem = this.track(fb.build()); const head = this.track(fbHead.build());
-    this.track(stem); this.track(head);
     const stems: THREE.Matrix4[] = [];
     const cols: THREE.Color[] = [];
     const M = new THREE.Matrix4();
+    const scale = new THREE.Vector3();
     for (let t = 0; t < flowerCount * 6 && stems.length < flowerCount; t++) {
       const x = (rng() * 2 - 1) * (world.halfW + 6);
       const z = (rng() * 2 - 1) * (world.halfH + 6);
@@ -751,7 +820,7 @@ export class Stage {
       if (world.hasWater && h < world.waterLevel + 0.25) continue;
       if (fbm(x * 0.16, z * 0.16, world.map.seed + 61, 2) < 0.56) continue;
       const sc = 0.8 + rng() * 0.7;
-      M.makeScale(sc, sc, sc).setPosition(x, h, z);
+      M.makeRotationY(x + z).scale(scale.setScalar(sc)).setPosition(x, h, z);
       stems.push(M.clone());
       cols.push(colorOf(b.flowers[Math.floor(rng() * b.flowers.length)]));
     }
@@ -923,7 +992,7 @@ export class Stage {
     const geo = this.track(new THREE.BufferGeometry());
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     geo.setAttribute('aSeed', new THREE.BufferAttribute(seed, 4));
-    this.ambientMat = this.track(new THREE.ShaderMaterial({
+    const ambientMat = this.track(new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
       blending: c.additive ? THREE.AdditiveBlending : THREE.NormalBlending,
@@ -942,10 +1011,32 @@ export class Stage {
         uAlpha: { value: c.alpha },
       },
     }));
-    const pts = new THREE.Points(geo, this.ambientMat);
+    const pts = new THREE.Points(geo, ambientMat);
     pts.frustumCulled = false;
     pts.renderOrder = 8;
     this.scene.add(pts);
+
+    // A small, local volume of rising embers for the title. Reuse the biome's
+    // particle shader and seeds, with independent bounds and a fixed draw cap.
+    const sparks = this.track(new THREE.BufferGeometry());
+    sparks.setAttribute('position', geo.getAttribute('position'));
+    sparks.setAttribute('aSeed', geo.getAttribute('aSeed'));
+    sparks.setDrawRange(0, Math.min(84, n));
+    const sparkMat = this.track(ambientMat.clone());
+    sparkMat.blending = THREE.AdditiveBlending;
+    const u = sparkMat.uniforms;
+    u.uTime = shared.uTime;
+    u.uBox.value.set(10, 6, 10);
+    u.uVel.value.set(0.18, 0.57, 0.04);
+    u.uWobble.value = 0.8;
+    u.uPulse.value = 1.1;
+    u.uSize.value = 1.35;
+    u.uColor.value.set(0xffb84a).multiplyScalar(5);
+    u.uAlpha.value = 1;
+    this.titleSparks = new THREE.Points(sparks, sparkMat);
+    this.titleSparks.frustumCulled = false;
+    this.titleSparks.visible = false;
+    this.lantern.add(this.titleSparks);
   }
 
   private buildLantern() {
@@ -979,7 +1070,8 @@ export class Stage {
     const tex = this.track(new THREE.CanvasTexture(canvas));
     tex.colorSpace = THREE.SRGBColorSpace;
     const halo = new THREE.Sprite(this.track(new THREE.SpriteMaterial({ map: tex, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, transparent: true, color: 0xffffff })));
-    halo.scale.setScalar(13);
+    halo.scale.setScalar(10);
+    halo.material.opacity = 0.64;
     halo.position.y = g.coreY;
     this.lanternHalo = halo;
     this.lantern.add(halo);
@@ -1011,8 +1103,13 @@ export class Stage {
       base.castShadow = true;
       const ring = new THREE.Mesh(g.glow, Mats.glow);
       const portal = new THREE.Mesh(portalGeo, portalMat);
-      portal.position.y = g.portalY;
-      group.add(base, ring, portal);
+      // Tip the opening toward the overhead camera without tilting the stones.
+      const opening = new THREE.Group();
+      opening.position.y = g.portalY;
+      opening.rotation.x = -0.64;
+      ring.position.y = -g.portalY;
+      opening.add(ring, portal);
+      group.add(base, opening);
       group.position.set(tmp.x, world.height(tmp.x, tmp.z) - 0.05, tmp.z);
       group.rotation.y = Math.atan2(tmp.dx, tmp.dz);
       this.scene.add(group);
@@ -1027,12 +1124,15 @@ export class Stage {
     const flick = 0.9 + Math.sin(time * 6.2) * 0.05 + Math.sin(time * 13.7) * 0.05;
     const f = 0.28 + 0.72 * frac;
     this.lanternCore.scale.setScalar((0.5 + frac * 0.5) * (0.97 + flick * 0.05));
-    this.lanternLight.intensity = 110 * f * flick;
-    this.lanternHalo.scale.setScalar(13 * f * (0.92 + flick * 0.1));
+    this.lanternLight.intensity = (INK ? 110 : 74) * f * flick;
+    this.lanternHalo.scale.setScalar(10 * f * (0.92 + flick * 0.1));
     (this.lanternHalo.material as THREE.SpriteMaterial).opacity = 0.78 * f;
   }
 
-  update(time: number) {
+  update(time: number, title = false) {
+    this.titleSparks.visible = title;
+    if (title) this.setLanternLife(1, time);
+    for (const sails of this.windmills) sails.rotation.z = 0.5 - time * 0.38;
     for (const i of this.islets) {
       i.obj.position.y = i.y + Math.sin(time * 0.3 + i.phase) * 0.9;
     }
