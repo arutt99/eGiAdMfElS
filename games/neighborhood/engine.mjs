@@ -5,29 +5,32 @@ const streets=['Palm Lane','Cedar Drive','Sunset Blvd'], letters='ABC',
   boards=[
    {name:'Classic',size:[10,11,12],water:[[3,7,8],[1,4,8],[2,7,11]],
     parks:[[0,2,4,10],[0,2,4,6,14],[0,2,4,6,8,18]],
-    prices:[[1,3],[2,3,4],[3,4,5,6],[4,5,6,7,8],[5,6,7,8,10],[6,7,8,10,12]]},
+    prices:[[1,3],[2,3,4],[3,4,5,6],[4,5,6,7,8],[5,6,7,8,10],[6,7,8,10,12]],
+    pool:[0,3,6,9,13,17,21,26,31,36],extension:[0,1,3,6,9,12,16,20,24,28],refusal:[0,0,3,5],circle:[0,3,8],rank:[7,4,1]},
    {name:'Blueprint',size:[8,12,13],water:[[],[1,3,6,12],[2,5,6,9,11]],
-    parks:[[0,2,4,6,8,10,20],[0,2,4,6,12],[0,2,6]],
-    prices:[[1,2,4],[2,3,5],[3,5,7],[4,5,6,8],[5,7,9,11],[6,8,10,13]]}
-  ], pool=[0,3,6,9,13,17,21,26,31,36], extension=[0,1,3,6,9,12,16,20,24,28], refusal=[0,0,3,5], circle=[0,3,8],
+    parks:[[0,2,4,6,8,10,20],[0,2,4,6,10],[0,2,5]],
+    prices:[[1,2,4],[2,3,5],[3,4,6],[4,5,6,8],[5,6,7,9],[6,7,8,11]],
+    pool:[0,3,6,10,14,18,23,28,33,38],extension:[0,1,2,4,6,9,12,15,18,21],refusal:[0,3,6,10],circle:[0,4,7],rank:[9,3,0]}
+  ],
   rivals=[
    {name:'Personal best',plans:'ABC',rates:[0,0,0,0,0,0]},
    {name:'Ellis',plans:'A',rates:[1,1,1,1,2,2]},
    {name:'June',plans:'BC',rates:[2,2,2,1,2,2]},
    {name:'Hugo',plans:'AB',rates:[2,1,4,2,3,2]},
-   {name:'Iris',plans:'AC',rates:[3,2,3,1,2,3]},
+   {name:'Iris',plans:'AC',rates:[3,2,3,1,2,2]},
    {name:'Otis',plans:'ABC',rates:[3,4,5,2,4,3]}
   ];
 const sum=a=>a.reduce((s,v)=>s+v,0),copy=o=>JSON.parse(JSON.stringify(o)),range=n=>Array.from({length:n},(_,i)=>i);
 function shuffle(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 const pick=a=>a[Math.floor(Math.random()*a.length)];
-// A fixed, balanced assignment of actions to the 63 numbers. Both faces move together.
+// The rulebook gives the count of each number and action but not which share a card, so this is a
+// fixed, balanced assignment of actions to the 63 numbers. Both faces move together.
 const deck=frequency.flatMap((n,i)=>range(n).map(()=>i+1)).map((n,i)=>({n,a:[0,5,1,3,1,0,5,2,4][i%9]}));
 const goal=(sizes,hi,lo,extras={})=>({sizes:[...sizes].map(Number),hi,lo,...extras});
 const normal=[
  [goal('111111',8,4),goal('2222',8,4),goal('333',8,4),goal('444',10,5),goal('44',6,3),goal('55',8,4),goal('66',10,5)],
  [goal('1114',9,5),goal('115',8,4),goal('116',9,5),goal('223',7,3),goal('25',7,3),goal('224',8,4),goal('36',8,4)],
- [goal('123',7,4),goal('124',8,4),goal('135',10,5),goal('156',13,7),goal('236',12,6),goal('234',11,6),goal('345',13,7)]
+ [goal('123',7,4),goal('124',8,4),goal('135',10,5),goal('156',13,7),goal('1125',12,6),goal('234',11,6),goal('235',13,7)]
 ];
 const advanced=[
  [goal('111111',9,5,{edge:true}),goal('26',7,4,{row:0}),goal('344',10,5,{row:1}),goal('336',11,6,{row:2}),goal('44',10,5,{circles:1}),goal('223',12,6,{circles:2})],
@@ -97,12 +100,12 @@ function lock(g,b,i,ids){
  b.claims[i]=worth(g,i);for(const e of es)for(let j=e.l;j<=e.end;j++)b.rows[e.r][j].lock=letters[i];
  return true;
 }
-function rank(n,others){return n?[7,4,1][new Set(others.filter(x=>x>n)).size]||0:0}
+function rank(n,others,awards=boards[0].rank){return n?awards[new Set(others.filter(x=>x>n)).size]||0:0}
 function score(g,b,others=g.players){
- const es=estates(b),counts=range(6).map(i=>es.filter(e=>e.size===i+1).length),rates=counts.map((_,i)=>price(b,i));
- const w=g.mode==='solo'?(!g.level?[0,1,1,4,7][Math.min(b.workers,4)]:rank(b.workers,[g.gifts.filter(c=>c.a===3).length])):rank(b.workers,others.map(p=>p.workers));
- const points=[sum(b.claims),sum(b.parks.map((n,i)=>boards[b.layout].parks[i][n])),pool[b.pools],w,sum(counts.map((v,i)=>rates[i]*v)),-extension[b.extensions],-refusal[b.refused],-circle[b.circles]];
- return {points,total:sum(points),counts,rates,complete:es.length,name:b.name};
+ const es=estates(b),counts=range(6).map(i=>es.filter(e=>e.size===i+1).length),rates=counts.map((_,i)=>price(b,i)),z=boards[b.layout],[first,second,third]=z.rank;
+ const w=g.mode==='solo'?(!g.level?[0,third,third,second,first][Math.min(b.workers,4)]:rank(b.workers,[g.gifts.filter(c=>c.a===3).length],z.rank)):rank(b.workers,others.map(p=>p.workers),z.rank);
+ const points=[sum(b.claims),sum(b.parks.map((n,i)=>z.parks[i][n])),z.pool[b.pools],w,sum(counts.map((v,i)=>rates[i]*v)),-z.extension[b.extensions],-z.refusal[b.refused],-z.circle[b.circles]];
+ return {points,total:sum(points),counts,rates,complete:sum(counts),name:b.name};
 }
 function rivalScore(g,b=g.players[0]){
  const def=rivals[g.level],rates=def.rates,counts=acts.map(()=>0),sets=[];
@@ -110,7 +113,7 @@ function rivalScore(g,b=g.players[0]){
  function close(){if(n)sets.push({n,x,score:n*x});n=0;x=1}
  for(let {a} of g.gifts){counts[a]++;if(!a)close();else{n+=a===4?rates[4]:1;if(a===5)x=rates[5]}}
  close();const sorted=sets.slice().sort((a,b)=>b.score-a.score);
- const points=g.level?[sum(g.rivalClaims),counts[1]*rates[1],counts[2]*rates[2],counts[3]*rates[3]+rank(counts[3],[b.workers]),sum(sorted.slice(0,5).map(s=>s.score)),counts[0]*rates[0]]:Array(6).fill(0);
+ const points=g.level?[sum(g.rivalClaims),counts[1]*rates[1],counts[2]*rates[2],counts[3]*rates[3]+rank(counts[3],[b.workers],boards[b.layout].rank),sum(sorted.slice(0,5).map(s=>s.score)),counts[0]*rates[0]]:Array(6).fill(0);
  return {points,total:sum(points),complete:sets.length,counts,sets:sorted,name:def.name};
 }
 function standings(g){
@@ -268,7 +271,8 @@ function outlook(b){
  return value;
 }
 function position(g,b,level){
- let value=sum(b.claims)+pool[b.pools]+sum(b.parks.map((p,i)=>boards[b.layout].parks[i][p]+p*.45))-extension[b.extensions]-refusal[b.refused]-circle[b.circles];
+ const z=boards[b.layout];
+ let value=sum(b.claims)+z.pool[b.pools]+sum(b.parks.map((p,i)=>z.parks[i][p]+p*.45))-z.extension[b.extensions]-z.refusal[b.refused]-z.circle[b.circles];
  value+=[0,3.6,5,5.9,6.6,7.2,7.6,8,8.2,8.3][b.workers];
  const all=estates(b,true);
  for(const e of all){
@@ -350,7 +354,7 @@ function validBoard(g,b){
  return !!b&&typeof b.name==='string'&&b.layout===g.layout&&b.rows.length===3&&b.rows.every((row,r)=>row.length===z.size[r]&&row.every(h=>h===null||h.circle===true||whole(h.n)&&h.n<=17))
   &&b.fences.length===3&&b.fences.every((f,r)=>f.length===z.size[r]+1&&f[0]&&f[f.length-1])
   &&b.parks.every((n,r)=>whole(n)&&n<z.parks[r].length)&&b.up.length===6&&b.up.every((n,i)=>whole(n)&&n<z.prices[i].length)
-  &&whole(b.workers)&&b.pools<pool.length&&b.extensions<extension.length&&b.refused<refusal.length&&b.circles<circle.length&&b.claims.length===3;
+  &&whole(b.workers)&&b.pools<z.pool.length&&b.extensions<z.extension.length&&b.refused<z.refusal.length&&b.circles<z.circle.length&&b.claims.length===3;
 }
 function validDraft(g,d){
  return !!d&&stages.includes(d.stage)&&validBoard(g,d.b)&&Array.isArray(d.notes)&&[d.ni,d.ai,d.gi].every(i=>Number.isInteger(i)&&i>=-1&&i<3)&&(d.stage!=='action'||d.ni>=0)&&(!['build','effect'].includes(d.stage)||d.ni>=0&&d.ai>=0);
@@ -364,4 +368,4 @@ function validSave(g,d){
    &&g.turn>=0&&(g.over?g.players.some(finished):g.turn<g.players.length&&validDraft(g,d));
  }catch{return false}
 }
-export {validSave,validDraft,streets,acts,frequency,boards,pool,extension,refusal,circle,rivals,deck,normal,advanced,short,describe,letters,copy,range,sum,board,price,pond,trackCount,estates,playable,sites,eligible,solution,worth,rank,score,rivalScore,standings,newGame,draft,combos,canRefuse,action,number,effects,step,finished,commit,playBot};
+export {validSave,validDraft,streets,acts,frequency,boards,rivals,deck,normal,advanced,short,describe,letters,copy,range,sum,board,price,pond,trackCount,estates,playable,sites,eligible,solution,worth,rank,score,rivalScore,standings,newGame,draft,combos,canRefuse,action,number,effects,step,finished,commit,playBot};

@@ -2,7 +2,8 @@
 
 A flip-and-write town builder: number the houses on three streets, fence them into estates and claim
 the city plans. Solo, against one to five bots, or pass and play for two to six. Served as static files
-at `games/neighborhood/`; no build step, account or server.
+at `games/neighborhood/`; no build step, account or server. It is played in landscape only: held upright, the page
+asks to be turned.
 
 ## Rules
 
@@ -17,9 +18,15 @@ at `games/neighborhood/`; no build step, account or server.
 - Three **city plans** ask for sets of estates (or, in Mixed and Advanced, special goals). The first to
   claim a plan gets the higher reward.
 - If none of the numbers fit, take a permit refusal. The game ends after the round in which someone fills
-  every lot, claims all three plans or takes a third refusal. Completed estates break ties.
+  every lot, claims all three plans or takes a third refusal. Completed estates of 1–6 homes break ties.
 - **Mixed** and **Advanced** plans add roundabouts, which restart a street's numbering for a penalty.
-  **Blueprint** is a second set of streets with its own prices.
+  **Blueprint** is a second set of streets with its own prices, tracks, penalties and worker awards (9, 3, 0).
+
+### Checked against the rulebook
+
+The rules, both score sheets, the card counts and every worked example in the rulebook are covered by the
+`rulebook` tests. The rulebook does not print these, so they are not confirmed: which number shares a card with
+which action, the rewards of the advanced plans, 12 of the 21 standard plans, and the solo rivals at levels 2, 3 and 5.
 
 Solo has a personal-best mode and five rivals, who collect your leftover cards and race you for plans.
 
@@ -27,11 +34,11 @@ Solo has a personal-best mode and five rivals, who collect your leftover cards a
 
 - `engine.mjs`: rules, scoring, rivals, bots and save validation. Pure functions over a JSON-safe state;
   a turn is a `draft()` changed by `step()` and finished by `commit()`.
-- `app.mjs`: screens, bottom sheets, input, undo, saves. Each move rebuilds the screen; `changes()` works
+- `app.mjs`: screens, dialogs, input, undo, saves. Each move rebuilds the screen; `changes()` works
   out what is new so only that animates and sounds.
 - `fx.mjs`: synthesized sound, haptics, banners, floaters, count-ups and confetti (adapted from Slap's).
-- `style.css`: phones upright and sideways, tablets, desktop. Sideways and wide screens put the streets on
-  the left and the plans and cards on the right.
+- `style.css`: landscape phones, tablets and desktop. The streets and the score line are on the left; the plans, the
+  turn and its buttons are on the right. `#rotate` in `index.html` covers the page in portrait.
 - `assets/`: cover art, the six action pictures in one sheet, and DM Sans, Jost and Fraunces (SIL Open Font
   License, `assets/fonts/OFL.txt`).
 
@@ -40,7 +47,7 @@ Solo has a personal-best mode and five rivals, who collect your leftover cards a
 A bot tries the best few lots for every card on a copy of its board, plays out the action and keeps the
 result with the best `position()`. Easy ignores the city plans and is erratic; Standard plays for plans;
 Expert also weighs how well its empty lots can still be filled (`outlook()`). Bots see only the public
-cards. Average scores at a mixed table are about 71, 77 and 92.
+cards. Average scores at a mixed table are about 65, 72 and 90.
 
 ## Saved data
 

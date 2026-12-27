@@ -76,6 +76,67 @@ test('a claimed plan locks its estates, and late claims pay less', () => {
   assert.ok(!G.effects(b, FENCE).some(([r, c]) => r === 0 && (c === 1 || c === 3)), 'or split'); g.taken[1] = true; assert.equal(G.worth(g, 1), 4);
 });
 
+// Worked examples and printed values from the rulebook.
+test('rulebook p.13: the example sheet scores 83', () => {
+  seed(7); const g = start({ mode: 'pass', names: ['Lyon', 'B', 'C'] }), [b, x, y] = g.players, B = n => ({ n, ext: true }), row = list => list.map(v => v == null ? null : typeof v === 'number' ? { n: v } : v);
+  b.rows = [row([1, null, null, 5, 8, 9, 10, 11, 12, 14]), row([2, B(2), 4, 6, 8, 9, 10, 12, null, 15, 17]), row([0, 1, 3, 4, 7, 8, B(9), 9, B(9), 10, 13, 15])];
+  fence(b, 0, 2, 4, 5); fence(b, 1, 1, 5, 8); fence(b, 2, 2, 4, 8);
+  b.claims = [6, 3, 11]; b.parks = [0, 1, 5]; b.pools = 3; b.workers = 2; b.up = [1, 0, 0, 3, 0, 0]; b.extensions = 3; b.refused = 1; x.workers = 4; y.workers = 3;
+  const s = G.score(g, b);
+  assert.deepEqual(s.points.map(v => v + 0), [20, 20, 9, 1, 39, -6, 0, 0]); assert.deepEqual(s.counts, [2, 2, 1, 3, 1, 0]); assert.equal(s.total, 83);
+});
+
+test('rulebook p.11: worker places are shared, and nobody scores for none', () => {
+  const all = [5, 5, 1, 0]; assert.deepEqual(all.map(n => G.rank(n, all)), [7, 7, 4, 0]);
+});
+
+test('rulebook p.11: estates over six homes neither score nor break ties', () => {
+  seed(8); const g = start({ mode: 'pass', names: ['A', 'B'] }), a = g.players[0];
+  fill(a, 0, 0, [1, 2, 3, 4, 5, 6, 7]); fence(a, 0, 7); const s = G.score(g, a); assert.equal(s.points[4], 0); assert.equal(s.complete, 0);
+});
+
+test('rulebook p.18-19: Sam scores his stack, and Irene has her printed values', () => {
+  seed(9); const g = start({ level: 1 }), given = (...a) => { g.gifts = a.map(a => ({ n: 8, a })); return G.rivalScore(g).points; };
+  assert.equal(given(PARK, UPGRADE, UPGRADE, EXTEND)[4], 10, '(3 homes + 1 extension worth 2) x 2');
+  assert.equal(given(PARK, PARK, PARK, PARK, PARK)[1], 5);
+  g.players[0].workers = 4; assert.equal(given(WORKER, WORKER, WORKER, WORKER)[3], 4 + 7); assert.equal(G.score(g, g.players[0]).points[3], 7);
+  assert.equal(given(PARK, FENCE, PARK, FENCE, PARK, FENCE, PARK, FENCE, PARK, FENCE, PARK)[4], 5, 'only the best five estates');
+  assert.deepEqual(G.rivals[4], { ...G.rivals[4], plans: 'AC', rates: [3, 2, 3, 1, 2, 2] });
+});
+
+test('rulebook p.18: alone, workers score by how many were hired', () => {
+  for (const [layout, want] of [[0, [0, 1, 1, 4, 7, 7]], [1, [0, 0, 0, 3, 9, 9]]]) { const g = start({ layout }); assert.deepEqual(want.map((_, n) => { g.players[0].workers = n; return G.score(g, g.players[0]).points[3]; }), want); }
+});
+
+test('rulebook p.20: the Blueprint sheet has its own streets and tracks', () => {
+  const { name, ...z } = G.boards[1];
+  assert.deepEqual(z, { size: [8, 12, 13], water: [[], [1, 3, 6, 12], [2, 5, 6, 9, 11]], parks: [[0, 2, 4, 6, 8, 10, 20], [0, 2, 4, 6, 10], [0, 2, 5]], prices: [[1, 2, 4], [2, 3, 5], [3, 4, 6], [4, 5, 6, 8], [5, 6, 7, 9], [6, 7, 8, 11]], pool: [0, 3, 6, 10, 14, 18, 23, 28, 33, 38], extension: [0, 1, 2, 4, 6, 9, 12, 15, 18, 21], refusal: [0, 3, 6, 10], circle: [0, 4, 7], rank: [9, 3, 0] });
+  seed(10); const g = start({ mode: 'pass', layout: 1, names: ['A', 'B'] }), a = g.players[0]; a.refused = 2; a.extensions = 3; a.pools = 4; a.circles = 1; a.workers = 1;
+  assert.deepEqual(G.score(g, a).points, [0, 0, 14, 9, 0, -4, -6, -4]);
+});
+
+test('the plan cards printed in the rulebook are in the game with their values', () => {
+  const has = (list, sizes, hi, lo) => assert.ok(list.some(p => p.sizes.join('') === sizes && p.hi === hi && p.lo === lo), `${sizes} ${hi}/${lo}`), [A, B, C] = G.normal;
+  has(A, '111111', 8, 4); has(A, '2222', 8, 4); has(A, '44', 6, 3); has(B, '1114', 9, 5); has(B, '25', 7, 3); has(B, '36', 8, 4); has(C, '1125', 12, 6); has(C, '234', 11, 6); has(C, '235', 13, 7);
+  assert.deepEqual(G.normal.map(x => x.length), [7, 7, 7]); assert.deepEqual(G.advanced.map(x => x.length), [6, 5, 6]);
+  const count = a => G.deck.filter(c => c.a === a).length; assert.deepEqual([0, 1, 2, 3, 4, 5].map(count), [14, 14, 7, 7, 7, 14]); assert.deepEqual(G.frequency, [2, 2, 3, 4, 5, 6, 6, 7, 6, 6, 5, 4, 3, 2, 2]);
+});
+
+test('a worker is never compulsory, and may be hired without shifting', () => {
+  const block = ({ players: [b] }) => b.rows.forEach(row => { row[0] = { n: 8 }; row[1] = { n: 9 }; });
+  const { g } = (() => { seed(1); const g = start(); g.offer = [{ n: 8, a: WORKER }, { n: 8, a: WORKER }, { n: 8, a: PARK }]; block(g); return { g }; })();
+  const d = G.draft(g); assert.ok(G.canRefuse(g, d), 'refusing is allowed although a worker would help'); assert.ok(G.step(g, d, 'number', 2)); assert.ok(G.step(g, d, 'action', 0));
+  const t = turn(8, WORKER); assert.ok(G.step(t.g, t.d, 'worker', 0, true)); G.step(t.g, t.d, 'lot', 0, 4); assert.equal(t.d.b.workers, 1); assert.equal(t.d.b.rows[0][4].n, 8);
+});
+
+test('a plan pays its high value to everyone who claims it in the same round', () => {
+  seed(11); const g = start({ mode: 'pass', names: ['A', 'B', 'C'] }); g.plans[0] = { sizes: [2], hi: 8, lo: 4 };
+  g.players.forEach(b => { fill(b, 0, 0, [1, 2]); fence(b, 0, 2); });
+  const play = claim => { const d = G.draft(g); for (; d.stage !== 'review';) G.step(g, d, ...pick(moves(g, d).filter(m => m[0] !== 'lot' || m[1] > 0))); if (claim) assert.ok(G.step(g, d, 'claim', 0, [])); G.commit(g, d); g.pass = false; };
+  play(true); play(true); play(false); play(false); play(false); play(true);
+  assert.deepEqual(g.players.map(b => b.claims[0]), [8, 8, 4]);
+});
+
 test('validSave accepts every state of a real game and rejects damaged ones', () => {
   seed(6); const g = start({ variant: 2, layout: 1 }), ok = (g, d) => G.validSave(...JSON.parse(JSON.stringify([g, d])));
   while (!g.over) { assert.ok(ok(g, G.draft(g))); const d = solo(g); assert.ok(ok(g, d)); G.commit(g, d); }
