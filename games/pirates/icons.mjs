@@ -10,6 +10,13 @@ const paths = {
   kraken: '<path d="M20 29v-9a12 12 0 0 1 24 0v9M20 27c-8 0-9 7-5 14s-5 17-9 9M44 27c8 0 9 7 5 14s5 17 9 9M25 31c-7 7 4 14-2 22s-14 2-10-3M39 31c7 7-4 14 2 22s14 2 10-3M30 36v14c0 9-7 10-7 6M34 36v14c0 9 7 10 7 6"/><circle cx="27" cy="23" r="2"/><circle cx="37" cy="23" r="2"/>',
   mermaid: '<path d="M36 8c-8-7-19 2-13 10l6 5-5 13c-3 8 7 11 14 8l-2 7-14 4 6-10-12 3c-2 9 1 15 9 13 15-4 22-13 18-23l-6-13c8-8 7-17-1-17zM29 23h8M24 36l17-1M36 8c-2 9 3 11 7 13M16 15l-5 3m4 7-6 1"/>',
   ship: '<path d="M6 44h52L47 56H18zM32 5v39M28 10C18 21 16 31 13 37h15zM37 15v23h18C49 26 44 20 37 15zM6 61c7-4 12 4 19 0s12 4 19 0 11 3 15 0M32 6h15l-5 5H32"/>',
+  back: '<path d="M38 14 20 32l18 18"/>',
+  menu: '<path d="M12 18h40M12 32h40M12 46h40"/>',
+  close: '<path d="m16 16 32 32M48 16 16 48"/>',
+  help: '<path d="M22 22c0-13 21-13 21 1 0 9-11 9-11 18"/><circle cx="32" cy="52" r="1.6"/>',
+  sound: '<path d="M8 25v14h10l14 12V13L18 25zM41 23c5 5 5 13 0 18M48 15c10 9 10 25 0 34"/>',
+  mute: '<path d="M8 25v14h10l14 12V13L18 25zM42 25l14 14m0-14L42 39"/>',
+  crown: '<path d="m8 18 12 12L32 12l12 18 12-12-5 32H13zM14 44h36"/>',
   compass: '<circle cx="32" cy="32" r="25"/><path d="m42 20-6 16-16 8 8-17zM32 2v9m0 42v9M2 32h9m42 0h9"/>',
 };
 export function icon(name, cls = '') { return `<svg class="icon ${cls}" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || paths.ship}</svg>`; }
