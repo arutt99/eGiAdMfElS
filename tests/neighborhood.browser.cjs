@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const base = process.env.NEIGHBORHOOD_URL || 'http://127.0.0.1:4173/games/neighborhood/';
-const PHONE = { width: 390, height: 844 };
+const PHONE = { width: 844, height: 390 };
 const KEY = 'neighborhood.v1';
 
 (async () => {
@@ -37,7 +37,7 @@ const KEY = 'neighborhood.v1';
       },
       async begin(mode, picks = []) {
         await at(`setup ${mode}`).click(); for (const p of picks) await at(`set ${p}`).click();
-        await at('start').click(); await t.sheet('Your first turn'); await at('understood').click();
+        await at('start').click(); await t.sheet('How a turn works'); await at('understood').click();
       },
       // One whole turn through the controls a player sees, claiming any plan that is ready.
       async turn(n) {
@@ -49,7 +49,7 @@ const KEY = 'neighborhood.v1';
           if (await at('reveal').count()) { await at('reveal').click(); continue; }
           const next = await page.evaluate(n => {
             const free = q => [...document.querySelectorAll(`#app ${q}`)].filter(e => !e.disabled), any = a => a[(n * 7 + a.length * 3) % a.length]?.dataset.a;
-            return any(free('.gap')) || any(free('.legal .tile')) || any(free('.upgradeGrid .pick')) || any(free('.foot .gold')) || any(free('.foot .primary')) || any(free('.card')) || null;
+            return any(free('.gap')) || any(free('.legal .tile')) || any(free('.upgradeGrid .pick')) || any(free('.foot .gold')) || any(free('.foot .primary')) || any(free('.act.can')) || any(free('.num')) || any(free('.card')) || null;
           }, n + i);
           assert.ok(next, 'there is always something to press');
           await page.locator(`#app [data-a="${next}"]`).first().click();
@@ -68,15 +68,17 @@ const KEY = 'neighborhood.v1';
           if (document.documentElement.scrollWidth > innerWidth) out.push('page scrolls sideways');
           if (app.scrollHeight > app.clientHeight + 1) out.push(`scrolls: ${app.scrollHeight} > ${app.clientHeight}`);
           for (const e of app.querySelectorAll('button,.shelf')) {
-            const r = e.getBoundingClientRect();
+            const r = e.getBoundingClientRect(); if (!r.width) continue; // the zoom buttons are for small phones only
             if (r.left < a.left - 2 || r.right > a.right + 2 || r.top < a.top - 2 || r.bottom > a.bottom + 2) out.push(`off screen: ${e.className} ${e.dataset.a}`);
           }
-          for (const e of app.querySelectorAll('.guide h3,.guide p,.foot button,.foot .status,.scoreBadge span,.caption,.ticket small,.peer,.streetName,.pick,footer button')) if (e.scrollWidth > e.clientWidth + 1) out.push(`cut off: ${e.textContent}`);
+          for (const e of app.querySelectorAll('.guide h3,.guide p,.foot button,.scoreBadge b,.caption,.ticket small,.ticket strong,.peer b,.sign b,.pick,.mini,.steps b,.tally small,.estate span,footer button')) if (e.scrollWidth > e.clientWidth + 1) out.push(`cut off: ${e.textContent}`);
           for (const e of app.querySelectorAll('.ticket strong,.ticket small,.ticket b')) { // Every goal number shows in full, clear of its neighbors.
             const box = e.closest('.ticket').getBoundingClientRect(), range = document.createRange(); range.selectNodeContents(e); const r = range.getBoundingClientRect();
             if (r.left < box.left - 1 || r.right > box.right + 1) out.push(`ticket cut off: ${e.textContent}`);
           }
-          for (const e of app.querySelectorAll('.ticket div')) { const [i, m, b] = [...e.children].map(x => x.getBoundingClientRect()); if (m.left < i.right - 1 || b.left < m.right - 1) out.push(`ticket label overlaps: ${e.textContent}`); }
+          for (const e of app.querySelectorAll('.ticket div')) { const [i, b] = [...e.children].map(x => x.getBoundingClientRect()); if (b.left < i.right - 1) out.push(`ticket label overlaps: ${e.textContent}`); }
+          for (const e of app.querySelectorAll('.turn *')) { const r = e.getBoundingClientRect(), p = e.closest('.turn').getBoundingClientRect(); if (r.height && r.bottom > p.bottom + 1) { out.push(`turn panel overflows: ${e.className} ${e.textContent.slice(0, 20)}`); break; } }
+          const lots = [...app.querySelectorAll('.lots')].map(e => e.getBoundingClientRect().height); if (lots.some(v => v < 54)) out.push(`streets squeezed: ${lots}`);
           for (const e of app.querySelectorAll('.caption small')) if (e.getBoundingClientRect().height > parseFloat(getComputedStyle(e).fontSize) * 1.7) out.push(`caption wraps: ${e.textContent}`);
           return out;
         });
@@ -150,10 +152,10 @@ const KEY = 'neighborhood.v1';
     assert.ok(s.d.b.claims[i] > 0); assert.equal(await score(), before + s.d.b.claims[i]); assert.equal(await page.locator('.ticket.stamp').count(), s.d.b.claims.filter(Boolean).length); assert.ok(await page.locator('.seal').count());
     await at('undo').click(); assert.equal(await score(), before); assert.equal((await t.read()).d.b.claims[i], 0);
     // every sheet opens and closes, by button, Escape and backdrop; the guide reopens where it was
-    await at('zoom 1').click(); await t.sheet('Cedar Drive'); await page.keyboard.press('Escape');
+    await page.setViewportSize({ width: 667, height: 375 }); await at('zoom 1').click(); await t.sheet('Cedar Drive'); await page.keyboard.press('Escape'); await page.setViewportSize(PHONE);
     await at('history').click(); await t.sheet('Around the block'); await at('score 1').click(); await page.locator('.ledger').waitFor(); await at('close').first().click(); await t.sheet('Around the block'); await page.keyboard.press('Escape');
     await at('pause').click(); await page.locator('.sheet [data-a="guide"]').click(); await page.locator('summary').first().click(); assert.equal(await page.locator('details').count(), 6);
-    await page.keyboard.press('Escape'); await t.sheet('Game paused'); await page.mouse.click(195, 10); assert.equal(await page.locator('.sheet').count(), 0);
+    await page.keyboard.press('Escape'); await t.sheet('Game paused'); await page.mouse.click(20, 200); assert.equal(await page.locator('.sheet').count(), 0);
     await at('pause').click(); await page.locator('.sheet [data-a="sound"]').click(); assert.equal((await t.read()).sound, false);
     await at('home').click(); await at('new').click(); await at('start').click(); await t.sheet('Start fresh?'); await page.locator('.sheet .plain').click(); await t.sheet('New game'); assert.equal((await t.read()).g.round, 16, 'nothing is replaced without a yes');
     await at('start').click(); await at('replace').click(); await page.locator('.game').waitFor(); assert.equal((await t.read()).g.round, 1);
@@ -162,7 +164,7 @@ const KEY = 'neighborhood.v1';
   async function keyboard() {
     const t = await session({ isMobile: false, hasTouch: false, viewport: { width: 1280, height: 800 } }), { page } = t, on = () => page.evaluate(() => document.activeElement?.dataset.a || document.activeElement?.className);
     const tabTo = async test => { for (let i = 0; i < 90; i++) { await page.keyboard.press('Tab'); if (test(await on() || '')) return; } throw new Error('not reachable by Tab'); };
-    await tabTo(a => a === 'setup bots'); await page.keyboard.press('Enter'); assert.equal(await on(), 'sheet', 'focus moves into the dialog');
+    await tabTo(a => a === 'setup bots'); await page.keyboard.press('Enter'); assert.match(await on(), /^sheet/, 'focus moves into the dialog');
     await tabTo(a => a === 'start'); await page.keyboard.press('Enter'); await tabTo(a => a === 'understood'); await page.keyboard.press('Enter');
     for (let i = 0; i < 3; i++) {
       await tabTo(a => a.startsWith('card')); await page.keyboard.press('Enter'); assert.match(await on(), /^lot/, 'focus goes on to a lot'); await page.keyboard.press('Enter');
@@ -183,7 +185,7 @@ const KEY = 'neighborhood.v1';
     await u.begin('solo'); await u.turn(0); await u.page.locator('.round b', { hasText: '2' }).waitFor(); await u.done();
   }
 
-  const sizes = [[320, 568], [375, 667], [390, 664], [390, 844], [430, 932], [568, 320], [667, 375], [844, 390], [932, 430], [768, 1024], [820, 1180], [1024, 768], [1180, 820], [1280, 720], [1440, 900], [1920, 1080]];
+  const sizes = [[568, 320], [667, 331], [667, 375], [740, 360], [750, 342], [844, 390], [915, 412], [932, 430], [1024, 768], [1180, 820], [1280, 720], [1366, 1024], [1440, 900], [1920, 1080]];
   async function layouts(part) {
     const t = await session({ isMobile: false }), { page } = t, bad = [];
     const wide = scene('bots', 14, stage('number'));
@@ -195,6 +197,21 @@ const KEY = 'neighborhood.v1';
     }
     assert.deepEqual(bad, []); await t.done();
   }
+  // Held upright, the game asks to be turned and nothing behind it can be reached. Turning carries on where it was.
+  async function upright() {
+    const t = await session(), { page, at } = t; await t.load(scene('bots', 9, stage('build')));
+    const before = await page.locator('.legal').count(); assert.ok(before); assert.ok(!await page.locator('#rotate').isVisible());
+    for (const size of [[390, 844], [820, 1180]]) { await page.setViewportSize({ width: size[0], height: size[1] }); assert.ok(await page.locator('#rotate h1').isVisible()); assert.ok(!await at('pause').isVisible()); assert.ok(!await page.locator('.legal .tile').first().isVisible()); }
+    await t.shot('upright'); await page.setViewportSize(PHONE); assert.ok(!await page.locator('#rotate').isVisible()); assert.equal(await page.locator('.legal').count(), before);
+    assert.equal(await page.evaluate(async () => (await (await fetch('manifest.webmanifest')).json()).orientation), 'landscape'); await t.done();
+  }
+  // Solo: the number and the action are separate choices, and the number can be changed before the action is picked.
+  async function split() {
+    const t = await session(), { page, at } = t; await t.begin('solo', ['level 1']);
+    await page.locator('.num').nth(0).click(); assert.equal(await page.locator('.num.on').count(), 1); assert.equal(await page.locator('.act.can').count(), 2, 'the same card cannot give both');
+    await at('swap 2').click(); assert.equal((await t.read()).d.ni, 2); await page.locator('.act.can').first().click(); assert.deepEqual((({ ni, ai, gi }) => [ni, ai, gi])((await t.read()).d), [2, 0, 1]);
+    await at('undo').click(); await at('undo').click(); assert.equal((await t.read()).d.stage, 'number'); assert.ok(await at('undo').isDisabled()); await t.done();
+  }
   async function shelf() {
     const context = await browser.newContext({ viewport: PHONE }), page = await context.newPage();
     await page.goto(new URL('../../', base).href); const cards = await page.locator('.game').count(); assert.match(await page.locator('.section-head span').innerText(), new RegExp(`^${cards} `));
@@ -202,7 +219,7 @@ const KEY = 'neighborhood.v1';
     await page.locator('.game.is-recent[data-game="neighborhood"]').waitFor(); await context.close();
   }
 
-  const all = { solo, bots, pass, controls, keyboard, storage, 'layouts 1': () => layouts(0), 'layouts 2': () => layouts(1), shelf };
+  const all = { solo, bots, pass, controls, keyboard, storage, upright, split, 'layouts 1': () => layouts(0), 'layouts 2': () => layouts(1), shelf };
   const only = process.argv.slice(2); // e.g. `node tests/neighborhood.browser.cjs layouts` runs just those sessions
   const results = await Promise.allSettled(Object.entries(all).filter(([name]) => !only.length || only.some(o => name.startsWith(o))).map(async ([name, run]) => { const t0 = Date.now(); try { await run(); console.log(`ok ${name} (${Date.now() - t0} ms)`); } catch (e) { console.error(`FAILED ${name}\n${e.stack}`); throw e; } }));
   await browser.close();
