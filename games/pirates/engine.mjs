@@ -59,6 +59,7 @@ const has = (s, p, id) => traitOfPlayer(s, p) === id;
 export const scoreOf = (s, p) => score(s.banks[p], traitOfPlayer(s, p));
 const who = s => s.active === 0 ? 'You' : 'Captain Rook';
 const verb = (s, singular, plural) => s.active === 0 ? plural : singular;
+const count = (n, noun) => `${n} ${noun}${n === 1 ? '' : 's'}`;
 function log(s, text) { s.message = text; s.history.unshift({ turn: s.turn, player: s.active, text }); s.history = s.history.slice(0, 100); }
 
 export function newGame(rng = Math.random, variants = {}) {
@@ -198,7 +199,7 @@ function finish(s, busted, rng) {
   const delta = scoreOf(s, p) - before;
   s.result = { player: s.active, busted, kept, lost, bonus, delta, cards: [...s.play], protectedIds: busted ? kept.map(c => c.id) : [], locker };
   s.play = []; s.choice = null; s.queue = []; s.forced = 0; s.oracle = false; s.peek = 0; s.protectedIds = [];
-  log(s, `${who(s)} ${busted ? verb(s, 'busts', 'bust') : verb(s, 'collects', 'collect')}. ${kept.length + bonus.length} cards banked, +${delta} points.${bonus.length ? ` ${bonus.length} bonus cards${has(s, p, 'plunderer') ? ' plundered from the rival bank' : ' from the discard'}.` : ''}${locker ? ` ${lost.length} lost cards go to Davy Jones’ Locker.` : ''}`);
+  log(s, `${who(s)} ${busted ? verb(s, 'busts', 'bust') : verb(s, 'collects', 'collect')}. ${count(kept.length + bonus.length, 'card')} banked, +${count(delta, 'point')}.${bonus.length ? ` ${count(bonus.length, 'bonus card')}${has(s, p, 'plunderer') ? ' plundered from the rival bank' : ' from the discard'}.` : ''}${locker ? ` ${count(lost.length, 'lost card')} ${lost.length === 1 ? 'goes' : 'go'} to Davy Jones’ Locker.` : ''}`);
   if (!s.deck.length) {
     s.phase = 'over';
     const diff = scoreOf(s, 0) - scoreOf(s, 1) || s.banks[0].length - s.banks[1].length;

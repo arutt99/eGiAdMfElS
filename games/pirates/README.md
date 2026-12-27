@@ -1,6 +1,6 @@
 # Pirates
 
-A complete card game for one human and Captain Rook. Landscape fills the screen with a single unscrolled table: an oversized haul in the middle, the deck at one side, and both banks fanned out as hands. Portrait keeps a compact stacked layout. Served as static files at `games/pirates/`; no build step, account, API, externally hosted assets, or server is required. The root game shelf links here.
+A complete card game for one human and Captain Rook. The table always fits one screen without scrolling, in either orientation: the haul sits on a sea-chart table with the draw and discard piles beside it, and both banks are fanned out as hands. Served as static files at `games/pirates/`; no build step, account, API, externally hosted assets, or server is required. The root game shelf links here.
 
 ## Play
 
@@ -8,7 +8,7 @@ Draw different suits, resolve every ability, and collect before repeating a suit
 
 The base deck has 60 cards: six cards in each of ten suits. Mermaids run from 4 to 9; other suits run from 2 to 7. The lowest of each suit starts in a shuffled discard pile. Both banks begin empty and the starting player is random.
 
-All ten abilities are implemented, including mandatory bank choices, chained abilities, Anchor protection, Key and Chest bonuses, Oracle reveals, and the Kraken counting cards from every source. Hook and Sword choices are resolved by dragging a highlighted card from either hand anywhere onto the table; a Cannon fires on any long swipe to the right, or onto the rail down the right edge. The deck itself is clicked to draw, and a finished turn hands the table to the next captain on its own. Oracle reveals only the next card. Protected Key and Chest cards collected via Anchor also earn the bonus. Bonus cards enter the bank directly without triggering abilities. The built-in guide explains every suit and edge case.
+All ten abilities are implemented, including mandatory bank choices, chained abilities, Anchor protection, Key and Chest bonuses, Oracle reveals, and the Kraken counting cards from every source. Hook, Sword and Cannon choices are made by tapping one of the cards on offer. Hook and Sword cards can also be dragged anywhere onto the table, and a Cannon fires on any long swipe to the right, or onto the rail down the right edge. The deck itself is tapped to draw, and a finished turn hands the table to the next captain on its own. Oracle reveals only the next card. Protected Key and Chest cards collected via Anchor also earn the bonus. Bonus cards enter the bank directly without triggering abilities. The built-in guide explains every suit and edge case.
 
 ## Variants
 
@@ -23,11 +23,15 @@ The bot follows the same action reducer as the human. It evaluates scoring gains
 ## Files
 
 - `engine.mjs`: rules, variants, traits, legal actions, scoring, bot decisions, save validation.
-- `app.mjs`: touch interface, dialogs, automatic saves, bot pacing.
-- `icons.mjs`, `style.css`, `table.css`: suit UI, base controls, and responsive painted tabletop styling.
-- `assets/pirate-table.webp`: bundled pirate artwork (288 KiB); see `assets/ARTWORK.md` for generation details.
+- `app.mjs`: touch interface, dialogs, automatic saves, bot pacing. `animate()` compares where each card was with where it is now, so any rule that moves a card is animated without extra code.
+- `fx.mjs`: synthesized sound effects and the motion helpers. Purely decorative: muting, `prefers-reduced-motion`, or cutting an animation short never changes play.
+- `icons.mjs`, `style.css`: suit and control icons, and all styling. Card sizes derive from one `--card-w` property.
+- `assets/pirate-table.webp`: the original painting, also used by the game shelf. `planks.webp`, `captain-*.webp` and `avatar-*.webp` are cut from it; see `assets/ARTWORK.md`.
+- `assets/fonts/`: Pirata One, Alegreya SC and Alegreya Sans, under the SIL Open Font License (`OFL.txt`).
 - `assets/cards/`: ten reusable suit illustrations plus the illustrated deck back; see `assets/ARTWORK.md` for the art direction and generation details.
-- `manifest.webmanifest`, `icon.svg`: home-screen metadata and icon.
+- `manifest.webmanifest`, `icon.svg`, `icon-*.png`: home-screen metadata and icons.
+
+Sound can be muted from the top bar or the menu; the choice is stored under `pirates.sound`.
 
 Progress is stored under `pirates.v1` in local storage after each move, tagged with the variants it was dealt with. Resume restores pending choices, drafted traits and bot turns. Saves from before the variants landed are rejected by `validSave` and simply start a fresh voyage. If storage is unavailable, the game remains playable and explains that the tab must stay open. A new voyage requires confirmation while a game is in progress.
 
@@ -50,6 +54,6 @@ node tests/pirates.browser.cjs
 
 The engine tests cover setup, all abilities, forced busts, chains, final turns, scoring, ties, save validation, hidden-information boundaries, every trait and the Mermaid ability, and 700 seeded complete matches — 500 on the base rules and 200 with both variants — with card conservation checked after every move.
 
-The browser suite requires Playwright and Chromium. Set `PLAYWRIGHT_MODULE` to an existing Playwright package directory and `CHROMIUM_PATH` to an existing Chromium executable if they are not installed in their default locations. Optionally set `PIRATES_URL` to a deployed URL. It plays a complete game through the visible controls, checks save/resume, dialogs, restarts, the variant toggles, the trait draft, a Mermaid replay, unavailable storage, and layouts from 320 to 1280 pixels. Screenshots are written to the ignored `tmp/pirates-qa/` directory.
+The browser suite requires Playwright and Chromium. Set `PLAYWRIGHT_MODULE` to an existing Playwright package directory and `CHROMIUM_PATH` to an existing Chromium executable if they are not installed in their default locations. Optionally set `PIRATES_URL` to a deployed URL. It runs independent sessions in parallel: two complete games through the visible controls (base rules on a phone, both variants on a desktop), save/resume, dialogs, restarts, sound, the variant toggles, the trait draft, a Mermaid replay, keyboard-only play with reduced motion, unavailable storage, and a check that the table fits without scrolling at twelve sizes from 320x568 to 1920x1080. Screenshots are written to the ignored `tmp/pirates-qa/` directory.
 
 GitHub Pages serves the repository root from `main`. Publish these static files together; all asset links are relative and work under the repository subpath.
