@@ -182,7 +182,7 @@ h1{font:400 clamp(92px,15vh,168px)/.86 var(--display);color:#f7d78c;letter-spaci
 .trait-tag b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* what is happening */
-.turn-status{min-height:50px;padding:5px 4px 7px;text-align:center;display:flex;flex-direction:column;justify-content:center}
+.turn-status{height:60px;padding:2px 4px 4px;text-align:center;display:flex;flex-direction:column;justify-content:center}
 .turn-status h2{font:700 21px/1.1 var(--caps);color:#ffe3a5;text-shadow:0 2px 4px #000}
 .turn-status p{margin-top:2px;font-size:14px;line-height:1.2;color:#e2d3b0;text-shadow:0 1px 3px #000;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .bust-status h2{color:var(--danger)}
@@ -205,15 +205,21 @@ h1{font:400 clamp(92px,15vh,168px)/.86 var(--display);color:#f7d78c;letter-spaci
 .discard-pile{border:1px dashed #cbb88f55;background:linear-gradient(#0a0d0ca6,#0a0d0cbf),var(--card-art,none) center/cover;transform:rotate(-2deg)}
 .discard-pile strong{font-size:22px;color:#e6d5ae}
 .play-zone{position:relative;min-width:0;min-height:0}
-.play-grid{position:absolute;inset:0;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;align-content:center;gap:8px}
-.tiny .card-name,.fanned .loot-card:not(:last-child) .card-name{display:none}
+.play-grid{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.play-grid .loot-card+.loot-card{margin-left:var(--tuck,8px)}
+.fanned .loot-card{box-shadow:0 0 0 1px #120b04,-5px 2px 10px #000b}
+.fanned .loot-card:not(:last-child) :is(.card-name,.card-caption){display:none}
+.fanned .loot-card:not(:last-child) .protected-mark{right:auto;top:auto;left:calc(var(--stock) + 2px);bottom:calc(var(--stock) + 3px)}
 .empty-sea{max-width:220px;text-align:center;font:700 19px/1.3 var(--caps);color:#d9c594;text-shadow:0 1px 4px #000}
 .outcome{position:absolute;z-index:31;inset:-8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;pointer-events:none;background:radial-gradient(closest-side,#04151bf2,#04151bd9 45%,#04151b00);animation:outcome-in .4s cubic-bezier(.2,1.5,.5,1) var(--wait,0ms) both}
 .outcome b{font:400 clamp(58px,15vh,96px)/.9 var(--display);color:#ffd978;text-shadow:0 3px 0 #6d4316,0 8px 18px #000}
 .outcome--bust b{color:#ff8b6b;text-shadow:0 3px 0 #5b1206,0 8px 18px #000}
 .outcome span{font-size:16px;line-height:1.25;color:#f1e3c2;text-shadow:0 1px 4px #000}
 @keyframes outcome-in{from{opacity:0;transform:scale(.6)}}
-.table-info{position:relative;grid-column:1/-1;min-height:30px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px}
+.table-info{position:relative;grid-column:1/-1;height:40px;display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.table-info.roomy{height:78px;flex-wrap:wrap}
+.table-info>*{flex:none}.table-info>.ability-note{flex:0 1 auto;min-width:0}.ability-note span{overflow:hidden;text-overflow:ellipsis}
+@media(max-width:1099px) and (orientation:portrait){.table-info:has(.tag~.tag) .ability-note{display:none}}
 .ability-note{display:flex;align-items:center;gap:7px;min-height:30px;padding:0 4px;font-size:14px;line-height:1.2;color:#dfd0ab;text-align:left}
 .ability-note b{color:var(--suit)}.ability-note .icon{width:18px;height:18px;color:var(--suit);stroke-width:3.5}
 .tag{display:inline-flex;align-items:center;gap:5px;min-height:26px;padding:3px 9px;border-radius:13px;font-size:13px;font-weight:700;line-height:1.1;background:#04151bcc;border:1px solid currentColor}
@@ -290,7 +296,7 @@ h1{font:400 clamp(92px,15vh,168px)/.86 var(--display);color:#f7d78c;letter-spaci
   .captain-name b{font-size:clamp(16px,2.7vh,23px)}
   .captain-name small{display:block;white-space:nowrap;margin-top:3px;font-size:clamp(12px,1.8vh,15px);line-height:1.1;color:var(--muted)}
   .score{font-size:clamp(32px,7.4vh,60px)}
-  .turn-status{text-align:left;padding:0;min-height:0}
+  .turn-status{text-align:left;padding:0;height:auto}
   .turn-status h2{font-size:clamp(17px,3.2vh,27px)}
   .turn-status p{font-size:clamp(13px,1.9vh,16px)}
   .table{grid-template-columns:calc(var(--side) - 14px) minmax(0,1fr) calc(var(--dock) - 14px);grid-template-rows:minmax(0,1fr);gap:clamp(12px,2vw,28px);margin:6px 4px clamp(4px,1vh,10px);padding:clamp(8px,1.6vh,18px) 14px}
@@ -298,9 +304,7 @@ h1{font:400 clamp(92px,15vh,168px)/.86 var(--display);color:#f7d78c;letter-spaci
   .piles{flex-direction:row;align-items:center;gap:14px}
   .draw-pile,.discard-pile{flex:1;max-width:120px;max-height:100%}
   .draw-pile strong{font-size:clamp(26px,5vh,42px)}.discard-pile strong{font-size:clamp(20px,3.8vh,30px)}
-  .play-grid{flex-wrap:nowrap;gap:0}
-  .play-grid .loot-card+.loot-card{margin-left:var(--tuck,8px)}
-  .table-info{grid-column:3;flex-direction:column;flex-wrap:nowrap;align-items:flex-start;gap:clamp(5px,1.2vh,10px)}
+  .table-info,.table-info.roomy{grid-column:3;height:auto;white-space:normal;flex-direction:column;flex-wrap:nowrap;align-items:flex-start;gap:clamp(5px,1.2vh,10px)}
   .ability-note{font-size:clamp(14px,2vh,17px)}
   .oracle-peek{width:100%}.oracle-peek strong{margin-left:auto}
   .choice-panel{left:calc(var(--side) + 14px);right:calc(var(--dock) + 8px)}
@@ -324,8 +328,14 @@ h1{font:400 clamp(92px,15vh,168px)/.86 var(--display);color:#f7d78c;letter-spaci
   .table{grid-template-columns:104px minmax(0,1fr)}
   .avatar{width:68px;height:68px}.score{font-size:52px}
 }
+/* Tall screens put the piles above the haul, so the splay gets the full width. */
+@media(min-height:740px) and (max-width:1099px) and (orientation:portrait){
+  .table{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+  .piles{flex-direction:row;gap:22px;height:clamp(98px,14vh,150px)}
+  .draw-pile,.discard-pile{width:auto;height:100%;max-height:none}
+}
 @media(max-width:359px){.game-shell{grid-template-columns:84px minmax(0,1fr);column-gap:8px}.avatar{width:40px;height:40px}.score{font-size:32px}.table{grid-template-columns:54px minmax(0,1fr);gap:8px;padding:10px}.bank--rival .section-heading>span:first-child{display:none}.variant-toggle{padding:8px 7px;column-gap:7px}}
-@media(max-height:620px) and (orientation:portrait){.game-shell{grid-template-rows:38px auto auto minmax(0,1fr) auto auto}.turn-status{min-height:42px;padding-block:3px}.piles small{display:none}.action-dock>*{min-height:50px}}
+@media(max-height:620px) and (orientation:portrait){.game-shell{grid-template-rows:38px auto auto minmax(0,1fr) auto auto}.turn-status{height:56px;padding-block:0}.piles small{display:none}.action-dock>*{min-height:50px}}
 
 /* ---------- choosing a trait ---------- */
 .draft-shell{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;padding:var(--safe-t) max(14px,var(--safe-r)) calc(18px + var(--safe-b)) max(14px,var(--safe-l))}

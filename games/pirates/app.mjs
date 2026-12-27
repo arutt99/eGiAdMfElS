@@ -161,14 +161,14 @@ function render() {
   // A long list leads with what can actually be played.
   const found = mapChoice ? [...options(game)].sort((a, b) => options(game).length > 3 ? duplicate(game, a) - duplicate(game, b) || SUITS.indexOf(suitOf(a)) - SUITS.indexOf(suitOf(b)) || b.value - a.value : 0) : [];
   const wreck = game.discard.at(-1);
-  $('#app').innerHTML = `<div class="shell game-shell ${entering ? 'entering' : ''}" data-helm="${human ? 'you' : 'rook'}">${topbar()}${captain(1)}${bankMarkup(1)}<section class="turn-status ${game.result?.busted ? 'bust-status' : ''}" aria-label="Turn instructions"><h2>${title}</h2><p>${esc(subtitle)}</p></section><section class="table ${playDrop ? 'drag-target' : ''}" ${playDrop ? `data-drop-target="play" aria-label="${dropLabel[game.choice.type]}: drop a card here"` : 'aria-label="Cards in play"'}><div class="piles"><button class="draw-pile ${!deckDisabled && !game.play.length ? 'inviting' : ''}" data-focus="draw" data-action="draw" style="--depth:${Math.ceil(game.deck.length / 10)}" ${deckDisabled ? 'disabled' : ''} aria-label="${game.deck.length ? `Draw the next card. ${plural(game.deck.length, 'card')} left in the deck.` : 'The draw deck is empty'}"><strong>${game.deck.length}</strong><small>Draw</small></button><div class="discard-pile" ${wreck ? `style="${cardStyle(suitOf(wreck))}"` : ''} role="img" aria-label="Discard pile, ${plural(game.discard.length, 'card')}"><strong>${game.discard.length}</strong><small>Discard</small></div></div><div class="play-zone"><div class="play-grid ${!cards.length ? 'empty-play' : ''} ${game.result ? 'settled' : ''}">${cards.length ? cards.map((c, i) => smallCard(c, { action: pickable.includes(c.id) ? 'choose' : 'suit', target: pickable.includes(c.id), caption: pickable.includes(c.id) ? replayCaption : '', protectedCard: safe.has(c.id), danger: Boolean(game.result?.busted && i === cards.length - 1) })).join('') : `<p class="empty-sea">${human ? 'Every fortune starts with a little courage.' : 'Rook eyes the deck…'}</p>`}</div>${outcome()}</div><div class="table-info">${info}</div>${mapChoice ? `<section class="choice-panel ${found.length > 3 ? 'wide' : ''}" aria-label="${suitById(game.choice.type).name} card choices"><p class="haul-strip"><span>In your haul</span>${game.play.map(c => `<i style="--suit:${suitOf(c).color}" title="${suitOf(c).name}">${icon(c.suit)}</i>`).join('')}</p><div class="choice-grid">${found.map(c => smallCard(c, { action: 'choose', danger: duplicate(game, c), caption: duplicate(game, c) ? 'Will bust' : 'Play card' })).join('')}</div></section>` : ''}</section>${cannonDrop ? `<div class="cannon-drop" data-drop-target="discard" aria-hidden="true">${icon('cannon')}<b>Swipe to sink</b></div>` : ''}${bankMarkup(0)}${captain(0)}<footer class="action-dock">${dock}</footer>${storageWarning()}</div>`;
+  $('#app').innerHTML = `<div class="shell game-shell ${entering ? 'entering' : ''}" data-helm="${human ? 'you' : 'rook'}">${topbar()}${captain(1)}${bankMarkup(1)}<section class="turn-status ${game.result?.busted ? 'bust-status' : ''}" aria-label="Turn instructions"><h2>${title}</h2><p>${esc(subtitle)}</p></section><section class="table ${playDrop ? 'drag-target' : ''}" ${playDrop ? `data-drop-target="play" aria-label="${dropLabel[game.choice.type]}: drop a card here"` : 'aria-label="Cards in play"'}><div class="piles"><button class="draw-pile ${!deckDisabled && !game.play.length ? 'inviting' : ''}" data-focus="draw" data-action="draw" style="--depth:${Math.ceil(game.deck.length / 10)}" ${deckDisabled ? 'disabled' : ''} aria-label="${game.deck.length ? `Draw the next card. ${plural(game.deck.length, 'card')} left in the deck.` : 'The draw deck is empty'}"><strong>${game.deck.length}</strong><small>Draw</small></button><div class="discard-pile" ${wreck ? `style="${cardStyle(suitOf(wreck))}"` : ''} role="img" aria-label="Discard pile, ${plural(game.discard.length, 'card')}"><strong>${game.discard.length}</strong><small>Discard</small></div></div><div class="play-zone"><div class="play-grid ${!cards.length ? 'empty-play' : ''} ${game.result ? 'settled' : ''}">${cards.length ? cards.map((c, i) => smallCard(c, { action: pickable.includes(c.id) ? 'choose' : 'suit', target: pickable.includes(c.id), caption: pickable.includes(c.id) ? replayCaption : '', protectedCard: safe.has(c.id), danger: Boolean(game.result?.busted && i === cards.length - 1) })).join('') : `<p class="empty-sea">${human ? 'Every fortune starts with a little courage.' : 'Rook eyes the deck…'}</p>`}</div>${outcome()}</div><div class="table-info ${mine === 'mystic' ? 'roomy' : ''}">${info}</div>${mapChoice ? `<section class="choice-panel ${found.length > 3 ? 'wide' : ''}" aria-label="${suitById(game.choice.type).name} card choices"><p class="haul-strip"><span>In your haul</span>${game.play.map(c => `<i style="--suit:${suitOf(c).color}" title="${suitOf(c).name}">${icon(c.suit)}</i>`).join('')}</p><div class="choice-grid">${found.map(c => smallCard(c, { action: 'choose', danger: duplicate(game, c), caption: duplicate(game, c) ? 'Will bust' : 'Play card' })).join('')}</div></section>` : ''}</section>${cannonDrop ? `<div class="cannon-drop" data-drop-target="discard" aria-hidden="true">${icon('cannon')}<b>Swipe to sink</b></div>` : ''}${bankMarkup(0)}${captain(0)}<footer class="action-dock">${dock}</footer>${storageWarning()}</div>`;
   fitHaul();
   if (focus) $(`[data-focus="${focus}"]`)?.focus({ preventScroll: true });
   $('#announcer').textContent = `${title}. ${game.result ? game.message : subtitle}`;
   scheduleTurn();
 }
-// Sizes the haul to whatever room the table has: a grid when it is tall, and a
-// single row that slides into a fan when it is wide.
+// The haul is always one row of same-sized cards. Each draw joins on the right, and
+// once the row is full the cards slide under each other into a tighter splay.
 function fitHaul() {
   const offer = $('.choice-panel:not(.wide) .choice-grid');
   if (offer) {
@@ -179,22 +179,12 @@ function fitHaul() {
   if (!zone || !grid) return;
   const n = grid.querySelectorAll('.loot-card').length, W = grid.clientWidth, H = grid.clientHeight, gap = 8;
   if (!n || !W || !H) return;
-  let w = 0, tuck = gap;
-  if (WIDE.matches) {
-    const full = Math.min(H * .68, 300);
-    w = Math.max(full * .8, Math.min(full, (W - gap * (n - 1)) / n));
-    if (n > 1) tuck = Math.min(gap, (W - n * w) / (n - 1));
-    if (n === 1) w = Math.min(w, W);
-  } else {
-    for (let cols = 1; cols <= n; cols++) {
-      const rows = Math.ceil(n / cols);
-      w = Math.max(w, Math.min((W - gap * (cols - 1)) / cols, (H - gap * (rows - 1)) / rows * .68, 210));
-    }
-  }
+  // The size depends only on the table, never on how many cards are down.
+  const w = Math.min(H * .68, W * (WIDE.matches ? .5 : .44), 300);
+  const tuck = n > 1 ? Math.min(gap, (W - n * w) / (n - 1)) : gap;
   grid.style.setProperty('--card-w', `${Math.floor(w * 10) / 10}px`);
   grid.style.setProperty('--tuck', `${Math.floor(tuck * 10) / 10}px`);
-  // Names need room: drop them when cards are tiny or tucked under a neighbour.
-  grid.classList.toggle('tiny', w < 64);
+  // A tucked card only shows its left edge, so its name and markers move out of the way.
   grid.classList.toggle('fanned', tuck < -w * .12);
 }
 addEventListener('resize', fitHaul);
