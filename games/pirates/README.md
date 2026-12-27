@@ -1,6 +1,6 @@
 # Pirates
 
-A complete card game for one human and Captain Rook. The table always fits one screen without scrolling, in either orientation: the haul sits on a sea-chart table with the draw and discard piles beside it, and both banks are fanned out as hands. Served as static files at `games/pirates/`; no build step, account, API, externally hosted assets, or server is required. The root game shelf links here.
+A complete card game for one human and Captain Rook. The table always fits one screen without scrolling, in either orientation: the haul sits on a sea-chart table with the draw and discard piles beside it, and both banks are fanned out as hands. Each drawn card joins the right of a single row at a fixed size, and a long haul tucks into a tighter splay instead of shrinking or wrapping. Served as static files at `games/pirates/`; no build step, account, API, externally hosted assets, or server is required. The root game shelf links here.
 
 ## Play
 

@@ -103,6 +103,30 @@ const middle = el => { const r = el.getBoundingClientRect(); return { x: r.x + r
     await t.done();
   }
 
+  // The haul is one horizontal row: cards never change size and never drop below.
+  async function splay() {
+    const t = await session(), { page } = t, draw = ['anchor', 'key', 'chest', 'mermaid', 'oracle', 'kraken', 'hook', 'cannon', 'sword', 'map'].map(suit => `${suit}-5`);
+    for (const [width, height] of [[390, 844], [390, 664], [320, 568], [768, 1024], [844, 390], [1280, 800]]) {
+      await page.setViewportSize({ width, height }); await t.load(fixture({ draw: [...draw, 'key-7'], banks: [['mermaid-9'], []] }));
+      let size;
+      for (let n = 1; n <= 8; n++) {
+        await page.locator('.draw-pile').click();
+        const offered = page.locator('[data-action="choose"]');
+        if (n === 7) { await offered.first().click(); break; } // The Hook drags a second Mermaid in and busts.
+        const cards = await page.locator('.play-grid .loot-card').evaluateAll(els => { els.forEach(el => el.getAnimations().forEach(a => a.finish())); return els.map(el => [el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight]); });
+        size ||= cards[0].slice(1).join();
+        assert.equal(cards.length, n);
+        cards.forEach((c, i) => {
+          assert.equal(c.slice(1).join(), size, `card ${i + 1} of ${n} keeps its size and row at ${width}x${height}`);
+          if (i) assert.ok(c[0] - cards[i - 1][0] >= 15, `card ${i + 1} of ${n} lands to the right at ${width}x${height}`);
+        });
+        await t.fits(`${n} cards at ${width}x${height}`);
+        if ([1, 3, 6].includes(n)) await t.shot(`11-splay-${width}x${height}-${n}`);
+      }
+    }
+    await t.done();
+  }
+
   async function abilities() {
     const t = await session(), { page, read } = t;
     await t.load(table());
@@ -181,7 +205,8 @@ const middle = el => { const r = el.getBoundingClientRect(); return { x: r.x + r
       else {
         const source = page.locator(`.bank-slot[data-drag-card="true"][data-id="${action.id}"]`);
         if (await source.count()) await t.dragCard(action.id, await page.locator(state.choice.type === 'cannon' ? '.cannon-drop' : '.table[data-drop-target="play"]').evaluate(middle));
-        else await page.locator(`[data-action="choose"][data-id="${action.id}"]`).click();
+        // A tucked card is tapped on the edge that shows.
+        else await page.locator(`[data-action="choose"][data-id="${action.id}"]`).click({ position: { x: 9, y: 30 } });
       }
       assert.notDeepEqual(await read(), state, `${name}: ${action.type} was accepted`);
       if (++checked % 4 === 0) await t.noOverflow();
@@ -280,7 +305,7 @@ const middle = el => { const r = el.getBoundingClientRect(); return { x: r.x + r
   const [, , base1, both] = await Promise.all([
     titleAndLayouts(), abilities(),
     match('phone', {}), match('desktop-variants', { traits: true, mermaid: true }, { viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false }),
-    menusAndVariants(), keyboardAndStillness(),
+    menusAndVariants(), keyboardAndStillness(), splay(),
   ]);
   console.log(JSON.stringify({ result: 'PASS', matches: [base1, both] }));
   await browser.close();
