@@ -37,7 +37,7 @@ const starIcon='<svg class="star" aria-hidden="true" viewBox="0 0 100 100"><use 
 const reverse='<span class="card reverse"><svg viewBox="0 0 100 144" aria-hidden="true"><use href="#reverse"/></svg></span>';
 // Single-stroke custom numerals keep the corner index legible on small cards.
 const numbers=[
- 'M28 9 C4 9 4 71 28 71 S52 9 28 9Z',
+ '',
  'M14 22L32 10V70M16 70H47',
  'M11 24C12 3 49 3 45 26C42 43 19 47 10 70H47',
  'M12 12Q24 8 43 10L23 36C48 33 51 51 43 63C35 75 15 72 10 62',
@@ -45,16 +45,18 @@ const numbers=[
  'M44 11H16L12 37C23 31 44 32 46 50C48 71 22 78 10 64',
  'M40 10C20 14 8 37 10 55C12 76 46 78 46 53C46 30 16 32 11 48'
 ];
-function numeral(r){
-  const n=String(value(r));
-  return '<svg class="digit" viewBox="0 0 '+(n.length===1?57:109)+' 82" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="16" stroke-linejoin="round" stroke-linecap="round">'+n.split('').map((i,j)=>'<path transform="translate('+(j*52)+' 0)" d="'+numbers[+i]+'"/>').join('')+'</svg>';
+const numeral=r=>'<svg class="digit" viewBox="0 0 57 82" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="16" stroke-linejoin="round" stroke-linecap="round"><path d="'+numbers[r]+'"/></svg>';
+const wild=r=>r===7;
+const called=r=>wild(r)?'raccoon':String(r);
+// The raccoon is all picture. Its 10 points are explained in the rules and the score sheets.
+function face(r){
+  return '<span class="card front rank'+r+'"><span class="print"><span class="tile t'+r+'"></span>'+
+    (wild(r)?'':'<span class="index">'+numeral(r)+'</span><span class="shine">'+starIcon+'</span><span class="index low">'+numeral(r)+'</span>')+
+    '<span class="flourish">'+sparkle()+sparkle()+'</span></span></span>';
 }
-function face(r,multi=1){
-  return '<span class="card front rank'+r+'"><span class="print"><span class="tile t'+r+'"></span><span class="index">'+numeral(r)+'</span><span class="shine">'+starIcon+'</span><span class="index low">'+numeral(r)+'</span><span class="flourish">'+sparkle()+sparkle()+'</span></span>'+(multi>1?'<span class="multi">×'+multi+'</span>':'')+'</span>';
-}
-const token=r=>'<span class="chip rank'+r+'">'+value(r)+'</span>';
+const token=r=>'<span class="chip rank'+r+'"'+(wild(r)?' role="img" aria-label="Raccoon"><span class="tile t7"></span>':'>'+r)+'</span>';
 
-const $=s=>document.querySelector(s);
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const app=$('#app'), layer=$('#layer'), effects=$('#effects');
 const btn=(action,content,cl='',attr='')=>`<button type="button" data-act="${action}" class="${cl}" ${attr}>${content}</button>`;
 const circle=(act,id,label)=>btn(act,icon(id,22),'circle',`aria-label="${label}" title="${label}"`);
@@ -88,77 +90,120 @@ function renderHome(){
     </div></div></div>`;
 }
 function announce(text){ $('#announcement').textContent=text }
+const acting=()=>stage?stage.actor:game.phase==='active'?game.turn:-1;
+const myTurn=()=>!stage && game.phase==='active' && game.turn===0;
 function opponent(p,i){
-  const lit=game.turn===i && game.phase==='active';
-  return `<div class="opponent ${lit?'active':''} ${p.out?'retired':''}" id="seat${i}" aria-label="${p.name}, ${p.out?'out':p.hand.length+' cards'}, ${p.score} points">
-   <div class="portrait">${avatar(p.pic)}<span class="badge ${p.hand.length===1?'last':''}">${p.out?'OUT':icon('cards',13)+p.hand.length}</span></div>
-   <strong>${p.name}</strong>${score(p.score)}
+  const n=p.hand.length;
+  return `<div class="opponent ${acting()===i?'active':''} ${p.out?'retired':''}" id="seat${i}" role="group" aria-label="${p.name}, ${p.out?'out with ':''}${n} card${n===1?'':'s'}, ${p.score} points">
+   <div class="portrait">${avatar(p.pic)}<span class="badge ${n===1&&!p.out?'last':''}">${icon('cards',13)+n}</span></div>
+   <div class="held-box"><div class="fan" id="fan${i}">${`<span class="held">${reverse}</span>`.repeat(n)}</div>${p.out?'<span class="stamp">OUT</span>':''}</div>
+   <div class="who"><strong>${p.name}</strong>${score(p.score)}</div>
   </div>`;
 }
+// Play passes clockwise from you: up the left side, across the top, down the right side.
+function seating(){
+  const rest=game.seats.map((p,i)=>i).slice(1);
+  const west=rest.length>1?[rest.shift()]:[], east=west.length?[rest.pop()]:[];
+  return [['west',west],['north',rest],['east',east]]
+    .map(([side,list])=>`<div class="seats ${side}">${list.map(i=>opponent(game.seats[i],i)).join('')}</div>`).join('');
+}
 function handHTML(){
-  const h=game.seats[0].hand, list=h.length>7?unique(h):h;
-  const myTurn=!game.turn && game.phase==='active';
-  return list.map((r,i)=>{
-    let lit=myTurn && valid(r,topCard(game)), times=h.length>7?h.filter(c=>c===r).length:1;
-    return btn('card-'+r,face(r,times),'handcard '+(lit?'lit':'')+(times>1?' grouped':''),
-     `data-rank="${r}" data-index="${i}" aria-label="${lit?'Play ':''}${value(r)}, ${animals[r]}${times>1?', '+times+' copies':''}${myTurn&&!lit?', cannot play now':''}" ${!myTurn?'disabled':''}`);
+  const mine=myTurn();
+  return game.seats[0].hand.map(r=>{
+    const lit=mine && valid(r,topCard(game));
+    return btn('card-'+r,face(r),'held handcard '+(lit?'lit':''),
+     `data-rank="${r}" aria-label="${lit?'Play ':''}${called(r)}${wild(r)?', 10 points':', '+animals[r]}${mine&&!lit?', cannot play now':''}" ${mine?'':'disabled'}`);
   }).join('');
 }
-function arrange(){
-  const shelf=$('#fan'); if(!shelf) return;
-  const cards=[...shelf.children], n=cards.length;
-  const w=shelf.clientWidth, h=shelf.clientHeight;
-  const cw=Math.min(w*.244,h*.527,132,(w-16)/(1+.57*Math.max(0,n-1)));
-  const dx=Math.min(cw*1.025,(w-cw-16)/Math.max(1,n-1));
+// Spread cards along the arc of a held hand. Offsets are fractions of the space between cards.
+function splay(cards,cw,offsets,gap,lean){
+  const half=offsets[offsets.length-1]/2, turn=Math.min(lean[1],lean[0]*half*2)/2;
+  const drop=half*gap*Math.tan(turn*Math.PI/360);
   cards.forEach((b,i)=>{
-    const j=i-(n-1)*.5, k=j/Math.max(2,(n-1)*.5);
+    const k=half?offsets[i]/half-1:0, rot=k*turn, rad=rot*Math.PI/180;
+    const y=turn?half*gap/Math.sin(turn*Math.PI/180)*(1-Math.cos(rad)):0;
     b.style.width=cw+'px';
-    b.style.setProperty('--rot',(k*8)+'deg');
-    b.style.setProperty('--x',(j*dx)+'px');
-    b.style.setProperty('--arc',(k*k*cw*.135)+'px');
-    b.style.setProperty('--raise',(-cw*.16)+'px');
+    b.style.setProperty('--rot',rot+'deg');
+    b.style.setProperty('--x',k*half*gap+'px');
+    b.style.setProperty('--y',y-drop/2+'px');
+    b.style.setProperty('--lift',-cw*.15+'px');
+    b.dataset.angle=rot;
     b.style.zIndex=i+1;
   });
 }
-function actionText(entry,short=false){
-  const {actor,action,rank}=entry, name=game.seats[actor].name;
-  if(action==='out') return name+' sat out';
-  if(action==='play') return name+' played '+value(rank);
-  return name+' drew '+(actor?'a card':value(rank));
+const seatAngle=fan=>fan.closest('.west')?90:fan.closest('.east')?-90:fan.closest('.north')?180:0;
+function arrange(){
+  for(const fan of $$('.fan')){
+    const cards=[...fan.children], n=cards.length, w=fan.clientWidth, h=fan.clientHeight;
+    if(!n) continue;
+    const even=cards.map((_,i)=>i);
+    if(fan.id!=='fan0'){
+      const cw=h/1.55;
+      splay(cards,cw,even,Math.min(cw*.36,(w-cw*1.2)/Math.max(1,n-1)),[8,58]);
+      const angle=seatAngle(fan);
+      cards.forEach(c=>{c.dataset.angle=+c.dataset.angle+angle});
+      continue;
+    }
+    const cw=Math.min(h/1.86,w/3.8,150), room=w-cw*1.42;
+    let steps=even, gap=Math.min(cw*.54,room/Math.max(1,n-1));
+    // Tuck matching cards closer together when the hand gets full.
+    if(gap<34 && n>1){
+      steps=[0];
+      for(let i=1;i<n;i++) steps.push(steps[i-1]+(cards[i].dataset.rank===cards[i-1].dataset.rank?.38:1));
+      gap=Math.min(cw*.54,room/steps[n-1]);
+    }
+    splay(cards,cw,steps,gap,[5.4,32]);
+  }
+}
+function actionText({actor,action,rank}){
+  const name=game.seats[actor].name;
+  if(action==='out') return name+(actor?' is out':' sat out');
+  if(action==='play') return name+' played a '+called(rank);
+  return name+' drew a '+(actor?'card':called(rank));
 }
 function actionHint(){
+  if(stage) return [stage.title,stage.hint];
   const g=game, me=g.seats[0], top=topCard(g);
-  const a=value(top), b=value(next(top)), ok=me.hand.some(r=>valid(r,top));
+  const a=called(top), b=called(next(top)), ok=me.hand.some(r=>valid(r,top));
   if(g.phase!=='active') return ['Round complete','Counting up the points…'];
   if(g.turn!==0) return [g.seats[g.turn].name+'’s turn',g.log.length?actionText(g.log[g.log.length-1]):'First to play this round'];
   if(!canDraw(g)){
-    return [ok?'Your turn':'No match', ok ? (active(g)===1?'Just you left. ':'Deck empty. ')+'Play '+a+' or '+b+', or sit out.' : (active(g)===1?'Only you remain. ':'Deck empty. ')+'Tap “I’m out!”'];
+    const why=active(g)===1?'Only you remain. ':'Deck empty. ';
+    return [ok?'Your turn':'No match', why+(ok?`Play a ${a} or ${b}, or sit out.`:'Tap “I’m out!”')];
   }
-  return ['Your turn',ok?`Tap ${a} or ${b}, draw, or sit out.`:`No ${a} or ${b}? Draw or sit out.`];
+  return ['Your turn',ok?`Play a ${a} or ${b}, draw, or sit out.`:`No ${a} or ${b}? Draw or sit out.`];
+}
+// Each discard keeps its own tilt, so the pile stays put as it grows.
+const tilts=[6,-7,3,-4,9,-2,5,-9];
+function discards(g){
+  return g.discard.map((r,i)=>[r,tilts[i%tilts.length]]).slice(-4)
+    .map(([r,tilt])=>face(r).replace('<span class="card',`<span data-angle="${tilt}" style="transform:rotate(${tilt}deg)" class="card`)).join('');
 }
 function renderBoard(){
-  const g=game, me=g.seats[0], top=topCard(g), mine=g.turn===0 && g.phase==='active';
+  const g=game, me=g.seats[0], top=topCard(g), mine=myTurn();
   const [title,hint]=actionHint();
   const can=mine&&canDraw(g);
   const cards=me.hand.length, pts=points(me.hand);
   document.body.className='atTable';
   app.innerHTML=`<div class="board">
     <header>${circle('pause','pause','Pause and settings')}<h1>${lineTitle('Round '+g.round)}</h1>${circle('scores','trophy','Scores and recent plays')}</header>
-    <div class="opponents" style="--players:${g.seats.length-1}">${g.seats.slice(1).map((p,i)=>opponent(p,i+1)).join('')}</div>
+    <div class="ring">
+    ${seating()}
     <div class="field">
       <div class="piles">
         <div class="pile">
-          ${btn('draw',g.deck.length?reverse:'<span class="blank">'+icon('cards',34)+'</span>','deck'+(can?' allowed':''),`id="deck" aria-label="Draw a card. ${g.deck.length} left" ${can?'':'disabled'}`)}
+          ${btn('draw',g.deck.length?reverse:'<span class="blank">'+icon('cards',34)+'</span>','deck'+(can?' allowed':''),`id="deck" data-angle="-5" aria-label="Draw a card. ${g.deck.length} left" ${can?'':'disabled'}`)}
           <span class="pilelabel">${g.deck.length?'Draw <b>'+g.deck.length+'</b>':'Empty'}</span>
         </div>
         <div class="pile">
-          ${btn('cycle',g.discard.slice(-3).map(r=>face(r)).join(''),'discard',`id="discard" aria-label="Top card ${value(top)}. Show playable cards"`)}
+          ${btn('cycle',discards(g),'discard',`id="discard" aria-label="Top card ${called(top)}. Show playable cards"`)}
           <span class="pilelabel">Top card</span>
         </div>
       </div>
     </div>
+    </div>
     <div class="turn ${mine?'mine':''}"><h2>${lineTitle(title)}</h2><p id="hint">${hint}</p></div>
-    <div class="hand ${me.out?'sitting':''}"><div id="fan">${handHTML()}</div></div>
+    <div class="hand ${me.out?'sitting':''}"><div class="fan" id="fan0">${handHTML()}</div></div>
     <div class="playerbar">
       <div class="myname">${avatar(me.pic)}<strong>You</strong> ${score(me.score)}</div>
       ${btn('hand',`<span class="cardcount">${cards} card${cards===1?'':'s'} </span><span class="separator"></span><b>${pts} pt${pts===1?'':'s'}</b>${icon('help',16)}`,'myvalue',`aria-label="Hand value ${pts} points. Show breakdown"`)}
@@ -169,7 +214,8 @@ function renderBoard(){
     </div>
   </div>`;
   arrange();
-  announce(title+'. '+hint);
+  // Skip the line between two bots: the move before it already said who did what.
+  if(stage||mine) announce(title+'. '+hint);
 }
 function modal(title,body,cl='',back='close',close=true){
   return `<div class="shade"><section class="modal ${cl}" role="dialog" aria-modal="true" aria-label="${title}">
@@ -196,11 +242,11 @@ function guide(){
    <p><b>Draw.</b> Take one card and end your turn. You can draw even if you have a playable card. An empty deck stays empty.</p>
    <p><b>I’m out!</b> Stop playing for the round and keep your remaining cards for scoring. If everyone else sits out, you can keep playing but can’t draw.</p>
    <h3>Scoring a round</h3>
-   <p>The round ends as soon as someone plays their last card or everyone sits out. Count each different number in your hand <b>only once</b>. All your raccoons together count as 10.</p>
+   <p>The round ends as soon as someone plays their last card or everyone sits out. Count each different number in your hand <b>only once</b>. Raccoons are worth 10, and all of yours together still count as 10.</p>
    <div class="example">${[4,4,7,7].map(token).join('')}<b>= 14 pts</b></div>
    <p>Empty your hand to return one marker from your previous score. Every ten singles become a 10-point marker. The game picks the biggest marker for you, and you can change it on the score sheet.</p>
    <p>The deck has eight copies of each card. All 56 cards get shuffled for the next round. Whoever took the last turn goes first. You open the first round.</p>
-   <p class="small">Tap the trophy for scores and recent moves. Tap your hand value to see which cards count. Large hands stack identical cards.</p>
+   <p class="small">Tap the trophy for scores and recent moves. Tap your hand value to see which cards count.</p>
    ${btn('backRules','Got it','primary wide')}
   </div>`;
 }
@@ -256,6 +302,7 @@ function results(){
 const defaultPrefs={size:4,level:1,speed:1,motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,sound:true};
 const key='imout-card-table-v1';
 let pref={...defaultPrefs}, game=null, screen='home', panel='', origin='', tab=0;
+let stage=null, hurry=()=>{}, rushed=Promise.resolve();
 let busy=false, timer=0, flashTimer=0, saved=true, previousFocus=null, queued='';
 try{
   const raw=JSON.parse(localStorage.getItem(key));
@@ -317,10 +364,9 @@ function pauseTimer(){clearTimeout(timer);timer=0}
 function schedule(){
   pauseTimer();
   if(busy || screen!=='table'||panel||document.hidden||game.phase!=='active'||game.turn===0)return;
-  const ms=[1450,765,285][pref.speed];
   timer=setTimeout(()=>{
     if(!document.hidden && !busy && !panel && game.turn && game.phase==='active') act(...think(observation(game)));
-  },ms);
+  },[1500,750,300][pref.speed]);
 }
 function home(){
   pauseTimer();closePanel(false);
@@ -328,16 +374,10 @@ function home(){
   renderHome();save();
 }
 function table(dealing=false){
-  closePanel(false);screen='table';renderBoard();
-  if(dealing && pref.motion){
-    const r=$('#deck').getBoundingClientRect();
-    [...document.querySelectorAll('.handcard')].forEach((b,i)=>{
-      const p=b.getBoundingClientRect();
-      const tr=getComputedStyle(b).transform;
-      if(b.animate) b.animate([{transform:`translate(${r.x-p.x}px,${r.y-p.y}px) scale(.38) rotate(-25deg)`,opacity:0},{transform:tr,opacity:1}],{duration:295,delay:50*i,easing:'cubic-bezier(.17,.73,.23,1)',fill:'backwards'});
-    });
-  }
-  if(game.phase!=='active') show('result');else schedule();
+  closePanel(false);screen='table';stage=null;
+  if(game.phase!=='active'){renderBoard();show('result')}
+  else if(dealing && pref.motion) dealCards();
+  else{renderBoard();schedule()}
 }
 function start(){
   game=newGame(pref.size,pref.level);save();sfx('deal');table(true);
@@ -374,7 +414,7 @@ function show(which,from=''){
    case 'hand':content=modal('Your hand',breakdown()+btn('close','Got it','primary wide'));break;
    case 'cycle':{
     const top=topCard(game);
-    content=modal('What can I play?',`<div class="explain">The top card is <b>${value(top)}</b>. Play either of these.<div class="demo">${face(top)}<b>or</b>${face(next(top))}</div>${cycle()}<p>Match the top card or take one step forward. After the raccoon, the loop returns to 1.</p></div>${btn('close','Got it','primary wide')}`);break}
+    content=modal('What can I play?',`<div class="explain">The top card is a <b>${called(top)}</b>. Play either of these.<div class="demo">${face(top)}<b>or</b>${face(next(top))}</div>${cycle()}<p>Match the top card or take one step forward. After the raccoon, the loop returns to 1.</p></div>${btn('close','Got it','primary wide')}`);break}
    case 'out':{
     const n=points(game.seats[0].hand);
     content=modal('Sit out this round?',`<div class="explain">${avatar(9)}<p>You’ll take <b>${n} point${n===1?'':'s'}</b> for your remaining cards and ${active(game)===1?'end the round.':'sit out until the next round.'}</p></div>${btn('confirm',icon('flag',20)+'I’m out!','primary wide')}${btn('close','Keep playing','textbtn wide')}`);break}
@@ -399,52 +439,112 @@ function finish(){
   sfx(won?'win':'round');if(won)confetti();
 }
 const delay=t=>new Promise(r=>setTimeout(r,t));
-async function travel(from,to,html,ms){
-  if(!pref.motion || !from || !to || !effects.animate)return;
-  const a=from.getBoundingClientRect(), b=to.getBoundingClientRect();
-  const x=a.x+a.width/2, y=a.y+a.height/2;
-  const dx=b.x+b.width/2-x,dy=b.y+b.height/2-y;
-  const w=$('#discard').offsetWidth;
+// Everything a move waits for ends early when the player asks for a sheet or skips ahead.
+const pause=t=>Promise.race([delay(t),rushed]);
+function begin(actor,title,hint){
+  pauseTimer();busy=true;stage={actor,title,hint};
+  rushed=new Promise(r=>{hurry=r});
+}
+function carryOn(){
+  busy=false;
+  if(!queued) return schedule();
+  const requested=queued;queued='';
+  if(requested==='skip')skipBots();else{if(requested==='scores')tab=0;show(requested)}
+}
+const spot=el=>{
+  const r=el.getBoundingClientRect();
+  return {x:r.x+r.width/2,y:r.y+r.height/2,w:el.offsetWidth,angle:+el.dataset.angle||0};
+};
+async function dealCards(){
+  begin(-1,'Round '+game.round,'Dealing the cards…');
+  renderBoard();
+  const deck=spot($('#deck')), count=game.seats.length, runs=[];
+  $$('.fan').forEach(fan=>{
+    const seat=+fan.id.slice(3), c=spot(fan), angle=seatAngle(fan), a=-angle*Math.PI/180;
+    const dx=deck.x-c.x, dy=deck.y-c.y;
+    const x=dx*Math.cos(a)-dy*Math.sin(a), y=dx*Math.sin(a)+dy*Math.cos(a);
+    [...fan.children].forEach((b,i)=>{
+      if(!b.animate) return;
+      runs.push(b.animate([
+        {transform:`translate(-50%,-50%) translate(${x}px,${y}px) rotate(${deck.angle-angle}deg) scale(${deck.w/b.offsetWidth})`,opacity:0},
+        {opacity:1,offset:.12},
+        {transform:getComputedStyle(b).transform,opacity:1}
+      ],{duration:430,delay:(i*count+(seat||count)-1)*34,easing:'cubic-bezier(.2,.7,.25,1)',fill:'backwards'}));
+    });
+  });
+  await pause((6*count-1)*34+450);
+  runs.forEach(r=>r.cancel());
+  stage=null;renderBoard();carryOn();
+}
+// Slide the cards that stay in a hand to their new places.
+const snapshot=()=>$$('.fan').map(fan=>[fan.id,[...fan.children].map(b=>getComputedStyle(b).transform)]);
+function regroup(before){
+  if(!pref.motion) return;
+  for(const [id,old] of before) [...$('#'+id).children].forEach((b,i)=>{
+    const now=getComputedStyle(b).transform;
+    if(b.animate && old[i] && old[i]!==now) b.animate([{transform:old[i]},{transform:now}],{duration:280,easing:'ease-out'});
+  });
+}
+// Carry one card across the table. Sides: the face that leaves and the face that lands.
+async function fly(a,target,sides,ms){
+  const b=spot(target), w=Math.max(a.w,b.w), flips=sides[0]!==sides[1];
+  const dx=b.x-a.x, dy=b.y-a.y, turn=((b.angle-a.angle)%360+540)%360-180, mid=a.angle+turn*.6;
   const flyer=document.createElement('div');
-  flyer.className='flying';flyer.innerHTML=html;flyer.style.cssText=`width:${w}px;left:${x-w/2}px;top:${y-w*.714}px`;
+  flyer.className='flying';
+  flyer.style.cssText=`width:${w}px;left:${a.x-w/2}px;top:${a.y-w*.7}px`;
+  flyer.innerHTML=`<div class="turner"><div class="side">${sides[1]}</div>${flips?`<div class="side behind">${sides[0]}</div>`:''}</div>`;
   effects.appendChild(flyer);
+  target.style.visibility='hidden';
   try{
-    const anim=flyer.animate([
-      {transform:`translate(0,0) scale(${Math.min(1,a.width/w)}) rotate(-9deg)`},
-      {transform:`translate(${dx*.52}px,${dy*.5-28}px) scale(1.08) rotate(6deg)`,offset:.5},
-      {transform:`translate(${dx}px,${dy}px) scale(${Math.min(1,b.width/w)}) rotate(5deg)`}
-    ],{duration:ms,easing:'cubic-bezier(.3,.1,.2,1)',fill:'both'});
-    await Promise.race([anim.finished,delay(ms+80)]);
-  }catch{}finally{flyer.remove()}
+    const opts={duration:ms,fill:'both'}, grow=Math.max(a.w,b.w)/w*1.1;
+    const path=flyer.animate([
+      {transform:`translate(0,0) rotate(${a.angle}deg) scale(${a.w/w})`,easing:'cubic-bezier(.45,0,.55,1)'},
+      {transform:`translate(${dx*.55}px,${dy*.55-14}px) rotate(${mid}deg) scale(${grow})`,offset:.55,easing:'cubic-bezier(.3,0,.3,1)'},
+      {transform:`translate(${dx}px,${dy}px) rotate(${a.angle+turn}deg) scale(${b.w/w})`}
+    ],opts);
+    if(flips) flyer.firstChild.animate([
+      {transform:'rotateY(180deg)'},{transform:'rotateY(180deg)',offset:.1,easing:'ease-in-out'},{transform:'rotateY(0)',offset:.55},{transform:'rotateY(0)'}
+    ],opts);
+    await Promise.race([path.finished,pause(ms+80)]);
+  }catch{}finally{target.style.visibility='';flyer.remove()}
 }
 async function act(action,rank,button){
   if(busy || panel || !legal(game,action,rank))return;
-  pauseTimer();busy=true;
-  const actor=game.turn, p=game.seats[actor];
-  const seat=actor?$('#seat'+actor+' .portrait'):$('#fan');
-  const time=actor?[350,265,155][pref.speed]:248;
-  if(action==='draw') rank=game.deck[game.deck.length-1];
-  step(game,action,rank);save();sfx(action);
-  if(action==='play'){
-    if(button)button.style.visibility='hidden';
-    await travel(button||seat,$('#discard'),face(rank),time);
-  }
-  if(action==='draw'){
-    await travel($('#deck'),seat,actor?reverse:face(rank),time);
-  }
-  if(action==='out'&&actor&&pref.motion){
-    seat.classList.add('leaving');await delay(time*.72);
-  }
+  const actor=game.turn, held=$$('#fan'+actor+' .held'), before=snapshot();
+  const mine=before.find(([id])=>id==='fan'+actor)[1];
+  // A bot's card leaves from anywhere in its hand, so its place gives nothing away.
+  const place=action==='play'?(button?held.indexOf(button):Math.floor(Math.random()*held.length)):-1;
+  const from=action==='play'?spot(held[place]):spot($('#deck'));
+  const flight=actor?[1150,800,390][pref.speed]:[700,540,360][pref.speed];
+  begin(actor,actor?game.seats[actor].name+'’s turn':'Your turn','');
+  step(game,action,rank);save();
+  const entry=game.log[game.log.length-1];
+  stage.hint=actionText(entry);
   renderBoard();
-  if(!actor&&action==='draw'){
-    const drawn=[...document.querySelectorAll('[data-rank="'+rank+'"]')].pop();
-    if(drawn)drawn.classList.add('drawn');
+  const find=()=>{
+    if(action==='play') return $('#discard .card:last-child');
+    if(action==='draw') return actor?$('#fan'+actor+' .held:last-child'):$$('#fan0 [data-rank="'+entry.rank+'"]').pop();
+  };
+  if(action==='out'){
+    sfx('out');
+    if(actor){
+      $('#seat'+actor).insertAdjacentHTML('beforeend','<span class="bubble">I’m out!</span>');
+      await pause([1500,1050,520][pref.speed]);
+    }
+  }else{
+    const target=find();
+    if(action==='play') mine.splice(place,1);
+    else{mine.splice([...target.parentNode.children].indexOf(target),0,null);sfx('draw')}
+    regroup(before);
+    if(pref.motion && effects.animate) await fly(from,target,action==='play'?[actor?reverse:face(rank),face(rank)]:[reverse,actor?reverse:face(entry.rank)],flight);
+    if(action==='play') sfx('play');
+    if(!pref.motion) await pause(actor?flight*.6:125);
   }
-  if(game.phase!=='active'){await delay(pref.motion?390:60);finish();return}
-  if(!actor && game.turn===0)await delay(125);
-  busy=false;
-  if(queued){const requested=queued;queued='';if(requested==='skip')skipBots();else{if(requested==='scores')tab=0;show(requested)}return}
-  schedule();
+  const ended=game.phase!=='active';
+  if(!ended){stage=null;renderBoard()}
+  find()?.classList.add(action==='play'?'landed':'drawn');
+  if(ended){await pause(pref.motion?1000:60);stage=null;renderBoard();finish();return}
+  carryOn();
 }
 function skipBots(){
   if(!game.seats[0].out||game.phase!=='active')return;
@@ -455,7 +555,7 @@ function activate(button){
   const name=button.dataset.act;
   let [action,number]=name.split('-');number=+number;
   if(button.disabled || (panel&&!layer.contains(button))) return;
-  if(busy){if(['pause','scores','skip','hand','cycle'].includes(action))queued=action;return}
+  if(busy){if(['pause','scores','skip','hand','cycle'].includes(action)){queued=action;hurry()}return}
   audioReady();
   if(!['card','draw','start','next','confirm','again','skip','sound'].includes(action))sfx('tap');
   switch(action){
@@ -485,7 +585,7 @@ function activate(button){
     if(legal(game,'play',number))act('play',number,button);
     else{
       sfx('no');const top=topCard(game);
-      message('Only '+value(top)+' or '+value(next(top))+' can go on '+value(top)+'.');
+      message(`Only a ${called(top)} or a ${called(next(top))} can go on a ${called(top)}.`);
       if(pref.motion && button.animate)button.querySelector('.card').animate([{translate:'0'},{translate:'-4px'},{translate:'4px'},{translate:'0'}],{duration:210});
     }
     break;
