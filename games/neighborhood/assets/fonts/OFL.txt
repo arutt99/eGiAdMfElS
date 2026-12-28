@@ -1,3 +1,5 @@
+Caveat Brush: Copyright 2015 Google Inc. All Rights Reserved.
+
 Copyright 2018 The Fraunces Project Authors (https://github.com/undercasetype/Fraunces)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.

@@ -118,7 +118,7 @@ function guide(){
  const z=boards[g&&screen==='game'?g.layout:setup?.layout||0],say=v=>v?'costs '+v+' point'+(v===1?'':'s'):'costs nothing';
  const section=(title,body)=>'<details><summary>'+title+'</summary>'+body+'</details>';
  return sheet('How to play','<p>Build three streets and score the most points. A good first move is a low number on the left, a high number on the right or an 8 near the middle.</p>'+
- section('One turn','<p><b>Solo</b> · Take a number from one card and an action from another. Give away the third, even if you skip the action.</p><p><b>Vs. bots or pass &amp; play</b> · Choose one whole card. The small “Next” label is the action that column will show next round. Everyone may use the same pair.</p><p>Place one number if you can. You can leave gaps and skip numbers. Numbers must strictly increase left to right on each street, even across a fence. Blue shapes are pool sites.</p><p>Actions are optional. Use Undo to change your mind before you end the turn. The yellow number beside a street name is its current park score, and the line under the streets is your score sheet.</p>')+
+ section('One turn','<p><b>Solo</b> · Take a number from one card and an action from another. Give away the third, even if you skip the action.</p><p><b>Vs. bots or pass &amp; play</b> · Choose one whole card. The small “Next” label is the action that column will show next round. Everyone may use the same pair.</p><p>Place one number if you can. You can leave gaps and skip numbers. Numbers must strictly increase left to right on each street, even across a fence.</p><p>Actions are optional. Use Undo to change your mind before you end the turn. Under the streets is your score pad: values are crossed off as you pass them and the circled one counts.</p>')+
  section('Six actions',acts.map((a,i)=>'<div class="actionLine">'+pic(i)+'<div><b>'+a+'</b><p>'+actsHelp[i]+'</p></div></div>').join(''))+
  section('Estates &amp; plans','<p>Street ends already have fences. A group between two consecutive fences becomes a completed estate when it has no empty lots. Only sizes 1–6 earn points. The label under an estate shows its worth.</p><p>A plan showing <b>2 · 3 · 4</b> needs three different finished estates of those sizes. Tap its ticket after your action. Choose which estates to lock, then claim the reward. Locked estates still score but cannot be divided or reused. You can wait, or claim multiple plans in a turn.</p><p>First finishers in the same round all earn the high reward. Later claims earn the lower value. Your score includes a preview of this turn.</p>')+
  section('Solo scoring','<p>In Best mode you play for a record. A council claim lowers the reward for a plan. One or two workers earn '+z.rank[2]+', three earn '+z.rank[1]+' and four or more earn '+z.rank[0]+'.</p><p>In levels 1–5 your rival gets the leftover card every round. A fence ends a group. Other cards add homes, extensions add extra homes, and one or more upgrades multiply the whole group. The five most valuable groups score, plus card bonuses, worker rank and plans. Tap the rival’s score to see their rates and cards in order.</p><p>One plan check is hidden among the last 20 construction cards. The other two enter when the discard pile is shuffled. A check resolves before you play. Only your board can end a solo game.</p>')+
@@ -132,33 +132,50 @@ function records(){
 }
 const plural=(n,word)=>n+' '+word+(n===1?'':'s');
 
-function street(b,r,live=true){
+const mark=(i,n)=>i<n?'x':i===n?'o':''; // crossed off, or circled as the value that counts
+// One printed street, seen from above: green belt, back yards, roofs, road. `most` is the longest street beside it.
+function street(b,r,live=true,most=0){
  const row=b.rows[r],z=boards[b.layout],focus=live&&!roundMode?d.stage:'',a=live?G.action(g,d):null,lay=focus==='build',eff=focus==='effect',cut=eff&&a===0,ext=eff&&a===4;
  const opts=eff?G.effects(b,a).filter(x=>x[0]===r):[],n=lay?G.number(g,d):null;
- const sign='<div class="sign"><b>'+streets[r]+'</b>'+(live?btn('zoom '+r,ic('zoom',14),'zoomBtn','Enlarge '+streets[r]):'')+'<span class="parks" aria-label="Parks score '+z.parks[r][b.parks[r]]+'">'+ic('tree',14)+z.parks[r].map((v,i)=>'<em class="'+(live&&fresh?.park===r&&b.parks[r]===i?'bump ':'')+(b.parks[r]===i?'current':b.parks[r]>i?'done':lay&&a===1&&i===b.parks[r]+1?'next':'')+'">'+v+'</em>').join('')+'</span></div>';
+ const sign='<div class="sign"><b>'+streets[r]+'</b>'+(live?btn('zoom '+r,ic('zoom',14),'zoomBtn','Enlarge '+streets[r]):'')+'<span class="parks" aria-label="Parks score '+z.parks[r][b.parks[r]]+'">'+z.parks[r].map((v,i)=>'<em class="'+(live&&fresh?.park===r&&b.parks[r]===i?'bump ':'')+(mark(i,b.parks[r])||(lay&&a===1&&i===b.parks[r]+1?'next':''))+'">'+v+'</em>').join('')+'</span></div>';
  const groups=G.estates(b).filter(e=>e.r===r),done=new Set(groups.flatMap(e=>range(e.size).map(i=>e.l+i)));
  const yards=row.map((v,c)=>{
   const copies=ext?opts.filter(x=>x[1]===c):[],active=live&&(roundMode?!v:lay?G.playable(row,c,n):copies.length>0);
-  const at=r+'-'+c,isNew=live&&fresh?.lots.has(at),mine=live&&[d.placed,d.extra].some(loc=>loc&&loc[0]===r&&loc[1]===c),pool=G.pond(b,r,c)&&(!v||v.pool);
+  const at=r+'-'+c,isNew=live&&fresh?.lots.has(at),mine=live&&[d.placed,d.extra].some(loc=>loc&&loc[0]===r&&loc[1]===c),site=G.pond(b,r,c),pool=site&&(!v||v.pool);
   const title=streets[r]+' lot '+(c+1)+(v?v.circle?', roundabout':', number '+v.n+(v.ext?' B':''):', empty')+(pool?', pool site':'');
   const ghost=!active||roundMode?null:lay?n:copies.length===1?row[copies[0][2]].n+'B':'?';
-  let tile='<div class="yard '+(c===row.length-1?'last ':'')+(active?'legal ':'')+(v?'occupied ':'')+(mine?'mine ':'')+(isNew?'fresh ':'')+(live&&fresh?.estate.has(at)?'cheer ':'')+(live&&fresh?.fence===at?'newFence ':'')+(v?.lock?'locked ':'')+(done.has(c)?'complete ':'')+(b.fences[r][c]?'fenced ':'')+(lay&&a===2&&pool&&active?'bonus ':'')+(v?.circle?'traffic':'')+'">';
+  let tile='<div class="yard '+(active?'legal ':'')+(v?'occupied ':'')+(mine?'mine ':'')+(isNew?'fresh ':'')+(live&&fresh?.estate.has(at)?'cheer ':'')+(live&&fresh?.fence===at?'newFence ':'')+(done.has(c)?'complete ':'')+(b.fences[r][c]?'fenced ':'')+(lay&&a===2&&pool&&active?'bonus ':'')+'">';
   if(cut&&opts.some(x=>x[1]===c))tile+=btn('effect '+r+' '+c,'<i></i>'+ic('plus',14),'gap','Fence after lot '+c+' on '+streets[r]);
   if(v?.circle)tile+='<div class="tile">'+art.roundabout()+'</div>';
-  else tile+=btn('lot '+r+' '+c,(pool?art.water(!!v):v?'<i class="path"></i>':'')+(active&&roundMode?'<span class="island">'+art.roundabout()+'</span>':v?art.house(r,c,v):ghost!=null?art.vacant()+art.ghost(ghost):art.vacant()),'tile'+(isNew&&fresh.pool?' splash':''),title,!active);
+  else tile+=btn('lot '+r+' '+c,art.yard(r,c,site,!v?'':v.pool?'filled':'lost')+(v?art.built(r,c,v):ghost!=null?art.ghost(r,c,ghost):art.vacant(r,c))+(active&&roundMode?art.roundabout():''),'tile'+(isNew&&fresh.pool?' splash':''),title,!active);
   return tile+'</div>';
  }).join('');
- // Every finished estate says what it is worth.
+ // Every finished estate is marked with what it is worth.
  const labels=groups.map(e=>{
   const pts=e.size<=6?G.price(b,e.size-1):0;
   return '<div class="estate '+(e.size===1?'one ':'')+(e.lock?'used u'+letters.indexOf(e.lock):pts?'':'none')+'" style="left:'+e.l/row.length*100+'%;width:'+e.size/row.length*100+'%"><span>'+(e.lock?'<b class="seal">'+e.lock+'</b> ':'')+(e.size>2?'<i>'+e.size+' homes · </i>':'')+(e.size>1?plural(pts,'pt'):pts+(e.lock?'':'<u> '+(pts===1?'pt':'pts')+'</u>'))+'</span></div>';
  }).join('');
- // Every park built puts another tree behind the houses.
- const trees=range(b.parks[r]).map(i=>'<i class="tree'+(live&&fresh?.park===r&&i===b.parks[r]-1?' planted':'')+'" style="left:'+[24,71,47,90,8,58][i]+'%"></i>').join('');
- return '<div class="street s'+r+(b.layout?' night':'')+'"><div class="lots '+(cut?'cut ':'')+(live&&(roundMode||lay||ext)?'placing':'')+'"><div class="view"></div>'+trees+'<div class="lawn"></div><div class="road">'+(live?art.car(r):'')+'</div>'+yards+labels+'</div>'+sign+'</div>';
+ return '<div class="street s'+r+'" style="--n:'+row.length+';--m:'+((most||row.length)+.55)+'"><div class="lots '+(live&&(roundMode||lay||ext)?'placing':'')+'"><div class="road"></div><div class="plots">'+labels+yards+'</div><div class="belt"></div>'+sign+'</div></div>';
+}
+// The whole printed map, signed by whoever owns the sheet.
+const map=(b,live=true)=>'<div class="map'+(b.layout?' blueprint':'')+'">'+[0,1,2].map(r=>street(b,r,live,Math.max(...b.rows.map(v=>v.length)))).join('')+'<div class="plaque" aria-hidden="true"><i></i><b>The<br>Neighborhood</b><span>'+h(b.name)+'</span></div></div>';
+// The printed score pad. Values are crossed off as they are passed and the one that counts is circled.
+function pad(b,s){
+ const z=boards[b.layout],p=s.points,neg=v=>v<0?'−'+-v:v+0,cells=(list,n)=>'<div class="cells">'+list.map((v,i)=>'<i class="'+mark(i,n)+'">'+v+'</i>').join('')+'</div>';
+ const sec=(name,label,body,v,op='')=>'<div class="sec '+name+'"><div class="panel">'+art.symbol(name)+'<small>'+label+'</small>'+body+'</div><b class="total" data-op="'+op+'">'+(op==='−'?Math.abs(v):neg(v))+'</b></div>';
+ return '<div class="pad'+(g.variant?' rings':'')+'">'+
+  sec('plans','Plans','<div class="cells">'+b.claims.map((v,i)=>'<i class="p'+i+(v?' won':'')+'">'+(v||letters[i])+'</i>').join('')+'</div>',p[0])+
+  sec('parks','Parks','<div class="cells">'+b.parks.map((v,r)=>'<i>'+z.parks[r][v]+'</i>').join('')+'</div>',p[1],'+')+
+  sec('pools','Pools',cells(z.pool,b.pools),p[2],'+')+
+  sec('workers','Workers','<div class="cells">'+range(9).map(i=>'<i class="'+(i<b.workers?'x':'')+'"></i>').join('')+'</div><div class="ranks">'+z.rank.map(v=>'<i class="'+(b.workers&&v===p[3]?'o':'')+'">'+v+'</i>').join('')+'</div>',p[3],'+')+
+  sec('estates','Estates','<div class="sizes6">'+z.prices.map((list,j)=>'<div><b>'+(j+1)+'</b>'+list.map((v,i)=>'<i class="'+mark(i,b.up[j])+'">'+v+'</i>').join('')+'<u>×<em>'+s.counts[j]+'</em></u></div>').join('')+'</div>',p[4],'+')+
+  sec('extensions','Extend',cells(z.extension,b.extensions),p[5],'−')+
+  sec('refusals','Refused',cells(z.refusal,b.refused),p[6],'−')+
+  (g.variant?sec('roundabouts','Circles',cells(z.circle,b.circles),p[7],'−'):'')+
+  '<div class="sum"><small>Total</small><b>'+neg(s.total)+'</b></div></div>';
 }
 function zoom(i){
- return sheet(streets[i],'<div class="magnify">'+street(d.b,i)+'</div><p class="hint">'+instruction()[0]+'. '+h(instruction()[1])+'</p>','Street view','','broad');
+ return sheet(streets[i],'<div class="magnify'+(d.b.layout?' blueprint':'')+'">'+street(d.b,i)+'</div><p class="hint">'+instruction()[0]+'. '+h(instruction()[1])+'</p>','Street view','','broad');
 }
 // Which of a plan's estates are already standing (and not used by another plan)?
 function progress(b,p){
@@ -237,7 +254,7 @@ function steps(){
 }
 function controls(){
  const s=d.stage,b=d.b,inst=instruction(),ready=s==='review'?availablePlans():[];
- const body=s==='number'&&g.mode==='solo'||s==='action'?split():s==='number'||s==='give'?'<div class="hand">'+g.offer.map((c,i)=>card(c,i)).join('')+'</div>':steps();
+ const body=s==='number'&&g.mode==='solo'||s==='action'?split():s==='number'||s==='give'?'<div class="hand">'+g.offer.map((c,i)=>card(c,i)).join('')+'</div>'+art.pen:steps();
  let foot;
  if(roundMode)foot=btn('cancelCircle','Cancel','sub');
  else if(s==='number'&&G.canRefuse(g,d))foot=btn('refuse','Take refusal '+(b.refused+1)+' of 3','primary');
@@ -245,15 +262,10 @@ function controls(){
  else foot=(ready.length?btn('plans '+ready[0],'Claim '+letters[ready[0]],'gold'):'')+btn('finish',(s==='review'&&G.finished(b)?'Finish game':'End turn'),'primary','',s!=='review');
  return '<div class="turn"><div class="guide" aria-live="polite"><h3>'+inst[0]+'</h3><p>'+h(inst[1])+'</p></div>'+body+'</div><div class="foot">'+btn('undo',ic('undo',19)+'<span>Undo</span>','tool','Undo',!data.undo.length&&!roundMode)+(g.variant&&b.circles<2&&!roundMode?btn('circle',ic('circle',19)+'<span>Roundabout</span>','tool','Add a roundabout'):'')+foot+'</div>';
 }
-// The score sheet in one line: every section and what it is worth now.
-function tally(s){
- const b=d.b,p=s.points,cell=(label,v,cls='')=>'<span class="'+cls+'"><small>'+label+'</small><b>'+(v<0?'−'+-v:v+0)+'</b></span>';
- return btn('score '+g.turn,cell('Plans',p[0])+cell('Parks',p[1])+cell('Pools',p[2])+cell('Workers',p[3])+cell('Estates',p[4])+cell('Extensions',p[5],p[5]?'bad':'')+cell('Refusals',p[6],p[6]?'bad':'')+(g.variant?cell('Roundabouts',p[7],p[7]?'bad':''):''),'tally','Your score sheet: '+s.total+' points');
-}
 function game(){
  const solo=g.mode==='solo',b=d.b,me=G.score(g,b,publicBoards()),rival=solo?G.rivalScore(g,b):null;
  const peer=solo?g.level?['rival',h(rival.name),rival.total,rival.name+' has '+rival.total+' points']:['rival','Council',ic('log',17),'Council cards']:g.mode==='bots'?['history','Best bot',Math.max(...g.players.slice(1).map(p=>G.score(g,p).total)),'Scores of the bots']:['history','Table',ic('people',18),'Scores around the table'];
- return '<div class="game"><section class="board">'+[0,1,2].map(r=>street(b,r)).join('')+tally(me)+'</section><aside class="rail"><div class="bar">'+btn('pause',ic('menu',22),'navIcon','Game menu')+'<div class="round"><small>Round</small><b>'+g.round+'</b></div>'+
+ return '<div class="game"><section class="board">'+map(b)+btn('score '+g.turn,pad(b,me),'padBtn','Your score sheet: '+me.total+' points')+'</section><aside class="rail"><div class="bar">'+btn('pause',ic('menu',22),'navIcon','Game menu')+'<div class="round"><small>Round</small><b>'+g.round+'</b></div>'+
  btn(peer[0],'<small>'+peer[1]+'</small><b>'+peer[2]+'</b>','peer',peer[3])+btn('score '+g.turn,'<small>'+(g.mode==='pass'?h(b.name):'You')+'</small><b>'+me.total+'</b>','scoreBadge','Your score sheet')+'</div>'+tickets()+controls()+'</aside></div>';
 }
 function planModal(i){
@@ -273,17 +285,14 @@ function side(i){
  return sheet('Copy which number?',G.effects(d.b,4).filter(x=>x[0]===r&&x[1]===c).map(x=>btn('effect '+x.join(' '),'Copy '+d.b.rows[r][x[2]].n+' from the '+(x[2]<c?'left':'right'),'sub wide')).join(''),streets[r]);
 }
 function breakdown(labels,values){return '<div class="ledger">'+labels.map((label,i)=>'<div><span>'+label+'</span><b>'+values[i]+'</b></div>').join('')+'<div><b>Total</b><b>'+sum(values)+'</b></div></div>'}
-function track(name,values,n){return '<div class="track"><h4>'+name+'</h4><div>'+values.map((v,i)=>'<span class="'+(i===n?'current':i<n?'past':'')+'">'+v+'</span>').join('')+'</div></div>'}
 function publicBoards(){
  if(g.over||g.mode!=='pass'||g.turn===0)return g.players;
  return g.before;
 }
 function scoreModal(i){
  let b=i===g.turn&&!g.over?d.b:publicBoards()[i],s=G.score(g,b,publicBoards()),z=boards[b.layout];
- return sheet(h(b.name)+' · '+s.total+' pts','<div class="columns"><div>'+breakdown(['City plans · '+b.claims.join(' / '),'Parks','Pools · '+b.pools,'Workers · '+b.workers,'Estates · '+s.complete,'Extensions · '+b.extensions,'Refusals · '+b.refused].concat(g.variant?['Roundabouts · '+b.circles]:[]),g.variant?s.points:s.points.slice(0,7))+'</div><div>'+
- '<h3>Estate prices</h3><div class="prices">'+z.prices.map((p,j)=>track(j+1+(j?' homes':' home')+' · you have '+s.counts[j],p,b.up[j])).join('')+'</div>'+
- '<h3>Tracks</h3>'+track('Pools',z.pool,b.pools)+track('Extension penalty',z.extension,b.extensions)+'<div class="prices">'+track('Refusal penalty',z.refusal,b.refused)+(g.variant?track('Roundabout penalty',z.circle,b.circles):'')+'</div></div></div>'+
- (i===g.turn&&!g.over?'':'<h3>Neighborhood</h3><div class="mini">'+[0,1,2].map(r=>street(b,r,false)).join('')+'</div>'),z.name+' · '+(g.over?'Final score':i===g.turn?'Live score':'Last full round'),'','broad');
+ return sheet(h(b.name)+' · '+s.total+' pts',pad(b,s)+breakdown(['City plans · '+b.claims.join(' / '),'Parks','Pools · '+b.pools,'Workers · '+b.workers,'Estates · '+s.complete,'Extensions · '+b.extensions,'Refusals · '+b.refused].concat(g.variant?['Roundabouts · '+b.circles]:[]),g.variant?s.points:s.points.slice(0,7))+
+ (i===g.turn&&!g.over?'':'<div class="mini">'+map(b,false)+'</div>'),z.name+' · '+(g.over?'Final score':i===g.turn?'Live score':'Last full round'),'','broad');
 }
 function rival(){
  let s=G.rivalScore(g,g.over?g.players[0]:d.b),def=rivals[g.level];
@@ -362,7 +371,7 @@ function doMove(cmd,...args){
  fx.haptic(cmd==='claim'?'success':cmd==='refuse'?'error':['lot','effect'].includes(cmd)?'medium':'light');
  if(cmd==='claim')fx.banner('Plan '+letters[args[0]]+' claimed','+'+d.b.claims[args[0]]+' points');
  if(gain){
-  const from=$('.yard.cheer,.yard.fresh,.parks .bump,.ticket.stamped')||$('.turn'),box=from.getBoundingClientRect();
+  const from=$('.parks .bump,.yard.cheer,.yard.fresh,.ticket.stamped')||$('.turn'),box=from.getBoundingClientRect();
   fx.floater((gain>0?'+':'−')+Math.abs(gain),{x:box.x+box.width/2,y:box.y+box.height/2},$('.scoreBadge'),gain<0);fx.bump($('.scoreBadge'));
  }
 }
@@ -448,7 +457,6 @@ document.addEventListener('click',e=>{
  }
 });
 window.addEventListener('pagehide',save);
-art.install();
 // Android can turn the screen for you, but only in full screen. Elsewhere the page just asks.
 const turn=$('#turnScreen');
 if(matchMedia('(pointer:coarse)').matches&&screenLock()&&document.documentElement.requestFullscreen){

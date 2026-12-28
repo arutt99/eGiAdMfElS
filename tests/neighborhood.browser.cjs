@@ -71,11 +71,16 @@ const KEY = 'neighborhood.v1';
             const r = e.getBoundingClientRect(); if (!r.width) continue; // the zoom buttons are for small phones only
             if (r.left < a.left - 2 || r.right > a.right + 2 || r.top < a.top - 2 || r.bottom > a.bottom + 2) out.push(`off screen: ${e.className} ${e.dataset.a}`);
           }
-          for (const e of app.querySelectorAll('.divider,.guide h3,.guide p,.foot button,.scoreBadge b,.caption,.ticket small,.ticket strong,.peer b,.sign b,.pick,.mini,.steps b,.tally small,.estate span,footer button')) if (e.scrollWidth > e.clientWidth + 1) out.push(`cut off: ${e.textContent}`);
+          for (const e of app.querySelectorAll('.divider,.guide h3,.guide p,.foot button,.scoreBadge b,.caption,.ticket small,.ticket strong,.peer b,.sign b,.pick,.mini,.steps b,.pad small,.estate span,footer button')) if (e.scrollWidth > e.clientWidth + 1) out.push(`cut off: ${e.textContent}`);
           for (const e of app.querySelectorAll('.ticket strong,.ticket small,.ticket b')) { // Every goal number shows in full, clear of its neighbors.
             const box = e.closest('.ticket').getBoundingClientRect(), range = document.createRange(); range.selectNodeContents(e); const r = range.getBoundingClientRect();
             if (r.left < box.left - 1 || r.right > box.right + 1) out.push(`ticket cut off: ${e.textContent}`);
           }
+          for (const e of document.querySelectorAll('.pad i,.pad .total,.pad .sum b')) { // Pen marks may spill over a box on the score pad, but its number may not.
+            const box = e.getBoundingClientRect(), range = document.createRange(); range.selectNodeContents(e); const r = range.getBoundingClientRect();
+            if (r.width && (r.left < box.left - 1.5 || r.right > box.right + 1.5)) out.push(`score pad cut off: ${e.parentNode.parentNode.className} ${e.textContent}`);
+          }
+          for (const e of document.querySelectorAll('.pad .sec')) { const n = e.nextElementSibling; if (n && e.querySelector('.panel').getBoundingClientRect().right > n.getBoundingClientRect().left - 4) out.push(`score pad columns touch: ${e.className}`); }
           for (const e of app.querySelectorAll('.ticket div')) { const [i, b] = [...e.children].map(x => x.getBoundingClientRect()); if (b.left < i.right - 1) out.push(`ticket label overlaps: ${e.textContent}`); }
           for (const e of app.querySelectorAll('.turn *')) { const r = e.getBoundingClientRect(), p = e.closest('.turn').getBoundingClientRect(); if (r.height && r.bottom > p.bottom + 1) { out.push(`turn panel overflows: ${e.className} ${e.textContent.slice(0, 20)}`); break; } }
           for (const e of document.querySelectorAll('.street')) for (const s of e.querySelectorAll('.sign > b,.parks')) for (const n of e.querySelectorAll('.house.built text')) { // Signs may cross a roof but never a number.
@@ -196,6 +201,7 @@ const KEY = 'neighborhood.v1';
     // The narrowest labels there are: thirteen one-house estates in a row, every one used by a plan.
     const singles = scene('bots', 14, stage('number'), { layout: 1 }), row = singles.d.b.rows[2];
     row.forEach((_, c) => { row[c] = { n: c + 1, lock: 'ABC'[c % 3] }; }); singles.d.b.fences[2].fill(true);
+    singles.d.b.rows[1].forEach((_, c, r) => { r[c] = { n: c + 1, lock: 'ABC'[(c >> 1) % 3] }; singles.d.b.fences[1][c] = c % 2 === 0; }); // and two-house estates above them
     const toggled = scene('pass', 12, (g, d) => d.stage === 'review' && d.toggle && d.placed[0] === 2 && G.action(g, d) === 1); // the longest step, with a button beside it
     return { home: null, number: wide, singles, toggled, fence: scene('bots', 17, stage('effect', 0), { layout: 1, variant: 2 }), worker: scene('bots', 10, stage('build', 3), { variant: 1 }), upgrade: scene('bots', 18, stage('effect', 5), { variant: 1 }), claim: (s => { s.g.offer.forEach(c => { c.next = 5; }); return s; })(scene('pass', 18, ready)), special: (s => { s.g.plans = [G.advanced[0][5], G.advanced[1][2], G.advanced[2][1]]; return s; })(scene('bots', 12, stage('number'), { variant: 2 })), handoff: (s => { s.g.pass = true; return s; })(scene('pass', 12, stage('number'))) };
   })();
