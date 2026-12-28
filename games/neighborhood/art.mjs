@@ -14,6 +14,19 @@ export const ghost = (r, c, n) => house(r, c, 'ghost', written(String(n).replace
 export const yard = (r, c, pool, state = '') => `<i class="back ${pool ? 'pool ' + state : ''}"${spot(pool ? (r + c) % 3 : garden(r, c), 8)}></i>`;
 export const roundabout = () => '<svg class="ring" viewBox="0 0 60 60" aria-hidden="true"><circle cx="31.500" cy="32.500" r="27" fill="#10220a" opacity=".4"/><circle cx="30" cy="30" r="27" fill="#5f656d" stroke="#f3ead3" stroke-width="2.500"/><circle cx="30" cy="30" r="19" fill="none" stroke="#ffe9a8" stroke-width="1.300" stroke-dasharray="4.500 3.500"/><circle cx="30" cy="30" r="12.500" fill="#f3ead3"/><circle cx="30" cy="30" r="10.500" fill="#6a9c33"/><path d="M30 30l-7-5m7 5 2-9m-2 9 8.500-3M30 30l6 7m-6-7-4 8m4-8-9 2" stroke="#2f6b1f" stroke-width="3" stroke-linecap="round"/></svg>';
 
+// The two marks a player makes on the score tracks. Style.css shows them as --cross and --loop. A new one is a real
+// path on top, so it can be drawn: `at` is the second its pen touches down.
+const marks = { x: [['M6 8q13 11 28 25', .13], ['M34 6Q19 17 5 34', .13]], o: [['M27 5C13 1 3 9 3 20s8 17 18 17 17-8 16-18S27 4 14 6', .3]] };
+const line = { x: 4, o: 3 }, canvas = (kind, body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" preserveAspectRatio="none" fill="none" stroke="#1d2c78" stroke-width="${line[kind]}" stroke-linecap="round">${body}</svg>`;
+export function install() {
+  for (const [name, kind] of [['--cross', 'x'], ['--loop', 'o']]) document.documentElement.style.setProperty(name, `url("data:image/svg+xml,${encodeURIComponent(canvas(kind, marks[kind].map(([d]) => `<path d="${d}"/>`).join('')))}")`);
+}
+export function stroke(kind, at) {
+  const el = document.createElement('span'); el.className = 'stroke';
+  el.innerHTML = canvas(kind, marks[kind].map(([d, secs], i) => `<path d="${d}" pathLength="1" style="animation:draw ${secs}s ${(at + i * secs).toFixed(2)}s backwards"/>`).join(''));
+  return el;
+}
+
 // Flat, single-color symbols for the score pad, one per section.
 const symbols = {
   plans: '<path d="M8 4h17l7 7v25H8z" fill="#fff8e4"/><path d="M25 4v7h7" fill="#d9c79a"/><path d="M12 16h16M12 21h16M12 26h9" stroke="#2f7f78" stroke-width="2"/><circle cx="26" cy="29" r="5" fill="#c8432a"/>',

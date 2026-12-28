@@ -38,7 +38,7 @@ Solo has a personal-best mode and five rivals, who collect your leftover cards a
   out what is new so only that animates and sounds.
 - `art.mjs`: what sits on the printed board: houses with their numbers, back yards, roundabout tokens, the score pad's
   symbols and the pen. A lot's house and garden follow from its street and lot, so they never change.
-- `fx.mjs`: synthesized sound, haptics, banners, floaters, count-ups and confetti (adapted from Slap's).
+- `fx.mjs`: synthesized sound (the pen included), haptics, banners, floaters, count-ups and confetti (adapted from Slap's).
 - `style.css`: landscape phones, tablets and desktop. The player's sheet is on the left; the plans, the turn and its
   buttons are on the right. `#rotate` in `index.html` covers the page in portrait.
 - `tools/paint.cjs`: paints the board's artwork (`lawn`, `belt`, `houses`, `yards`, `cars`, `paper`, `torn` and `table`)
@@ -52,6 +52,12 @@ It should look like a printed flip-and-write sheet on a table: an aerial map of 
 the score pad (`pad()`) on torn paper below. Everything the player adds is ink (`--pen`): numbers on roofs, fences down the
 dotted lines, circled pools, and score tracks where passed values are crossed off and the one that counts is circled.
 Finished estates get a highlighter wash and a tag on the road. Blueprint is the same art printed in blue.
+
+After a move, `ink()` compares the marks on the board with those before it and draws only the new ones, one stroke after
+another with a pen sound each: the map, then the pad, then the total. A new move or an undo calls off what is left. With
+reduced motion the marks simply appear. Marks that follow from a move are always made for the player; where there is a
+choice (raise an estate size, hire a worker, take a refusal, claim a ready plan) that spot on the pad is a button, and
+the turn panel has the same one for keyboards and small screens.
 
 Lots are equally wide on every street of a map. Inside a street, heights are shares of that street's own height (`cqh`),
 and inside the pad of the pad's height, so both work on a phone, on a desktop, in the enlarged view and on the score sheet.

@@ -137,7 +137,7 @@ const mark=(i,n)=>i<n?'x':i===n?'o':''; // crossed off, or circled as the value 
 function street(b,r,live=true,most=0){
  const row=b.rows[r],z=boards[b.layout],focus=live&&!roundMode?d.stage:'',a=live?G.action(g,d):null,lay=focus==='build',eff=focus==='effect',cut=eff&&a===0,ext=eff&&a===4;
  const opts=eff?G.effects(b,a).filter(x=>x[0]===r):[],n=lay?G.number(g,d):null;
- const sign='<div class="sign"><b>'+streets[r]+'</b>'+(live?btn('zoom '+r,ic('zoom',14),'zoomBtn','Enlarge '+streets[r]):'')+'<span class="parks" aria-label="Parks score '+z.parks[r][b.parks[r]]+'">'+z.parks[r].map((v,i)=>'<em class="'+(live&&fresh?.park===r&&b.parks[r]===i?'bump ':'')+(mark(i,b.parks[r])||(lay&&a===1&&i===b.parks[r]+1?'next':''))+'">'+v+'</em>').join('')+'</span></div>';
+ const sign='<div class="sign"><b>'+streets[r]+'</b>'+(live?btn('zoom '+r,ic('zoom',14),'zoomBtn','Enlarge '+streets[r]):'')+'<span class="parks" aria-label="Parks score '+z.parks[r][b.parks[r]]+'">'+z.parks[r].map((v,i)=>'<em class="'+(live&&fresh?.park===r&&b.parks[r]===i?'hit ':'')+(mark(i,b.parks[r])||(lay&&a===1&&i===b.parks[r]+1?'next':''))+'">'+v+'</em>').join('')+'</span></div>';
  const groups=G.estates(b).filter(e=>e.r===r),done=new Set(groups.flatMap(e=>range(e.size).map(i=>e.l+i)));
  const yards=row.map((v,c)=>{
   const copies=ext?opts.filter(x=>x[1]===c):[],active=live&&(roundMode?!v:lay?G.playable(row,c,n):copies.length>0);
@@ -147,32 +147,51 @@ function street(b,r,live=true,most=0){
   let tile='<div class="yard '+(active?'legal ':'')+(v?'occupied ':'')+(mine?'mine ':'')+(isNew?'fresh ':'')+(live&&fresh?.estate.has(at)?'cheer ':'')+(live&&fresh?.fence===at?'newFence ':'')+(done.has(c)?'complete ':'')+(b.fences[r][c]?'fenced ':'')+(lay&&a===2&&pool&&active?'bonus ':'')+'">';
   if(cut&&opts.some(x=>x[1]===c))tile+=btn('effect '+r+' '+c,'<i></i>'+ic('plus',14),'gap','Fence after lot '+c+' on '+streets[r]);
   if(v?.circle)tile+='<div class="tile">'+art.roundabout()+'</div>';
-  else tile+=btn('lot '+r+' '+c,art.yard(r,c,site,!v?'':v.pool?'filled':'lost')+(v?art.built(r,c,v):ghost!=null?art.ghost(r,c,ghost):art.vacant(r,c))+(active&&roundMode?art.roundabout():''),'tile'+(isNew&&fresh.pool?' splash':''),title,!active);
+  else tile+=btn('lot '+r+' '+c,art.yard(r,c,site,!v?'':v.pool?'filled':'lost')+(v?art.built(r,c,v):ghost!=null?art.ghost(r,c,ghost):art.vacant(r,c))+(active&&roundMode?art.roundabout():''),'tile',title,!active);
   return tile+'</div>';
  }).join('');
  // Every finished estate is marked with what it is worth.
  const labels=groups.map(e=>{
   const pts=e.size<=6?G.price(b,e.size-1):0;
-  return '<div class="estate '+(e.size===1?'one ':'')+(e.lock?'used u'+letters.indexOf(e.lock):pts?'':'none')+'" style="left:'+e.l/row.length*100+'%;width:'+e.size/row.length*100+'%"><span>'+(e.lock?'<b class="seal">'+e.lock+'</b> ':'')+(e.size>2?'<i>'+e.size+' homes · </i>':'')+(e.size>1?plural(pts,'pt'):pts+(e.lock?'':'<u> '+(pts===1?'pt':'pts')+'</u>'))+'</span></div>';
+  return '<div class="estate '+(live&&fresh?.estate.has(r+'-'+e.l)?'new ':'')+(e.size===1?'one ':'')+(e.lock?'used u'+letters.indexOf(e.lock):pts?'':'none')+'" style="left:'+e.l/row.length*100+'%;width:'+e.size/row.length*100+'%"><span>'+(e.lock?'<b class="seal">'+e.lock+'</b> ':'')+(e.size>2?'<i>'+e.size+' homes · </i>':'')+(e.size>1?plural(pts,'pt'):pts+(e.lock?'':'<u> '+(pts===1?'pt':'pts')+'</u>'))+'</span></div>';
  }).join('');
  return '<div class="street s'+r+'" style="--n:'+row.length+';--m:'+((most||row.length)+.55)+'"><div class="lots '+(live&&(roundMode||lay||ext)?'placing':'')+'"><div class="road"></div><div class="plots">'+labels+yards+'</div><div class="belt"></div>'+sign+'</div></div>';
 }
 // The whole printed map, signed by whoever owns the sheet.
 const map=(b,live=true)=>'<div class="map'+(b.layout?' blueprint':'')+'">'+[0,1,2].map(r=>street(b,r,live,Math.max(...b.rows.map(v=>v.length)))).join('')+'<div class="plaque" aria-hidden="true"><i></i><b>The<br>Neighborhood</b><span>'+h(b.name)+'</span></div></div>';
 // The printed score pad. Values are crossed off as they are passed and the one that counts is circled.
-function pad(b,s){
- const z=boards[b.layout],p=s.points,neg=v=>v<0?'−'+-v:v+0,cells=(list,n)=>'<div class="cells">'+list.map((v,i)=>'<i class="'+mark(i,n)+'">'+v+'</i>').join('')+'</div>';
- const sec=(name,label,body,v,op='')=>'<div class="sec '+name+'"><div class="panel">'+art.symbol(name)+'<small>'+label+'</small>'+body+'</div><b class="total" data-op="'+op+'">'+(op==='−'?Math.abs(v):neg(v))+'</b></div>';
- return '<div class="pad'+(g.variant?' rings':'')+'">'+
-  sec('plans','Plans','<div class="cells">'+b.claims.map((v,i)=>'<i class="p'+i+(v?' won':'')+'">'+(v||letters[i])+'</i>').join('')+'</div>',p[0])+
-  sec('parks','Parks','<div class="cells">'+b.parks.map((v,r)=>'<i>'+z.parks[r][v]+'</i>').join('')+'</div>',p[1],'+')+
-  sec('pools','Pools',cells(z.pool,b.pools),p[2],'+')+
-  sec('workers','Workers','<div class="cells">'+range(9).map(i=>'<i class="'+(i<b.workers?'x':'')+'"></i>').join('')+'</div><div class="ranks">'+z.rank.map(v=>'<i class="'+(b.workers&&v===p[3]?'o':'')+'">'+v+'</i>').join('')+'</div>',p[3],'+')+
-  sec('estates','Estates','<div class="sizes6">'+z.prices.map((list,j)=>'<div><b>'+(j+1)+'</b>'+list.map((v,i)=>'<i class="'+mark(i,b.up[j])+'">'+v+'</i>').join('')+'<u>×<em>'+s.counts[j]+'</em></u></div>').join('')+'</div>',p[4],'+')+
-  sec('extensions','Extend',cells(z.extension,b.extensions),p[5],'−')+
-  sec('refusals','Refused',cells(z.refusal,b.refused),p[6],'−')+
-  (g.variant?sec('roundabouts','Circles',cells(z.circle,b.circles),p[7],'−'):'')+
-  '<div class="sum"><small>Total</small><b>'+neg(s.total)+'</b></div></div>';
+// On the board (`live`) a tap opens the big sheet, except where there is something to choose: those spots are buttons.
+function pad(b,s,live=false){
+ const z=boards[b.layout],p=s.points,neg=v=>v<0?'−'+-v:v+0,ink=v=>'<span class="ink">'+v+'</span>',act=live&&!roundMode?d.stage:'',a=live?G.action(g,d):null;
+ const hot=(cmd,label)=>'<button type="button" class="hot" tabindex="-1" data-a="'+cmd+'" aria-label="'+label+'"></button>'; // each has a twin with the turn's buttons, so Tab skips it
+ const cells=(list,n,next=false)=>'<div class="cells">'+list.map((v,i)=>'<i class="'+(mark(i,n)||(next&&i===n+1?'next':''))+'">'+v+'</i>').join('')+'</div>';
+ const sec=(name,label,body,v,op='',tap='')=>'<div class="sec '+name+'"><div class="panel">'+art.symbol(name)+'<small>'+label+'</small>'+body+tap+'</div><b class="total" data-op="'+op+'">'+ink(op==='−'?Math.abs(v):neg(v))+'</b></div>';
+ const swim=act==='build'&&a===2&&G.sites(b,G.number(g,d)).some(([r,c])=>G.pond(b,r,c)),crew=act==='build'&&a===3&&b.workers<9,ups=act==='effect'&&a===5?G.effects(b,5).map(e=>e[0]):[],stuck=act==='number'&&G.canRefuse(g,d),ready=act==='review'?availablePlans():[];
+ return '<div class="pad'+(g.variant?' rings':'')+'">'+(live?btn('score '+g.turn,'','padOpen','Your score sheet: '+s.total+' points'):'')+
+  sec('plans','Plans','<div class="cells">'+b.claims.map((v,i)=>'<i class="p'+i+(v?' won':ready.includes(i)?' next':'')+'">'+ink(v||letters[i])+(ready.includes(i)?hot('plans '+i,'Claim plan '+letters[i]):'')+'</i>').join('')+'</div>',p[0])+
+  sec('parks','Parks','<div class="cells">'+b.parks.map((v,r)=>'<i>'+ink(z.parks[r][v])+'</i>').join('')+'</div>',p[1],'+')+
+  sec('pools','Pools',cells(z.pool,b.pools,swim),p[2],'+')+
+  sec('workers','Workers','<div class="cells">'+range(9).map(i=>'<i class="'+(i<b.workers?'x':crew&&i===b.workers?'next'+(d.hire?' soon':''):'')+'"></i>').join('')+'</div><div class="ranks">'+z.rank.map(v=>'<i class="'+(b.workers&&v===p[3]?'o':'')+'">'+v+'</i>').join('')+'</div>',p[3],'+',crew&&!d.delta?hot('worker 0 '+(d.hire?0:1),d.hire?'Don’t hire a worker':'Hire a worker'):'')+
+  sec('estates','Estates','<div class="sizes6">'+z.prices.map((list,j)=>'<div'+(ups.includes(j)?' class="can"':'')+'><b>'+(j+1)+'</b>'+list.map((v,i)=>'<i class="'+(mark(i,b.up[j])||(ups.includes(j)&&i===b.up[j]+1?'next':''))+'">'+v+'</i>').join('')+'<u>×<em class="ink">'+s.counts[j]+'</em></u>'+(ups.includes(j)?hot('effect '+j,'Raise size '+(j+1)):'')+'</div>').join('')+'</div>',p[4],'+')+
+  sec('extensions','Extend',cells(z.extension,b.extensions,act==='effect'&&a===4),p[5],'−')+
+  sec('refusals','Refused',cells(z.refusal,b.refused,stuck),p[6],'−',stuck?hot('refuse','Take a refusal'):'')+
+  (g.variant?sec('roundabouts','Circles',cells(z.circle,b.circles,live&&roundMode),p[7],'−'):'')+
+  '<div class="sum"><small>Total</small><b>'+ink(neg(s.total))+'</b></div></div>';
+}
+// Every pen mark on the board, in the order a player would make them: the map first, then the pad, then the total.
+function marks(){
+ let n=0;
+ return [...app.querySelectorAll('.back.pool,.sign em,.pad .panel i,.pad .ink')].map(e=>({e,key:e.closest('.tile')?.dataset.a||'mark '+n++,state:e.matches('.ink')?e.textContent:['filled','lost','x','o'].find(k=>e.classList.contains(k))||''}));
+}
+// Draw what a move added, one stroke after another, each with its sound.
+function ink(old,at){
+ const was=new Map(old.map(m=>[m.key,m.state]));
+ for(const {e,key,state} of marks()){
+  if(!state||!was.has(key)||was.get(key)===state)continue;
+  if(e.matches('.ink')){e.classList.add('written');e.style.animationDelay=at.toFixed(2)+'s';fx.playPen('jot',at);at+=.2;continue}
+  const kind=state==='x'||state==='lost'?'x':'o';
+  e.classList.add('drawing');e.append(art.stroke(kind,at));fx.playPen(kind==='x'?'scratch':'circle',at);at+=kind==='x'?.27:.31;
+ }
 }
 function zoom(i){
  return sheet(streets[i],'<div class="magnify'+(d.b.layout?' blueprint':'')+'">'+street(d.b,i)+'</div><p class="hint">'+instruction()[0]+'. '+h(instruction()[1])+'</p>','Street view','','broad');
@@ -226,7 +245,7 @@ function instruction(){
  if(s==='give')return ['Pick a card to give up','It goes to '+taker()+'.'];
  if(s==='action')return ['Pick an action for the '+g.offer[d.ni].n,'The leftover card goes to '+taker()+'.'];
  if(s==='build')return ['Tap a yellow lot',a===3&&b.workers<9?'Or change the number first.':'Numbers rise from left to right.'];
- if(s==='effect')return a===0?['Tap a + to add a fence','Between any two lots, on any street.']:a===4?['Tap a yellow lot to extend','Copies the number next door. Penalty: −'+z.extension[b.extensions+1]+' in total.']:['Pick an estate size','Finished estates that size pay more.'];
+ if(s==='effect')return a===0?['Tap a + to add a fence','Between any two lots, on any street.']:a===4?['Tap a yellow lot to extend','Copies the number next door. Penalty: −'+z.extension[b.extensions+1]+' in total.']:['Raise an estate size','Tap it on the pad or below.'];
  const ready=availablePlans();
  return ready.length?['Plan '+ready.map(i=>letters[i]).join(' & ')+' is ready','Claim now, or end your turn and wait.']:['All set','Undo to change anything, or end your turn.'];
 }
@@ -265,7 +284,7 @@ function controls(){
 function game(){
  const solo=g.mode==='solo',b=d.b,me=G.score(g,b,publicBoards()),rival=solo?G.rivalScore(g,b):null;
  const peer=solo?g.level?['rival',h(rival.name),rival.total,rival.name+' has '+rival.total+' points']:['rival','Council',ic('log',17),'Council cards']:g.mode==='bots'?['history','Best bot',Math.max(...g.players.slice(1).map(p=>G.score(g,p).total)),'Scores of the bots']:['history','Table',ic('people',18),'Scores around the table'];
- return '<div class="game"><section class="board">'+map(b)+btn('score '+g.turn,pad(b,me),'padBtn','Your score sheet: '+me.total+' points')+'</section><aside class="rail"><div class="bar">'+btn('pause',ic('menu',22),'navIcon','Game menu')+'<div class="round"><small>Round</small><b>'+g.round+'</b></div>'+
+ return '<div class="game"><section class="board">'+map(b)+'<div class="padBox">'+pad(b,me,true)+'</div>'+'</section><aside class="rail"><div class="bar">'+btn('pause',ic('menu',22),'navIcon','Game menu')+'<div class="round"><small>Round</small><b>'+g.round+'</b></div>'+
  btn(peer[0],'<small>'+peer[1]+'</small><b>'+peer[2]+'</b>','peer',peer[3])+btn('score '+g.turn,'<small>'+(g.mode==='pass'?h(b.name):'You')+'</small><b>'+me.total+'</b>','scoreBadge','Your score sheet')+'</div>'+tickets()+controls()+'</aside></div>';
 }
 function planModal(i){
@@ -345,33 +364,43 @@ function refocus(was){
  const to=free.find(e=>e.dataset.a===was)||next.map(q=>free.find(e=>e.matches(q))).find(Boolean);
  to?.focus({preventScroll:true});
 }
-const sounds=['fence','park','pool','worker','extend','upgrade'];
 function changes(prior,cmd,args){
  const ids=b=>new Set(G.estates(b).filter(e=>e.size<=6).map(e=>e.r+'-'+e.l+'-'+e.end)),old=ids(prior.b),out={lots:new Set(),estate:new Set(),sound:'card'};
  for(const e of G.estates(d.b))if(e.size<=6&&!old.has(e.r+'-'+e.l+'-'+e.end))for(let c=e.l;c<=e.end;c++)out.estate.add(e.r+'-'+c);
  d.b.rows.forEach((row,r)=>row.forEach((v,c)=>{if(v&&!prior.b.rows[r][c])out.lots.add(r+'-'+c)}));
  d.b.parks.forEach((n,r)=>{if(n>prior.b.parks[r])out.park=r});
  out.pool=d.b.pools>prior.b.pools;
- if(cmd==='lot')out.sound=out.pool?'pool':out.park!=null?'park':'build';
- if(cmd==='toggle')out.sound=out.pool?'pool':out.park!=null?'park':'undo';
- if(cmd==='effect'){out.sound=sounds[G.action(g,d)];if(out.sound==='fence')out.fence=args.join('-')}
+ // `pen` is the first stroke on the map and `after` the second at which the score marks follow it.
+ const a=G.action(g,d),bonus=out.pool?'pool':out.park!=null?'park':'';
+ if(cmd==='lot'){out.pen='write';out.after=.42;out.sound=bonus}
+ if(cmd==='toggle')out.sound=bonus||'undo';
+ if(cmd==='effect'){
+  out.sound=a===5?'upgrade':'';
+  if(a===0){out.fence=args.join('-');out.pen='fence';out.after=.34}
+  if(a===4){out.pen='write';out.after=.42}
+ }
  if(cmd==='worker')out.sound=args[1]?'worker':'tap';
  if(cmd==='claim'){out.claim=args[0];out.sound='claim'}
  if(cmd==='refuse')out.sound='refuse';
- if(cmd==='roundabout')out.sound='extend';
+ if(cmd==='roundabout')out.sound='token';
  if(cmd==='skip')out.sound='tap';
  return out;
 }
 function doMove(cmd,...args){
- const prior=copy(d),before=G.score(g,d.b,publicBoards()).total;
+ const prior=copy(d),before=G.score(g,d.b,publicBoards()).total,old=marks();
  if(!G.step(g,d,cmd,...args)){fx.play('refuse');toast('That move is unavailable.');return}
  const what=fresh=changes(prior,cmd,args),gain=G.score(g,d.b,publicBoards()).total-before;
  data.undo.push(prior);roundMode=false;clear();save();render();
- fx.play(what.sound);if(what.estate.size)fx.play('estate');
+ fx.lift();
+ const after=what.after||0;
+ if(what.pen)fx.playPen(what.pen,0);
+ if(what.sound)fx.play(what.sound,after);
+ if(what.estate.size){fx.playPen('highlight',after);fx.play('estate',after+.2)}
+ if(!fx.reduced()&&!(cmd==='toggle'&&!d.used))ink(old,after+(what.estate.size?.4:0));
  fx.haptic(cmd==='claim'?'success':cmd==='refuse'?'error':['lot','effect'].includes(cmd)?'medium':'light');
  if(cmd==='claim')fx.banner('Plan '+letters[args[0]]+' claimed','+'+d.b.claims[args[0]]+' points');
  if(gain){
-  const from=$('.parks .bump,.yard.cheer,.yard.fresh,.ticket.stamped')||$('.turn'),box=from.getBoundingClientRect();
+  const from=$('.sign .hit,.yard.cheer,.yard.fresh,.ticket.stamped')||$('.turn'),box=from.getBoundingClientRect();
   fx.floater((gain>0?'+':'−')+Math.abs(gain),{x:box.x+box.width/2,y:box.y+box.height/2},$('.scoreBadge'),gain<0);fx.bump($('.scoreBadge'));
  }
 }
@@ -428,7 +457,7 @@ document.addEventListener('click',e=>{
   case 'home':screen='home';fx.clear();roundMode=false;clear();save();render();return;
   case 'resume':screen='game';afterDraw=true;fx.play('deal');render();return;
   case 'reveal':g.pass=false;fx.play('deal');save();afterDraw=true;render();return;
-  case 'undo':if(roundMode)roundMode=false;else if(data.undo.length)d=data.undo.pop();fx.play('undo');fx.haptic();save();render();return;
+  case 'undo':if(roundMode)roundMode=false;else if(data.undo.length)d=data.undo.pop();fx.lift();fx.play('undo');fx.haptic();save();render();return;
   case 'circle':case 'cancelCircle':roundMode=!roundMode;render();return;
   case 'card':return doMove(d.stage==='number'?'number':d.stage==='action'?'action':'give',i);
   case 'swap':{ // Solo: choose another number instead
@@ -457,6 +486,7 @@ document.addEventListener('click',e=>{
  }
 });
 window.addEventListener('pagehide',save);
+art.install();
 // Android can turn the screen for you, but only in full screen. Elsewhere the page just asks.
 const turn=$('#turnScreen');
 if(matchMedia('(pointer:coarse)').matches&&screenLock()&&document.documentElement.requestFullscreen){

@@ -229,6 +229,30 @@ const KEY = 'neighborhood.v1';
     await at('swap 2').click(); assert.equal((await t.read()).d.ni, 2); await page.locator('.act.can').first().click(); assert.deepEqual((({ ni, ai, gi }) => [ni, ai, gi])((await t.read()).d), [2, 0, 1]);
     await at('undo').click(); await at('undo').click(); assert.equal((await t.read()).d.stage, 'number'); assert.ok(await at('undo').isDisabled()); await t.done();
   }
+  // The pen: a move draws exactly the marks it adds, and the score pad can be tapped where there is a choice.
+  async function pen() {
+    const t = await session({ reducedMotion: 'no-preference' }), { page, at } = t, strokes = () => page.locator('.stroke').count(), hot = a => page.locator(`.pad .hot[data-a^="${a}"]`);
+    const pool = scene('bots', 6, (g, d) => d.stage === 'build' && G.action(g, d) === 2 && G.sites(d.b, G.number(g, d)).some(([r, c]) => G.pond(d.b, r, c)));
+    await t.load(pool); assert.equal(await strokes(), 0, 'old marks are not drawn again'); assert.equal(await page.locator('.pools .next').count(), 1);
+    const [r, c] = G.sites(pool.d.b, G.number(pool.g, pool.d)).find(([r, c]) => G.pond(pool.d.b, r, c));
+    await at(`lot ${r} ${c}`).click(); assert.equal(await page.locator('.back .stroke').count(), 1, 'the pool is circled');
+    assert.equal(await page.locator('.pools .x > .stroke').count(), 1); assert.equal(await page.locator('.pools .o > .stroke').count(), 1); assert.equal(await strokes(), 3); assert.ok(await page.locator('.sum .written').count(), 'the total is written');
+    await page.waitForTimeout(700); await t.shot('pen-midway'); await page.waitForTimeout(1300);
+    assert.ok(await page.evaluate(() => [...document.querySelectorAll('.stroke path')].every(e => parseFloat(getComputedStyle(e).strokeDashoffset) === 0)), 'every stroke is finished'); await t.shot('pen-done');
+    await at('undo').click(); assert.equal(await strokes(), 0); assert.deepEqual((await t.read()).d.b.pools, pool.d.b.pools);
+    // an estate column upgrades that size
+    const up = scene('bots', 10, stage('effect', 5)); await t.load(up); const size = +(await hot('effect').first().getAttribute('data-a')).split(' ')[1];
+    await t.shot('pen-upgrade'); await hot('effect').first().click(); assert.equal((await t.read()).d.b.up[size], up.d.b.up[size] + 1); assert.equal(await page.locator('.estates .x > .stroke').count(), 1); assert.equal(await page.locator('.sheet').count(), 0);
+    // the workers box hires or lets go, a ready plan opens, and anywhere else opens the big sheet
+    const crew = scene('bots', 6, stage('build', 3)); crew.d.delta = 0; crew.d.hire = true; await t.load(crew); await hot('worker').click(); assert.equal((await t.read()).d.hire, false); await hot('worker').click(); assert.equal((await t.read()).d.hire, true);
+    await t.load(scene('bots', 16, ready)); await hot('plans').first().click(); await page.locator('.sheet [data-a^="claim"]').waitFor(); await page.keyboard.press('Escape');
+    await page.locator('.sum').click({ force: true }); await page.locator('.ledger').waitFor(); assert.equal(await page.locator('.sheet .hot,.sheet .padOpen').count(), 0); await page.keyboard.press('Escape');
+    // no number fits: the refusals box takes the refusal
+    const stuck = scene('bots', 4, stage('number')); stuck.d.b.rows.forEach(row => row.forEach((_, c) => { row[c] = c ? null : { n: 17 }; })); stuck.g.offer.forEach(x => { x.n = 12; x.a = 0; }); stuck.d.b.rows.forEach(row => { row[0] = { n: 17 }; });
+    if (G.canRefuse(stuck.g, stuck.d)) { await t.load(stuck); await hot('refuse').click(); assert.equal((await t.read()).d.b.refused, stuck.d.b.refused + 1); assert.ok(await page.locator('.refusals .stroke').count()); }
+    else throw new Error('the board should be stuck');
+    await t.done();
+  }
   async function shelf() {
     const context = await browser.newContext({ viewport: PHONE }), page = await context.newPage();
     await page.goto(new URL('../../', base).href); const cards = await page.locator('.game').count(); assert.match(await page.locator('.section-head span').innerText(), new RegExp(`^${cards} `));
@@ -236,7 +260,7 @@ const KEY = 'neighborhood.v1';
     await page.locator('.game.is-recent[data-game="neighborhood"]').waitFor(); await context.close();
   }
 
-  const all = { solo, bots, pass, controls, keyboard, storage, upright, split, 'layouts 1': () => layouts(0), 'layouts 2': () => layouts(1), shelf };
+  const all = { solo, bots, pass, controls, keyboard, storage, upright, split, pen, 'layouts 1': () => layouts(0), 'layouts 2': () => layouts(1), shelf };
   const only = process.argv.slice(2); // e.g. `node tests/neighborhood.browser.cjs layouts` runs just those sessions
   if (!only.length || only.some(o => o.startsWith('layouts'))) { const t0 = Date.now(); busyBoards(); console.log(`boards ready (${Date.now() - t0} ms)`); }
   const results = await Promise.allSettled(Object.entries(all).filter(([name]) => !only.length || only.some(o => name.startsWith(o))).map(async ([name, run]) => { const t0 = Date.now(); try { await run(); console.log(`ok ${name} (${Date.now() - t0} ms)`); } catch (e) { console.error(`FAILED ${name}\n${e.stack}`); throw e; } }));
