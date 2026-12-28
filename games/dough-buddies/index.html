@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#73dcf8">
+  <meta name="description" content="Dough Buddies: mix a batch of dough, then squish, roll, cut and decorate it into anything you like.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Dough Buddies">
+  <title>Dough Buddies</title>
+  <link rel="icon" href="assets/star.webp" type="image/webp">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preload" href="assets/fonts/nunito-bold.woff" as="font" type="font/woff" crossorigin>
+  <link rel="preload" href="assets/scene-wide.webp" as="image" media="(min-aspect-ratio: 1/1)">
+  <link rel="preload" href="assets/scene-tall.webp" as="image" media="(max-aspect-ratio: 999/1000)">
+  <link rel="stylesheet" href="style.css">
+  <link rel="modulepreload" href="clay.mjs">
+  <link rel="modulepreload" href="sound.mjs">
+  <link rel="modulepreload" href="store.mjs">
+</head>
+<body>
+<main id="app">
+  <section id="home" aria-label="Dough Buddies">
+    <h1 class="unseen">Dough Buddies</h1>
+    <div id="scene"></div>
+    <div id="homeControls">
+      <button id="make" class="big berry" type="button"></button>
+      <div id="homeMore">
+        <button id="free" class="big milk" type="button"></button>
+        <button id="more" class="big milk" type="button" hidden></button>
+      </div>
+    </div>
+    <div id="corners"></div>
+  </section>
+
+  <section id="kitchen" aria-label="Making dough" hidden>
+    <header id="kbar"></header>
+    <div class="prompt" id="task" role="status"></div>
+    <div id="counter">
+      <div id="station" aria-label="Mixing bowl">
+        <img id="bowl" alt="" draggable="false" src="assets/bowl.webp">
+        <canvas id="mix" width="680" height="680"></canvas>
+        <div id="ktool"></div>
+        <div id="gesture"></div>
+      </div>
+    </div>
+    <div id="rack"></div>
+  </section>
+
+  <section id="studio" aria-label="Sculpting" hidden>
+    <header id="sbar"></header>
+    <div id="playarea">
+      <div id="board"><canvas id="clay" role="img" aria-label="Sculpting mat"></canvas><div id="ring" hidden></div><div id="acting"></div></div>
+      <div id="colors" class="tray" role="group" aria-label="Dough colors"></div>
+    </div>
+    <div id="options"></div>
+    <nav class="tray" id="tools" aria-label="Dough tools"></nav>
+  </section>
+</main>
+<div id="toast" role="status"></div>
+<div id="effects" aria-hidden="true"></div>
+<dialog id="dialog" tabindex="-1"></dialog>
+<script type="module" src="app.mjs"></script>
+</body>
+</html>

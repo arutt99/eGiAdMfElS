@@ -1,0 +1,15 @@
+{
+  "name": "Dough Buddies",
+  "short_name": "Dough Buddies",
+  "description": "Mix a batch of dough, then squish, roll, cut and decorate it into anything you like.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#73dcf8",
+  "theme_color": "#73dcf8",
+  "icons": [
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-180.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}

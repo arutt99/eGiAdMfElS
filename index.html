@@ -111,7 +111,7 @@
         }
 
         /* ---------- Game boxes ---------- */
-        .shelf { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 40px 30px; margin: 0 auto; padding-block: 6px 60px; list-style: none; }
+        .shelf { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 40px 28px; margin: 0 auto; padding-block: 6px 60px; list-style: none; }
         .game { display: block; border-radius: 10px; transition: opacity .2s; }
         .box {
             position: relative;
@@ -173,6 +173,7 @@
         .pick button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
         .pick :focus-visible { outline-color: #a86a12; outline-offset: 2px; }
 
+        @media (max-width: 1080px) { .shelf { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 860px; } }
         @media (max-width: 860px) {
             .shelf { gap: 30px 20px; }
             .turn { display: block; }
@@ -285,7 +286,19 @@
 
         <ul class="shelf shell" id="shelf" aria-label="Games">
             <li>
-                <a class="game" href="games/im-out/" data-game="im-out" data-title="I’m Out!" style="--edge: #0b2f86; --tilt: -1.1deg; --i: 0">
+                <a class="game" href="games/dough-buddies/" data-game="dough-buddies" data-title="Dough Buddies" style="--edge: #1f8fb8; --tilt: 0.9deg; --i: 0">
+                    <span class="box">
+                        <img src="home/covers/dough-buddies.webp" width="640" height="800" alt="" decoding="async">
+                        <span class="last">Last played</span>
+                    </span>
+                    <h2 class="sr-only">Dough Buddies</h2>
+                    <span class="genre">Creative play</span>
+                    <span class="meta">Solo · No score, no timer</span>
+                    <span class="desc">Mix a batch of dough, then squish, roll, cut and decorate it into anything.</span>
+                </a>
+            </li>
+            <li>
+                <a class="game" href="games/im-out/" data-game="im-out" data-title="I’m Out!" style="--edge: #0b2f86; --tilt: -1.1deg; --i: 1">
                     <span class="box">
                         <img src="home/covers/im-out.webp" width="640" height="800" alt="" decoding="async">
                         <span class="last">Last played</span>
@@ -297,7 +310,7 @@
                 </a>
             </li>
             <li>
-                <a class="game" href="games/neighborhood/" data-game="neighborhood" data-title="The Neighborhood" style="--edge: #8f2a1c; --tilt: 0.7deg; --i: 1">
+                <a class="game" href="games/neighborhood/" data-game="neighborhood" data-title="The Neighborhood" style="--edge: #8f2a1c; --tilt: 0.7deg; --i: 2">
                     <span class="box">
                         <img src="home/covers/neighborhood.webp" width="640" height="800" alt="" decoding="async">
                         <span class="last">Last played</span>
@@ -309,7 +322,7 @@
                 </a>
             </li>
             <li>
-                <a class="game" href="games/lanternfall/" data-game="lanternfall" data-title="Lanternfall" style="--edge: #0f2b33; --tilt: -0.6deg; --i: 2">
+                <a class="game" href="games/lanternfall/" data-game="lanternfall" data-title="Lanternfall" style="--edge: #0f2b33; --tilt: -0.6deg; --i: 3">
                     <span class="box">
                         <img src="home/covers/lanternfall.webp" width="640" height="800" alt="" decoding="async">
                         <span class="last">Last played</span>
@@ -321,7 +334,7 @@
                 </a>
             </li>
             <li>
-                <a class="game" href="games/slap/" data-game="slap" data-title="Slap!" style="--edge: #a3301a; --tilt: 1.2deg; --i: 3">
+                <a class="game" href="games/slap/" data-game="slap" data-title="Slap!" style="--edge: #a3301a; --tilt: 1.2deg; --i: 4">
                     <span class="box">
                         <img src="home/covers/slap.webp" width="640" height="800" alt="" decoding="async">
                         <span class="last">Last played</span>
@@ -333,7 +346,7 @@
                 </a>
             </li>
             <li>
-                <a class="game" href="games/shady-tricks/" data-game="shady-tricks" data-title="Shady Tricks" style="--edge: #2a1145; --tilt: 0.8deg; --i: 4">
+                <a class="game" href="games/shady-tricks/" data-game="shady-tricks" data-title="Shady Tricks" style="--edge: #2a1145; --tilt: 0.8deg; --i: 5">
                     <span class="box">
                         <img src="home/covers/shady-tricks.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
                         <span class="last">Last played</span>
@@ -345,7 +358,7 @@
                 </a>
             </li>
             <li>
-                <a class="game" href="games/tidebound/" data-game="tidebound" data-title="Tidebound" style="--edge: #06506a; --tilt: -1deg; --i: 5">
+                <a class="game" href="games/tidebound/" data-game="tidebound" data-title="Tidebound" style="--edge: #06506a; --tilt: -1deg; --i: 6">
                     <span class="box">
                         <img src="home/covers/tidebound.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
                         <span class="last">Last played</span>
@@ -357,7 +370,7 @@
                 </a>
             </li>
             <li>
-                <a class="game" href="games/pirates/" data-game="pirates" data-title="Pirates" style="--edge: #3a2110; --tilt: 1deg; --i: 6">
+                <a class="game" href="games/pirates/" data-game="pirates" data-title="Pirates" style="--edge: #3a2110; --tilt: 1deg; --i: 7">
                     <span class="box">
                         <img src="home/covers/pirates.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
                         <span class="last">Last played</span>
@@ -369,7 +382,7 @@
                 </a>
             </li>
             <li>
-                <a class="game" href="games/fishing/" data-game="fishing" data-title="Fishing" style="--edge: #0a3f70; --tilt: -0.8deg; --i: 7">
+                <a class="game" href="games/fishing/" data-game="fishing" data-title="Fishing" style="--edge: #0a3f70; --tilt: -0.8deg; --i: 8">
                     <span class="box">
                         <img src="home/covers/fishing.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
                         <span class="last">Last played</span>
