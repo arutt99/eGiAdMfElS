@@ -222,7 +222,7 @@ function tickets(){
   const note=claimed?'Claimed':ready?'Ready to claim':p.edge?'At street ends':p.row!=null?'On '+streets[p.row]:p.circles?'<span class="'+(rings>=p.circles?'met':'')+'">One street + '+p.circles+' '+ic('circle',10)+'</span>':p.pool&&p.ext?'Each: pool + B':p.pool?'Each with a pool':p.ext?'Each with '+(p.ext>1?p.ext+' Bs':'a B'):'';
   const goal=p.track?'<strong class="trackGoal">'+G.short[p.track]+'</strong><span class="meter"><i style="width:'+(claimed?100:now/p.target*100)+'%"></i></span>':
    '<strong>'+(p.sizes.length>4?one+'<u>× '+p.sizes.length+(met?' · '+met+' done':'')+'</u>':all.join(''))+'</strong>';
-  return btn('plans '+i,'<i>'+letters[i]+'</i><span class="goal">'+goal+(note?'<small'+(claimed?' class="approved"':'')+'>'+note+'</small>':'')+'</span><b>'+(claimed?ic('check',13):'')+(claimed||G.worth(g,i))+'<u> pts</u></b>','ticket t'+i+state,'Plan '+letters[i]+'. '+G.describe(p)+' '+(claimed?'Claimed for '+claimed+' points':G.worth(g,i)+' points'));
+  return btn('plans '+i,'<i>'+letters[i]+'</i><span class="goal">'+goal+(note?'<small'+(claimed?' class="approved"':'')+'>'+note+'</small>':'')+'</span><b>'+(claimed||G.worth(g,i))+'</b>','ticket t'+i+state,'Plan '+letters[i]+'. '+G.describe(p)+' '+(claimed?'Claimed for '+claimed+' points':G.worth(g,i)+' points'));
  }).join('');
  return '<section class="plans'+(open?' open':'')+'"><button type="button" class="fold" data-a="fold" aria-expanded="'+open+'" aria-label="City plans'+(open?'':'. '+plans.map(({p,i,ready,claimed})=>letters[i]+': '+(claimed?'claimed.':(ready?'ready. ':'')+G.describe(p))).join(' '))+'">'+head+ic(open?'up':'down',16)+'</button>'+(open?'<div class="tickets">'+rows+'</div>':'')+'</section>';
 }

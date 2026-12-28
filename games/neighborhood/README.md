@@ -49,9 +49,14 @@ Solo has a personal-best mode and five rivals, who collect your leftover cards a
 ### The side panel
 
 The board comes first, so the panel takes about a quarter of the width. The city plans fold to one line of chips (letter,
-estate sizes with finished ones in green, `+` for an extra condition, or progress on a track). On large screens they start
+estate sizes with finished ones highlighted and circled, `+` for an extra condition, or progress on a track). On large screens they start
 open and the choice is kept in `data.foldPlans`; on phones they open over the turn and fold away with the next move.
 Under the cards, "Next round's actions" shows what each draw pile will bring. It is information, not a choice.
+
+Everything beside the board is made of the board's own parts, so the two read as one printed game: the pad's paper (`--sheet`),
+hexagon plan letters, slate house tags (`--roof`), scalloped values and the pen for whatever the player has done. Cards are
+posters with the number on a cut plate and the action on a street sign, and buttons are flat enamel signs. Dialogs use the same set.
+Avoid plain white boxes, large corner radii and raised, glossy buttons.
 
 ### The board
 

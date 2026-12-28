@@ -203,7 +203,8 @@ const KEY = 'neighborhood.v1';
     row.forEach((_, c) => { row[c] = { n: c + 1, lock: 'ABC'[c % 3] }; }); singles.d.b.fences[2].fill(true);
     singles.d.b.rows[1].forEach((_, c, r) => { r[c] = { n: c + 1, lock: 'ABC'[(c >> 1) % 3] }; singles.d.b.fences[1][c] = c % 2 === 0; }); // and two-house estates above them
     const toggled = scene('pass', 12, (g, d) => d.stage === 'review' && d.toggle && d.placed[0] === 2 && G.action(g, d) === 1); // the longest step, with a button beside it
-    return { home: null, number: wide, singles, toggled, fence: scene('bots', 17, stage('effect', 0), { layout: 1, variant: 2 }), worker: scene('bots', 10, stage('build', 3), { variant: 1 }), upgrade: scene('bots', 18, stage('effect', 5), { variant: 1 }), claim: (s => { s.g.offer.forEach(c => { c.next = 5; }); return s; })(scene('pass', 18, ready)), special: (s => { s.g.plans = [G.advanced[0][5], G.advanced[1][2], G.advanced[2][1]]; return s; })(scene('bots', 12, stage('number'), { variant: 2 })), handoff: (s => { s.g.pass = true; return s; })(scene('pass', 12, stage('number'))) };
+    const tight = G.copy(wide); tight.g.plans = [G.advanced[0][2], G.advanced[1][3], G.advanced[2][0]]; // folded: two long rows of houses squeeze a progress label
+    return { home: null, number: wide, tight, singles, toggled, fence: scene('bots', 17, stage('effect', 0), { layout: 1, variant: 2 }), worker: scene('bots', 10, stage('build', 3), { variant: 1 }), upgrade: scene('bots', 18, stage('effect', 5), { variant: 1 }), claim: (s => { s.g.offer.forEach(c => { c.next = 5; }); return s; })(scene('pass', 18, ready)), special: (s => { s.g.plans = [G.advanced[0][5], G.advanced[1][2], G.advanced[2][1]]; return s; })(scene('bots', 12, stage('number'), { variant: 2 })), handoff: (s => { s.g.pass = true; return s; })(scene('pass', 12, stage('number'))) };
   })();
   async function layouts(part) {
     const t = await session({ isMobile: false }), { page } = t, bad = [];
@@ -234,6 +235,8 @@ const KEY = 'neighborhood.v1';
     const t = await session(), { page, at } = t, open = () => page.locator('.ticket').count(); await t.load(scene('bots', 9, stage('number')));
     assert.equal(await page.locator('.chip').count(), 3); assert.equal(await open(), 0); assert.equal(await page.locator('.upcoming span:not(.pic)').count(), 3);
     await at('fold').click(); assert.equal(await open(), 3); assert.equal(await at('fold').getAttribute('aria-expanded'), 'true');
+    const colors = q => page.locator(q).evaluateAll(all => all.filter(e => 'ABC'.includes(e.textContent)).map(e => e.textContent + getComputedStyle(e).color)); // each letter has one color, here and on the pad
+    const letters = await colors('.ticket > i'); assert.equal(new Set(letters.map(v => v.slice(1))).size, 3); for (const v of await colors('.pad .plans .cells i')) assert.ok(letters.includes(v), v);
     await at('plans 1').click(); await t.sheet('City plan B'); await page.keyboard.press('Escape'); await at('fold').click(); assert.equal(await open(), 0);
     await page.locator('.card:not(:disabled)').first().click(); await at('fold').click(); await page.locator('.legal .tile').first().click(); assert.equal(await open(), 0, 'a move folds them away');
     await page.setViewportSize({ width: 1280, height: 800 }); await page.locator('.ticket').first().waitFor(); await at('fold').click(); assert.equal(await open(), 0);
