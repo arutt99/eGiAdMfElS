@@ -2,6 +2,7 @@
 const streets=['Palm Lane','Cedar Drive','Sunset Blvd'], letters='ABC',
   acts=['Fence','Park','Pool','Worker','Extend','Upgrade'],
   frequency=[2,2,3,4,5,6,6,7,6,6,5,4,3,2,2],
+  // Classic is the printed sheet every new game uses; its values are fixed. Blueprint only remains for games saved on it.
   boards=[
    {name:'Classic',size:[10,11,12],water:[[3,7,8],[1,4,8],[2,7,11]],
     parks:[[0,2,4,10],[0,2,4,6,14],[0,2,4,6,8,18]],

@@ -20,7 +20,19 @@ asks to be turned.
 - If none of the numbers fit, take a permit refusal. The game ends after the round in which someone fills
   every lot, claims all three plans or takes a third refusal. Completed estates of 1–6 homes break ties.
 - **Mixed** and **Advanced** plans add roundabouts, which restart a street's numbering for a penalty.
-  **Blueprint** is a second set of streets with its own prices, tracks, penalties and worker awards (9, 3, 0).
+
+### The sheet never changes
+
+Every new game uses the same printed sheet (`Classic` in `engine.mjs`), checked against a picture of the real one. Pool sites and park
+tracks are part of the print, so never shuffle them or offer a choice of sheet:
+
+| Street | Lots | Pools on lots | Park track |
+| --- | --- | --- | --- |
+| Top | 10 | 3, 7, 8 | 0, 2, 4, 10 |
+| Middle | 11 | 1, 4, 8 | 0, 2, 4, 6, 14 |
+| Bottom | 12 | 2, 7, 11 | 0, 2, 4, 6, 8, 18 |
+
+`Blueprint`, a second sheet with its own streets, can no longer be chosen. It remains only so that games saved on it can be finished.
 
 ### Checked against the rulebook
 

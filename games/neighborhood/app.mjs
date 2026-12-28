@@ -89,21 +89,21 @@ function home(){
 function options(k,values,labels=values){return '<div class="seg">'+values.map((v,i)=>btn('set '+k+' '+v,labels[i],setup[k]===v?'active':'','',false,setup[k]===v)).join('')+'</div>'}
 function field(title,control,txt=''){return '<div class="field"><h4>'+title+'</h4>'+control+(txt?'<p class="hint">'+txt+'</p>':'')+'</div>'}
 function setupModal(){
- const {mode,count,names,level,variant,layout,skill}=setup;
+ const {mode,count,names,level,variant,skill}=setup;
  const def=rivals[level],num=mode==='pass'?count:1;
  const body='<div class="fields">'+field('Game mode',options('mode',['solo','bots','pass'],Object.values(modes)))+
  (mode==='solo'?field('Solo challenge',options('level',range(6),['Best','1','2','3','4','5']),
  !level?'Chase your highest score. The council can still take the first reward on plans.':'<b>'+def.name+'</b> · Level '+level+' of 5. Collects your leftover cards and races you for '+def.plans.split('').join(' &amp; ')+'.'):
  field(mode==='bots'?'Computer opponents':'Players sharing this device',options('count',range(5).map(i=>i+2),range(5).map(i=>i+(mode==='bots'?1:2))))+
  (mode==='bots'?field('Bot difficulty',options('skill',[0,1,2],levels)):''))
- +field('Neighborhood',options('layout',[0,1],['Classic','Blueprint']),layout?'8, 12 and 13 lots with different parks and estate prices.':'10, 11 and 12 lots. A good place to start.')+
- field('City plans',options('variant',[0,1,2],['Standard','Mixed','Advanced']),variant?'Includes roundabouts and special goals for parks, pools and more.':'Complete fenced groups of homes to earn bonus points.')
+ +field('City plans',options('variant',[0,1,2],['Standard','Mixed','Advanced']),variant?'Includes roundabouts and special goals for parks, pools and more.':'Complete fenced groups of homes to earn bonus points.')
  +field(num===1?'Your name':'Player names','<div class="names">'+range(num).map(i=>'<input autocomplete="off" data-name="'+i+'" aria-label="Player '+(i+1)+'" maxlength="14" placeholder="'+(mode==='pass'?'Player '+(i+1):'You')+'" value="'+h(names[i]||'')+'">').join('')+'</div>')+'</div>';
  return sheet('New game',body,'Planning office',btn('start','Start game '+ic('next'),'primary wide'),'broad');
 }
 function replaceGame(){return sheet('Start fresh?','<p>Starting a new game will replace your saved game from round '+g.round+'. Your finished scores will stay in Records.</p>'+btn('replace','Start new game','primary wide')+btn('close','Keep my game','plain wide'))}
 function start(){
  let names=range(setup.mode==='solo'?1:setup.count).map(i=>setup.mode==='bots'&&i?botNames[i-1]:(setup.names[i]?.trim()||(setup.mode==='pass'?'Player '+(i+1):'You')));
+ setup.layout=0; // every new game is played on the same printed sheet
  data.prefs=copy(setup);g=G.newGame({...copy(setup),names});g.before=copy(g.players);d=G.draft(g);data.undo=[];screen='game';roundMode=false;clear();fx.clear();afterDraw=true;save();render();app.scrollTop=0;fx.play('deal');
  if(!data.seen[g.mode]){data.seen[g.mode]=true;save();push('intro')}
 }
@@ -116,7 +116,7 @@ function intro(){
  return sheet('How a turn works','<div class="tips">'+tips.map(([t,x],i)=>'<div>'+pic([4,5,0,3][i])+'<i>'+(i+1)+'</i><h3>'+t+'</h3><p>'+x+'</p></div>').join('')+'</div>','Quick start',btn('guide','Full rules','plain')+btn('understood','Let’s build '+ic('next'),'primary'),'broad');
 }
 function guide(){
- const z=boards[g&&screen==='game'?g.layout:setup?.layout||0],say=v=>v?'costs '+v+' point'+(v===1?'':'s'):'costs nothing';
+ const z=boards[g&&screen==='game'?g.layout:0],say=v=>v?'costs '+v+' point'+(v===1?'':'s'):'costs nothing';
  const section=(title,body)=>'<details><summary>'+title+'</summary>'+body+'</details>';
  return sheet('How to play','<p>Build three streets and score the most points. A good first move is a low number on the left, a high number on the right or an 8 near the middle.</p>'+
  section('One turn','<p><b>Solo</b> · Take a number from one card and an action from another. Give away the third, even if you skip the action.</p><p><b>Vs. bots or pass &amp; play</b> · Choose one whole card. The three small pictures under the cards are the actions that come up next round, so you can plan ahead. You can’t pick those yet. Everyone may use the same pair.</p><p>Place one number if you can. You can leave gaps and skip numbers. Numbers must strictly increase left to right on each street, even across a fence.</p><p>Actions are optional. Use Undo to change your mind before you end the turn. Under the streets is your score pad: values are crossed off as you pass them and the circled one counts.</p>')+
@@ -124,7 +124,7 @@ function guide(){
  section('Estates &amp; plans','<p>Street ends already have fences. A group between two consecutive fences becomes a completed estate when it has no empty lots. Only sizes 1–6 earn points. The label under an estate shows its worth.</p><p>A plan showing <b>2 · 3 · 4</b> needs three different finished estates of those sizes. Tap the plans at the top to unfold them, then tap a plan after your action. Choose which estates to lock, then claim the reward. Locked estates still score but cannot be divided or reused. You can wait, or claim multiple plans in a turn.</p><p>First finishers in the same round all earn the high reward. Later claims earn the lower value. Your score includes a preview of this turn.</p>')+
  section('Solo scoring','<p>In Best mode you play for a record. A council claim lowers the reward for a plan. One or two workers earn '+z.rank[2]+', three earn '+z.rank[1]+' and four or more earn '+z.rank[0]+'.</p><p>In levels 1–5 your rival gets the leftover card every round. A fence ends a group. Other cards add homes, extensions add extra homes, and one or more upgrades multiply the whole group. The five most valuable groups score, plus card bonuses, worker rank and plans. Tap the rival’s score to see their rates and cards in order.</p><p>One plan check is hidden among the last 20 construction cards. The other two enter when the discard pile is shuffled. A check resolves before you play. Only your board can end a solo game.</p>')+
  section('Workers, permits &amp; ties','<p>You may shift by −2 to +2, staying within 0–17. Up to nine workers can be hired. The most workers earns '+z.rank[0]+' points, the next count '+z.rank[1]+', then '+z.rank[2]+'. No workers, no points.</p><p>If none of the printed numbers fit, take a permit refusal. You may use a worker to avoid it, but you don’t have to. The first refusal '+say(z.refusal[1])+', two cost '+z.refusal[2]+' in total and three cost '+z.refusal[3]+'. You can still claim plans.</p><p>The round ends the game when a player fills the board, claims all three plans or takes a third refusal. Highest total wins. More completed estates (of 1–6 homes) break ties, then players share victory.</p>')+
- section('Advanced play','<p>Mixed and Advanced allow up to two roundabouts. Put one on an empty lot to add two fences and start an independent run of numbers. One costs '+z.circle[1]+' points, two cost '+z.circle[2]+' in total. It replaces a lot and is never a house. You can add one before or after placing a number, even after a refusal.</p><p>Special plans may require a specific street, extensions, filled pools or progress on a track. The Blueprint neighborhood changes street lengths, pool sites and every scoring track. Your score sheet shows its values.</p>')+
+ section('Advanced play','<p>Mixed and Advanced allow up to two roundabouts. Put one on an empty lot to add two fences and start an independent run of numbers. One costs '+z.circle[1]+' points, two cost '+z.circle[2]+' in total. It replaces a lot and is never a house. You can add one before or after placing a number, even after a refusal.</p><p>Special plans may require a specific street, extensions, filled pools or progress on a track.</p>')+
  '','Field guide','','broad');
 }
 function records(){
@@ -436,7 +436,7 @@ function nextTurn(){
 }
 const screenLock=()=>typeof window.screen.orientation?.lock==='function';
 function launch(mode){
- setup={count:2,names:[],level:0,skill:1,layout:0,variant:0,...copy(data.prefs),mode};
+ setup={count:2,names:[],level:0,skill:1,variant:0,...copy(data.prefs),mode};
  if(!setup.count)setup.count=2;
  push('setup');
 }
