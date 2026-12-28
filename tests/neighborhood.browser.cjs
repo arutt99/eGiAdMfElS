@@ -265,7 +265,13 @@ const KEY = 'neighborhood.v1';
   }
   async function shelf() {
     const context = await browser.newContext({ viewport: PHONE }), page = await context.newPage();
-    await page.goto(new URL('../../', base).href); const cards = await page.locator('.game').count(); assert.match(await page.locator('.section-head span').innerText(), new RegExp(`^${cards} `));
+    await page.goto(new URL('../../', base).href); 
+    // Every box has a cover, and the die picks a game that can be played.
+    const covers = await page.locator('.box img').evaluateAll(all => Promise.all(all.map(i => { i.loading = 'eager'; return i.decode().then(() => i.naturalWidth, () => 0); })));
+    assert.equal(covers.length, await page.locator('.game').count()); assert.ok(covers.every(Boolean), 'a cover failed to load');
+    await page.locator('#roll').click(); await page.locator('#pick-play').waitFor();
+    assert.equal(await page.locator('#pick-play').getAttribute('href'), await page.locator('.game.on').getAttribute('href'));
+    await page.keyboard.press('Escape'); await page.locator('#pick').waitFor({ state: 'hidden' });
     await page.locator('.game[data-game="neighborhood"]').click(); await page.locator('.home').waitFor(); await page.locator('.shelf').click();
     await page.locator('.game.is-recent[data-game="neighborhood"]').waitFor(); await context.close();
   }

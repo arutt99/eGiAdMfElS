@@ -3,246 +3,200 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#08130f">
+    <meta name="theme-color" content="#2f180b">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Pocket Table">
     <meta name="description" content="A pocket-sized shelf of quick, phone-friendly card and dice games.">
-    <title>Pocket Table · Mobile card games</title>
+    <title>Pocket Table · Card and dice games</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23f3c75d'/%3E%3Crect x='17' y='13' width='24' height='34' rx='4' fill='%2308130f' transform='rotate(-10 29 30)'/%3E%3Crect x='25' y='17' width='24' height='34' rx='4' fill='%23fff7e3' stroke='%2308130f' stroke-width='3' transform='rotate(8 37 34)'/%3E%3C/svg%3E">
+    <link rel="preload" href="home/fonts/caprasimo.woff2" as="font" type="font/woff2" crossorigin>
     <style>
+        @font-face { font-family: Caprasimo; font-display: swap; src: url("home/fonts/caprasimo.woff2") format("woff2"); }
+        @font-face { font-family: "DM Sans"; font-weight: 100 1000; font-display: swap; src: url("home/fonts/dm-sans.woff2") format("woff2"); }
+
         :root {
             color-scheme: dark;
-            --bg: #08130f;
-            --bg-raised: #0f201a;
-            --surface: rgba(255, 255, 255, .045);
-            --surface-hover: rgba(255, 255, 255, .075);
-            --ink: #f7f1e3;
-            --muted: #9fb2a9;
-            --faint: #6b7f76;
-            --gold: #f3c75d;
-            --gold-deep: #c99a2e;
-            --line: rgba(255, 255, 255, .08);
-            --line-strong: rgba(255, 255, 255, .14);
-            --radius-lg: 24px;
-            --radius-md: 18px;
-            --sans: system-ui, -apple-system, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-            --display: "SF Pro Display", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+            --cream: #fff6df;
+            --soft: #d3e5d6;
+            --gold: #ffcb4d;
+            --ink: #2f180b;
+            --display: Caprasimo, "Cooper Black", Georgia, serif;
+            --sans: "DM Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
             --safe-top: env(safe-area-inset-top, 0px);
             --safe-bottom: env(safe-area-inset-bottom, 0px);
+            --ease: cubic-bezier(.2, .9, .3, 1.15);
         }
 
-        * { box-sizing: border-box; }
-        html { min-height: 100%; background: var(--bg); -webkit-text-size-adjust: 100%; }
+        * { box-sizing: border-box; min-width: 0; }
+        html { background: #2f180b; -webkit-text-size-adjust: 100%; }
+        html, body { overscroll-behavior-y: none; }
         body {
-            min-width: 320px;
-            min-height: 100vh;
-            margin: 0;
-            color: var(--ink);
-            font-family: var(--sans);
-            -webkit-font-smoothing: antialiased;
-            -webkit-tap-highlight-color: transparent;
-            background:
-                radial-gradient(60rem 30rem at 85% -10%, rgba(243, 199, 93, .08), transparent 60%),
-                radial-gradient(50rem 32rem at -10% 0%, rgba(46, 140, 100, .16), transparent 60%),
-                var(--bg);
-        }
-        a { color: inherit; text-decoration: none; }
-        :focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
-
-        /* ---------- App bar ---------- */
-        .app-bar {
-            position: sticky;
-            top: 0;
-            z-index: 10;
-            padding-top: var(--safe-top);
-            background: rgba(8, 19, 15, .72);
-            border-bottom: 1px solid transparent;
-            backdrop-filter: saturate(160%) blur(18px);
-            -webkit-backdrop-filter: saturate(160%) blur(18px);
-            transition: border-color .2s ease;
-        }
-        .app-bar.scrolled { border-bottom-color: var(--line); }
-        .app-bar-inner { display: flex; align-items: center; justify-content: space-between; height: 60px; }
-        .brand { display: flex; align-items: center; gap: 11px; }
-        .brand-mark { width: 34px; height: 34px; flex: none; border-radius: 10px; box-shadow: 0 4px 14px rgba(243, 199, 93, .25); }
-        .brand-name { font: 700 1.06rem/1 var(--display); letter-spacing: -.02em; }
-        .brand-tag { display: block; margin-top: 3px; color: var(--muted); font: 500 .72rem/1 var(--sans); letter-spacing: .01em; }
-        .chip-count {
-            padding: 7px 11px;
-            border: 1px solid var(--line-strong);
-            border-radius: 999px;
-            color: var(--muted);
-            font: 600 .74rem/1 var(--sans);
-            white-space: nowrap;
-        }
-
-        .shell { width: min(100% - 32px, 1040px); margin: 0 auto; }
-        main.shell { padding: 18px 0 calc(40px + var(--safe-bottom)); }
-
-        /* ---------- Greeting ---------- */
-        .greeting { margin: 10px 0 20px; }
-        .greeting-kicker { margin: 0 0 6px; color: var(--muted); font: 600 .82rem/1.2 var(--sans); }
-        .greeting h1 { margin: 0; font: 800 clamp(2rem, 6vw, 2.75rem)/1.05 var(--display); letter-spacing: -.035em; }
-
-        /* ---------- Featured ---------- */
-        .featured {
-            position: relative;
             display: flex;
             flex-direction: column;
-            justify-content: flex-end;
-            min-height: clamp(220px, 46vw, 340px);
-            padding: clamp(20px, 4vw, 34px);
-            overflow: hidden;
-            border: 1px solid var(--line-strong);
-            border-radius: var(--radius-lg);
-            isolation: isolate;
-            background: #1a120b url("games/pirates/assets/pirate-table.webp") 78% 30% / cover no-repeat;
-            box-shadow: 0 24px 60px -24px rgba(0, 0, 0, .8);
-            transition: transform .25s cubic-bezier(.2, .8, .2, 1), box-shadow .25s ease;
-        }
-        .featured::before {
-            content: "";
-            position: absolute;
-            inset: 0;
-            z-index: -1;
-            background:
-                linear-gradient(90deg, rgba(14, 9, 5, .94) 0%, rgba(14, 9, 5, .7) 45%, rgba(14, 9, 5, .1) 100%),
-                linear-gradient(0deg, rgba(14, 9, 5, .85) 0%, transparent 60%);
-        }
-        .featured:hover { transform: translateY(-2px); box-shadow: 0 30px 70px -24px rgba(0, 0, 0, .9); }
-        .featured:active { transform: scale(.985); }
-        .featured-label {
-            align-self: flex-start;
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            margin-bottom: auto;
-            padding: 6px 10px;
-            border-radius: 999px;
-            color: #2a1c05;
-            background: var(--gold);
-            font: 800 .66rem/1 var(--sans);
-            letter-spacing: .1em;
-            text-transform: uppercase;
-        }
-        .featured h2 { margin: 18px 0 6px; font: 800 clamp(2rem, 6vw, 3.1rem)/1 var(--display); letter-spacing: -.035em; }
-        .featured p { max-width: 380px; margin: 0; color: #d9cdb6; font: 400 .95rem/1.45 var(--sans); }
-        .featured-actions { display: flex; align-items: center; gap: 14px; margin-top: 18px; flex-wrap: wrap; }
-        .featured-meta { color: #bfae8f; font: 600 .78rem/1.2 var(--sans); }
-
-        .btn-play {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 7px;
-            min-width: 76px;
-            height: 34px;
-            padding: 0 16px;
-            border-radius: 999px;
-            color: #241805;
-            background: linear-gradient(180deg, #ffd978, var(--gold));
-            box-shadow: inset 0 1px rgba(255, 255, 255, .5), 0 4px 12px -4px rgba(243, 199, 93, .55);
-            font: 800 .82rem/1 var(--sans);
-            letter-spacing: .02em;
-            text-transform: uppercase;
-            white-space: nowrap;
-        }
-        .btn-play svg { width: 11px; height: 11px; fill: currentColor; }
-        .btn-play.lg { height: 42px; padding: 0 22px; font-size: .88rem; }
-
-        /* ---------- Sections ---------- */
-        .section-head { display: flex; align-items: baseline; justify-content: space-between; margin: 34px 2px 14px; }
-        .section-head h2 { margin: 0; font: 700 1.25rem/1 var(--display); letter-spacing: -.02em; }
-        .section-head span { color: var(--faint); font: 600 .78rem/1 var(--sans); }
-
-        /* ---------- Game list ---------- */
-        .game-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
-        .game {
-            display: grid;
-            grid-template-columns: 72px minmax(0, 1fr) auto;
-            align-items: center;
-            gap: 16px;
-            padding: 14px 16px 14px 14px;
-            border: 1px solid var(--line);
-            border-radius: var(--radius-md);
-            background: var(--surface);
-            transition: background .18s ease, border-color .18s ease, transform .18s cubic-bezier(.2, .8, .2, 1);
-        }
-        .game:hover { background: var(--surface-hover); border-color: var(--line-strong); }
-        .game:active { transform: scale(.98); }
-        .game-icon {
-            width: 72px;
-            height: 72px;
-            border-radius: 18px;
-            overflow: hidden;
-            box-shadow: 0 0 0 1px rgba(255, 255, 255, .1) inset, 0 8px 20px -8px rgba(0, 0, 0, .7);
-        }
-        .game-icon svg, .game-icon img { display: block; width: 100%; height: 100%; }
-        .game-body { min-width: 0; }
-        .game-title { margin: 0; font: 700 1.08rem/1.2 var(--display); letter-spacing: -.015em; }
-        .game-genre { margin: 2px 0 6px; color: var(--muted); font: 500 .8rem/1.3 var(--sans); }
-        .game-desc {
-            display: -webkit-box;
+            min-width: 320px;
+            min-height: 100vh;
+            min-height: 100dvh;
             margin: 0;
-            overflow: hidden;
-            color: var(--faint);
-            font: 400 .8rem/1.4 var(--sans);
-            -webkit-line-clamp: 2;
-            -webkit-box-orient: vertical;
+            overflow-x: clip;
+            color: var(--cream);
+            font: 400 1rem/1.4 var(--sans);
+            -webkit-font-smoothing: antialiased;
+            -webkit-tap-highlight-color: transparent;
+            /* Lamp light, darker edges, felt. */
+            background:
+                radial-gradient(75rem 40rem at 50% 0, #ffe9a033, transparent 70%),
+                linear-gradient(90deg, #02150d66, transparent 14%, transparent 86%, #02150d66),
+                #0f4c37 url("home/felt.webp") 0 0 / 150px;
         }
-        .game-tags { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
-        .tag {
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-            padding: 4px 8px;
-            border-radius: 7px;
-            color: var(--muted);
-            background: rgba(255, 255, 255, .06);
-            font: 600 .68rem/1 var(--sans);
+        a { color: inherit; text-decoration: none; }
+        :focus-visible { outline: 3px solid var(--gold); outline-offset: 4px; }
+        [hidden] { display: none !important; }
+        .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+        .shell { width: 100%; max-width: 1200px; margin: 0 auto; padding-inline: max(18px, env(safe-area-inset-left, 0px)) max(18px, env(safe-area-inset-right, 0px)); }
+
+        /* ---------- The table: a wooden rail around green felt ---------- */
+        .rail { position: relative; z-index: 10; flex: none; background: #4d2a14 url("home/wood.webp") 50% 0 / 1400px 90px; }
+        .rail-top { padding-top: var(--safe-top); border-bottom: 3px solid #231006; box-shadow: inset 0 -1px #b9773f, inset 0 -5px 6px #1d0c0466, 0 7px 14px #02150d99; }
+        .rail-bottom { padding-bottom: var(--safe-bottom); box-shadow: inset 0 1px #b9773f, 0 -5px 12px #02150d80; }
+        .rail-top .shell { display: flex; align-items: center; height: 58px; }
+        .brand { display: flex; align-items: center; gap: 10px; font: 1.32rem/1 var(--display); text-shadow: 0 2px 0 #23100690; }
+        .brand svg { width: 34px; height: 34px; filter: drop-shadow(0 2px 2px #1d0c0499); }
+        .rail-bottom p { margin: 0; padding: 17px 0; color: #f3dcbc; font-size: .9rem; text-align: center; text-wrap: balance; text-shadow: 0 1px 1px #23100680; }
+
+        main { flex: 1; }
+
+        /* ---------- Opening line and the die ---------- */
+        .hero { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 30px 26px; }
+        .greeting { margin: 0 0 6px; color: var(--soft); font-weight: 600; }
+        h1 { margin: 0; font: 400 clamp(2.35rem, 7.2vw, 4.75rem)/1 var(--display); letter-spacing: -.01em; text-wrap: balance; text-shadow: 0 3px 0 #06291b; }
+        .roll {
+            position: relative;
+            flex: none;
+            width: clamp(150px, 30vw, 330px);
+            margin: 0;
+            padding: 0;
+            border: 0;
+            color: var(--ink);
+            background: none;
+            font: 700 1rem/1 var(--sans);
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+        .roll svg { display: block; width: 100%; height: auto; overflow: visible; }
+        .roll .label {
+            display: grid;
+            place-items: center;
+            width: fit-content;
+            min-height: 36px;
+            margin: -2px auto 0;
+            padding: 0 16px;
+            border-radius: 99px;
+            background: var(--gold);
+            box-shadow: 0 3px 0 #a86a12, 0 8px 14px #02150d80;
             white-space: nowrap;
+            transition: transform .12s, box-shadow .12s;
         }
-        .tag svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-        .game .btn-play {
-            color: var(--gold);
-            background: rgba(243, 199, 93, .12);
-            box-shadow: none;
-            transition: background .18s ease, color .18s ease;
+        .roll:active .label { transform: translateY(3px); box-shadow: 0 0 0 #a86a12, 0 3px 8px #02150d80; }
+        .die { transform-box: fill-box; transform-origin: 50% 50%; transition: transform .25s var(--ease); }
+        .rolling .die { animation: tumble 1.25s cubic-bezier(.2, .6, .3, 1); }
+        @keyframes tumble {
+            0% { transform: none; }
+            22% { transform: translate(-16%, -52%) rotate(-210deg); }
+            46% { transform: translate(-22%, 3%) rotate(-400deg); }
+            64% { transform: translate(-8%, -20%) rotate(-560deg); }
+            82% { transform: translate(-2%, 2%) rotate(-690deg); }
+            100% { transform: rotate(-720deg); }
         }
-        .game:hover .btn-play { color: #241805; background: var(--gold); }
-        .recent-badge { display: none; margin-left: 6px; color: var(--gold); font: 700 .64rem/1 var(--sans); letter-spacing: .06em; text-transform: uppercase; vertical-align: 2px; }
-        .game.is-recent .recent-badge { display: inline; }
 
-        /* ---------- Footer ---------- */
-        .footer { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 34px; }
-        .perk { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius-md); }
-        .perk svg { width: 20px; height: 20px; flex: none; fill: none; stroke: var(--gold); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-        .perk strong { display: block; font: 700 .84rem/1.2 var(--sans); }
-        .perk span { display: block; margin-top: 2px; color: var(--faint); font: 500 .74rem/1.3 var(--sans); }
-
-        /* ---------- Responsive ---------- */
-        @media (max-width: 760px) {
-            .game-list { grid-template-columns: 1fr; gap: 10px; }
-            .footer { grid-template-columns: 1fr; gap: 8px; }
+        /* ---------- Game boxes ---------- */
+        .shelf { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 40px 30px; margin: 0 auto; padding-block: 6px 60px; list-style: none; }
+        .game { display: block; border-radius: 10px; transition: opacity .2s; }
+        .box {
+            position: relative;
+            display: block;
+            margin-bottom: 21px;
+            border-radius: 7px;
+            background: var(--edge);
+            /* Lid edge, then the shadow it throws on the felt. */
+            box-shadow: 0 7px 0 color-mix(in srgb, var(--edge), #000 28%), 0 8px 0 #0004, 3px 20px 22px #01120bb0;
+            transform: rotate(var(--tilt));
+            transition: transform .28s var(--ease), box-shadow .28s ease;
+            animation: set-down .5s calc(var(--i) * 45ms) var(--ease) backwards;
         }
-        @media (max-width: 480px) {
-            .shell { width: calc(100% - 28px); }
-            .chip-count { display: none; }
-            .greeting { margin: 6px 0 16px; }
-            .featured { min-height: 300px; background-position: 82% 20%; }
-            .featured::before {
-                background: linear-gradient(0deg, rgba(14, 9, 5, .97) 0%, rgba(14, 9, 5, .82) 42%, rgba(14, 9, 5, .15) 80%);
-            }
-            .game { grid-template-columns: 60px minmax(0, 1fr) auto; gap: 13px; padding: 12px 12px 12px 12px; }
-            .game-icon { width: 60px; height: 60px; border-radius: 15px; }
-            .game-desc { display: none; }
-            .game .btn-play { min-width: 0; height: 30px; padding: 0 13px; font-size: .74rem; }
+        @keyframes set-down { from { transform: translateY(-26px) rotate(calc(var(--tilt) * 4)) scale(1.05); } }
+        .box img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; border-radius: inherit; }
+        .box::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 1.5px #ffffff80, inset 1.5px 0 #ffffff30, inset -1.5px -1.5px #00000040; pointer-events: none; }
+        .game:not(.is-recent) .last { display: none; }
+        .last { position: absolute; z-index: 1; left: -7px; bottom: 15px; padding: 7px 12px 7px 11px; border-radius: 3px 99px 99px 3px; color: var(--ink); background: var(--gold); box-shadow: 0 3px 8px #0008; font: 700 .81rem/1 var(--sans); }
+        .genre, .meta, .desc { display: block; }
+        .genre { font: 700 1.06rem/1.25 var(--sans); }
+        .meta { margin-top: 3px; color: var(--soft); font-size: .9rem; line-height: 1.35; }
+        .turn::before { content: " · "; }
+        .desc { margin-top: 7px; color: var(--soft); font-size: .94rem; line-height: 1.42; text-wrap: pretty; }
+
+        .game.on .box { transform: translateY(-10px) scale(1.035); box-shadow: 0 0 0 4px var(--gold), 0 11px 0 4px #a86a12, 4px 34px 30px #01120bb0; }
+        .picking .game:not(.on) { opacity: .42; }
+        @media (hover: hover) {
+            .game:hover .box { transform: translateY(-9px); box-shadow: 0 7px 0 color-mix(in srgb, var(--edge), #000 28%), 0 8px 0 #0004, 6px 34px 30px #01120b99; }
+            .game.on:hover .box { transform: translateY(-12px) scale(1.035); box-shadow: 0 0 0 4px var(--gold), 0 11px 0 4px #a86a12, 4px 34px 30px #01120bb0; }
+            .picking .game:hover { opacity: 1; }
+            .roll:hover .die { transform: rotate(-12deg) scale(1.05); }
+        }
+        .game:active .box { transform: translateY(4px) scale(.985); box-shadow: 0 3px 0 color-mix(in srgb, var(--edge), #000 28%), 0 4px 0 #0004, 1px 8px 10px #01120bb0; transition-duration: .08s; }
+
+        /* ---------- What the die picked ---------- */
+        .pick {
+            position: fixed;
+            z-index: 20;
+            left: 50%;
+            bottom: calc(16px + var(--safe-bottom));
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            width: max-content;
+            max-width: calc(100% - 24px);
+            padding: 8px 8px 8px 20px;
+            border-radius: 18px;
+            color: var(--ink);
+            background: var(--cream);
+            box-shadow: 0 5px 0 #c9b387, 0 18px 40px #000a;
+            transform: translateX(-50%);
+            animation: pick-in .35s var(--ease);
+        }
+        @keyframes pick-in { from { transform: translate(-50%, 130%); } }
+        .pick p { flex: 1; margin: 0 10px 0 0; font: 1.12rem/1.1 var(--display); }
+        .pick a, .pick button { display: grid; place-items: center; min-height: 44px; border: 0; border-radius: 12px; color: var(--ink); font: 700 1rem/1 var(--sans); cursor: pointer; }
+        .pick a { padding: 0 22px; background: var(--gold); box-shadow: 0 3px 0 #a86a12; }
+        .pick button { width: 44px; background: none; }
+        .pick button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+        .pick :focus-visible { outline-color: #a86a12; outline-offset: 2px; }
+
+        @media (max-width: 860px) {
+            .shelf { gap: 30px 20px; }
+            .turn { display: block; }
+            .turn::before { content: none; }
+        }
+        @media (max-width: 860px) and (orientation: portrait), (max-width: 600px) {
+            main .shell { max-width: 680px; }
+            .shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @media (max-width: 560px) {
+            .hero { padding-block: 22px 24px; }
+            .shelf { gap: 25px 17px; padding-bottom: 44px; }
+            .box { margin-bottom: 17px; }
+            .genre { font-size: .97rem; }
+            .meta { font-size: .84rem; }
+            .desc { display: none; }
+        }
+
+        @media (max-width: 360px) {
+            h1 { font-size: 2rem; }
+            .roll { width: 132px; }
         }
 
         /* ---------- Pull to refresh ---------- */
-        html, body { overscroll-behavior-y: none; }
         .ptr {
             position: fixed;
             left: 50%;
@@ -253,325 +207,259 @@
             width: 38px;
             height: 38px;
             margin-left: -19px;
-            border: 1px solid var(--line-strong);
             border-radius: 50%;
-            background: var(--bg-raised);
+            background: var(--cream);
             box-shadow: 0 6px 18px rgba(0, 0, 0, .35);
             opacity: 0;
             transform: translateY(-48px);
             pointer-events: none;
         }
-        .ptr svg { width: 20px; height: 20px; fill: none; stroke: var(--gold); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-        .ptr.armed svg { stroke: #ffd978; }
+        .ptr svg { width: 20px; height: 20px; fill: none; stroke: #a86a12; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+        .ptr.armed svg { stroke: var(--ink); }
         .ptr.loading svg { animation: ptr-spin .8s linear infinite; }
         .ptr.settle, main.settle { transition: transform .28s cubic-bezier(.2, .8, .2, 1), opacity .28s ease; }
         @keyframes ptr-spin { to { transform: rotate(360deg); } }
 
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after { transition-duration: .001ms !important; }
+            .box, .pick, .rolling .die { animation: none; }
         }
     </style>
 </head>
 <body>
-    <header class="app-bar" id="app-bar">
-        <div class="shell app-bar-inner">
+    <header class="rail rail-top">
+        <div class="shell">
             <div class="brand">
-                <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
+                <svg viewBox="0 0 64 64" aria-hidden="true">
                     <defs><linearGradient id="bm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd978"/><stop offset="1" stop-color="#e2ad3b"/></linearGradient></defs>
                     <rect width="64" height="64" rx="16" fill="url(#bm)"/>
-                    <rect x="16" y="13" width="24" height="34" rx="4" fill="#08130f" transform="rotate(-10 28 30)"/>
-                    <rect x="25" y="17" width="24" height="34" rx="4" fill="#fff7e3" stroke="#08130f" stroke-width="3" transform="rotate(8 37 34)"/>
+                    <rect x="16" y="13" width="24" height="34" rx="4" fill="#2f180b" transform="rotate(-10 28 30)"/>
+                    <rect x="25" y="17" width="24" height="34" rx="4" fill="#fff7e3" stroke="#2f180b" stroke-width="3" transform="rotate(8 37 34)"/>
                     <path d="M37 28l2.2 4.5 4.8.7-3.5 3.4.8 4.8-4.3-2.3-4.3 2.3.8-4.8-3.5-3.4 4.8-.7z" fill="#d8413c" transform="rotate(8 37 34)"/>
                 </svg>
-                <div>
-                    <div class="brand-name">Pocket Table</div>
-                    <span class="brand-tag">Card &amp; dice games</span>
-                </div>
+                Pocket Table
             </div>
-            <span class="chip-count">8 games · Free</span>
         </div>
     </header>
 
     <div class="ptr" id="ptr" role="status" aria-live="polite" aria-label="">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v4.5h-4.5"/></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.340-5.660"/><path d="M20 4v4.500h-4.500"/></svg>
     </div>
 
-    <main class="shell">
-        <section class="greeting" aria-labelledby="page-title">
-            <p class="greeting-kicker" id="greeting-kicker">Welcome back</p>
-            <h1 id="page-title">What are we playing?</h1>
+    <main>
+        <section class="hero shell" aria-labelledby="page-title">
+            <div>
+                <p class="greeting" id="greeting">Welcome back</p>
+                <h1 id="page-title">What are we playing?</h1>
+            </div>
+            <button class="roll" id="roll" type="button">
+                <svg viewBox="0 0 330 230" aria-hidden="true">
+                    <defs>
+                        <linearGradient id="d-front" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4573d"/><stop offset="1" stop-color="#cf2f22"/></linearGradient>
+                        <linearGradient id="d-meeple" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#59b7e8"/><stop offset="1" stop-color="#1f72b3"/></linearGradient>
+                    </defs>
+                    <!-- cards -->
+                    <g fill="#02150d" opacity=".4"><rect x="35" y="38" width="96" height="136" rx="11" transform="rotate(-20 83 106)"/><rect x="83" y="26" width="96" height="136" rx="11" transform="rotate(-3 131 94)"/></g>
+                    <g transform="rotate(-20 78 98)"><rect x="30" y="30" width="96" height="136" rx="11" fill="#2a4fa8"/><rect x="38" y="38" width="80" height="120" rx="6" fill="none" stroke="#fff6df" stroke-width="3"/><path d="M78 62l26 36-26 36-26-36z" fill="#fff6df"/><path d="M78 78l14 20-14 20-14-20z" fill="#2a4fa8"/></g>
+                    <g transform="rotate(-3 126 86)"><rect x="78" y="18" width="96" height="136" rx="11" fill="#fff6df"/><path d="M126 52l10 21 23 3-17 16 5 23-21-11-21 11 5-23-17-16 23-3z" fill="#e8a21f"/><text x="88" y="46" font-family="Caprasimo, Georgia, serif" font-size="26" fill="#2f180b">8</text></g>
+                    <!-- chip -->
+                    <ellipse cx="59" cy="194" rx="37" ry="33" fill="#02150d" opacity=".4"/>
+                    <circle cx="54" cy="186" r="34" fill="#8c5a10"/><circle cx="54" cy="181" r="34" fill="#ffcb4d"/><circle cx="54" cy="181" r="28" fill="none" stroke="#fff6df" stroke-width="10" stroke-dasharray="14.660 14.660"/><circle cx="54" cy="181" r="19" fill="#ffcb4d" stroke="#c98a1c" stroke-width="2"/>
+                    <!-- meeple -->
+                    <path d="M289 78c12 0 20 9 20 20 0 6-2 10-5 14 16 5 29 13 29 22 0 8-9 10-23 9 4 14 12 26 18 38 3 7-1 11-8 11h-20c-5 0-8-10-11-16-3 6-6 16-11 16h-20c-7 0-11-4-8-11 6-12 14-24 18-38-14 1-23-1-23-9 0-9 13-17 29-22-3-4-5-8-5-14 0-11 8-20 20-20z" fill="#02150d" opacity=".4"/>
+                    <path d="M284 68c12 0 20 9 20 20 0 6-2 10-5 14 16 5 29 13 29 22 0 8-9 10-23 9 4 14 12 26 18 38 3 7-1 11-8 11h-20c-5 0-8-10-11-16-3 6-6 16-11 16h-20c-7 0-11-4-8-11 6-12 14-24 18-38-14 1-23-1-23-9 0-9 13-17 29-22-3-4-5-8-5-14 0-11 8-20 20-20z" fill="#15507f"/>
+                    <path d="M281 63c12 0 20 9 20 20 0 6-2 10-5 14 16 5 29 13 29 22 0 8-9 10-23 9 4 14 12 26 18 38 3 7-1 11-8 11h-20c-5 0-8-10-11-16-3 6-6 16-11 16h-20c-7 0-11-4-8-11 6-12 14-24 18-38-14 1-23-1-23-9 0-9 13-17 29-22-3-4-5-8-5-14 0-11 8-20 20-20z" fill="url(#d-meeple)"/>
+                    <!-- eight-sided die -->
+                    <ellipse cx="190" cy="196" rx="66" ry="15" fill="#02150d" opacity=".5"/>
+                    <g class="die" stroke="#7d130d" stroke-width="3" stroke-linejoin="round">
+                        <path d="M184 60 246 96v72l-62 36-62-36V96z" fill="#a81f17"/>
+                        <path d="M184 60 122 96v72z" fill="#e2432f"/><path d="M184 60 246 96v72z" fill="#b8271c"/>
+                        <path d="M184 204l-62-36h124z" fill="#8c1812"/>
+                        <path d="M184 60 246 168H122z" fill="url(#d-front)"/>
+                        <text id="face" x="184" y="152" text-anchor="middle" stroke="none" font-family="Caprasimo, Georgia, serif" font-size="58" fill="#fff6df">8</text>
+                    </g>
+                </svg>
+                <span class="label">Roll for it</span>
+            </button>
         </section>
 
-        <a class="featured" href="games/pirates/" data-game="pirates" aria-label="Featured: Pirates. Play now">
-            <span class="featured-label">
-                <svg width="10" height="10" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l2.9 6.9 7.1.6-5.4 4.7 1.7 7-6.3-3.9-6.3 3.9 1.7-7L2 9.5l7.1-.6z"/></svg>
-                Featured
-            </span>
-            <h2>Pirates</h2>
-            <p>Draw from the deck, push your luck and outwit Captain Rook. One bad draw and the whole haul sinks.</p>
-            <div class="featured-actions">
-                <span class="btn-play lg"><svg viewBox="0 0 10 12" aria-hidden="true"><path d="M0 0l10 6-10 6z"/></svg>Play now</span>
-                <span class="featured-meta">Card game · vs Captain Rook</span>
-            </div>
-        </a>
-
-        <div class="section-head">
-            <h2 id="games-title">All games</h2>
-            <span>8 titles</span>
-        </div>
-
-        <ul class="game-list" aria-labelledby="games-title">
+        <ul class="shelf shell" id="shelf" aria-label="Games">
             <li>
-                <a class="game" href="games/im-out/" data-game="im-out">
-                    <span class="game-icon" aria-hidden="true"><img src="games/im-out/icon.webp" width="72" height="72" alt=""></span>
-                    <span class="game-body">
-                        <h3 class="game-title">I’m Out!<span class="recent-badge">· Last played</span></h3>
-                        <p class="game-genre">Card shedding</p>
-                        <p class="game-desc">Match the top card or go one higher, and get out before your hand costs you.</p>
-                        <span class="game-tags">
-                            <span class="tag"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.8a3.4 3.4 0 010 6.4M18 14.7c2 .7 3.2 2.5 3.5 5.3"/></svg>2–6 players</span>
-                            <span class="tag"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>10 min</span>
-                        </span>
+                <a class="game" href="games/im-out/" data-game="im-out" data-title="I’m Out!" style="--edge: #0b2f86; --tilt: -1.1deg; --i: 0">
+                    <span class="box">
+                        <img src="home/covers/im-out.webp" width="640" height="800" alt="" decoding="async">
+                        <span class="last">Last played</span>
                     </span>
-                    <span class="btn-play">Play</span>
+                    <h2 class="sr-only">I’m Out!</h2>
+                    <span class="genre">Card shedding</span>
+                    <span class="meta">2–6 players · 10 min</span>
+                    <span class="desc">Match the top card or go one higher, and get out before your hand costs you.</span>
                 </a>
             </li>
-
             <li>
-                <a class="game" href="games/neighborhood/" data-game="neighborhood">
-                    <span class="game-icon" aria-hidden="true">
-                        <svg viewBox="0 0 72 72">
-                            <defs><linearGradient id="g-hood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2399b4"/><stop offset="1" stop-color="#7fd0d2"/></linearGradient></defs>
-                            <rect width="72" height="72" fill="url(#g-hood)"/>
-                            <circle cx="56" cy="16" r="7" fill="#ffcc4a"/>
-                            <path d="M0 50c12-7 24-8 36-6s24 1 36-4v32H0z" fill="#8dbb55"/>
-                            <path d="M46 14h7v14h-7z" fill="#935439"/>
-                            <path d="M16 32 36 15l20 17v25H16z" fill="#fff4d9"/>
-                            <path d="M11 35 36 13l25 22" fill="none" stroke="#9b3a29" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
-                            <path d="M11 33 36 11l25 22" fill="none" stroke="#e25432" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
-                            <path d="M22 39h11v18H22z" fill="#0b6868"/><circle cx="30" cy="48.5" r="1.2" fill="#ffcc4a"/>
-                            <rect x="37" y="37" width="15" height="13" rx="2" fill="#ffcc4a" stroke="#103f43" stroke-width="1.6"/>
-                            <path d="M41.5 40.3h6l-3.600 7" fill="none" stroke="#103f43" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
-                            <g fill="#fffbea" stroke="#c9b98d" stroke-width=".8"><path d="M0 57h72v3H0zM0 63h72v3H0z"/><path d="M3 72V56l4-4 4 4v16zM16 72V56l4-4 4 4v16zM29 72V56l4-4 4 4v16zM42 72V56l4-4 4 4v16zM55 72V56l4-4 4 4v16zM68 72V56l4-4v20z"/></g>
-                        </svg>
+                <a class="game" href="games/neighborhood/" data-game="neighborhood" data-title="The Neighborhood" style="--edge: #8f2a1c; --tilt: 0.7deg; --i: 1">
+                    <span class="box">
+                        <img src="home/covers/neighborhood.webp" width="640" height="800" alt="" decoding="async">
+                        <span class="last">Last played</span>
                     </span>
-                    <span class="game-body">
-                        <h3 class="game-title">The Neighborhood<span class="recent-badge">· Last played</span></h3>
-                        <p class="game-genre">Flip-and-write town builder</p>
-                        <p class="game-desc">Number the houses, fence the estates and claim the city plans before the neighbors do.</p>
-                        <span class="game-tags">
-                            <span class="tag"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.8a3.4 3.4 0 010 6.4M18 14.7c2 .7 3.2 2.5 3.5 5.3"/></svg>1–6 players</span>
-                            <span class="tag"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>20 min</span>
-                        </span>
-                    </span>
-                    <span class="btn-play">Play</span>
+                    <h2 class="sr-only">The Neighborhood</h2>
+                    <span class="genre">Flip-and-write</span>
+                    <span class="meta">1–6 players · 20 min<span class="turn">Landscape</span></span>
+                    <span class="desc">Number the houses, fence the estates and claim the city plans before the neighbors do.</span>
                 </a>
             </li>
-
             <li>
-                <a class="game" href="games/lanternfall/" data-game="lanternfall">
-                    <span class="game-icon" aria-hidden="true">
-                        <svg viewBox="0 0 64 64">
-                            <defs>
-                                <linearGradient id="g-lantern" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a2246"/><stop offset="1" stop-color="#150d1d"/></linearGradient>
-                                <radialGradient id="g-lantern-glow" cx=".5" cy=".55" r=".5"><stop offset="0" stop-color="#ffb24d" stop-opacity=".75"/><stop offset="1" stop-color="#ff8a3c" stop-opacity="0"/></radialGradient>
-                                <linearGradient id="g-lantern-flame" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff4d9"/><stop offset=".55" stop-color="#ffdc8a"/><stop offset="1" stop-color="#ff8a3c"/></linearGradient>
-                            </defs>
-                            <rect width="64" height="64" fill="url(#g-lantern)"/>
-                            <circle cx="32" cy="36" r="26" fill="url(#g-lantern-glow)"/>
-                            <path d="M32 6a5 5 0 0 1 5 5" fill="none" stroke="#efbd55" stroke-width="2.5" stroke-linecap="round"/>
-                            <path d="M24 17h16l-2-5H26z" fill="#c9862e" stroke="#2a1505" stroke-width="1.5" stroke-linejoin="round"/>
-                            <path d="M22 18h20l-2 26H24z" fill="#ffdc8a" fill-opacity=".22" stroke="#efbd55" stroke-width="2.5" stroke-linejoin="round"/>
-                            <path d="M32 22c2 5 6 7.5 6 13a6 6 0 0 1-12 0c0-3 1.5-4.6 2.8-6 .3 1.6 1 2.6 2.2 3.2C30.6 28.5 31 25 32 22z" fill="url(#g-lantern-flame)"/>
-                            <path d="M21 44h22l-3 6H24z" fill="#c9862e" stroke="#2a1505" stroke-width="1.5" stroke-linejoin="round"/>
-                            <path d="M0 56c10-4 20-5 32-3s22 1 32-3v14H0z" fill="#0e0814"/>
-                        </svg>
+                <a class="game" href="games/lanternfall/" data-game="lanternfall" data-title="Lanternfall" style="--edge: #0f2b33; --tilt: -0.6deg; --i: 2">
+                    <span class="box">
+                        <img src="home/covers/lanternfall.webp" width="640" height="800" alt="" decoding="async">
+                        <span class="last">Last played</span>
                     </span>
-                    <span class="game-body">
-                        <h3 class="game-title">Lanternfall<span class="recent-badge">· Last played</span></h3>
-                        <p class="game-genre">3D tower defense</p>
-                        <p class="game-desc">Build towers, send your hero and keep the lantern lit through the long night.</p>
-                        <span class="game-tags">
-                            <span class="tag"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/></svg>Solo campaign</span>
-                            <span class="tag"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M17 12h1"/></svg>Landscape</span>
-                        </span>
-                    </span>
-                    <span class="btn-play">Play</span>
+                    <h2 class="sr-only">Lanternfall</h2>
+                    <span class="genre">3D tower defense</span>
+                    <span class="meta">Solo campaign<span class="turn">Landscape</span></span>
+                    <span class="desc">Build towers, send your hero and keep the lantern lit through the long night.</span>
                 </a>
             </li>
-
             <li>
-                <a class="game" href="games/slap/" data-game="slap">
-                    <span class="game-icon" aria-hidden="true">
-                        <svg viewBox="0 0 72 72">
-                            <defs><linearGradient id="g-slap" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e6533c"/><stop offset="1" stop-color="#8e1f22"/></linearGradient></defs>
-                            <rect width="72" height="72" fill="url(#g-slap)"/>
-                            <path d="M36 9l5 12 12-6-4 13 13 3-11 7 8 10-13-1 1 13-10-8-9 9-2-13-13 3 8-10-11-7 13-3-4-13 12 6z" fill="#ffcf5a" opacity=".95"/>
-                            <rect x="24" y="22" width="22" height="30" rx="4" fill="#fff8e8" stroke="#5c1414" stroke-width="2.5" transform="rotate(-12 35 37)"/>
-                            <text x="35" y="44" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="17" fill="#b0262a" transform="rotate(-12 35 37)">10</text>
-                        </svg>
+                <a class="game" href="games/slap/" data-game="slap" data-title="Slap!" style="--edge: #a3301a; --tilt: 1.2deg; --i: 3">
+                    <span class="box">
+                        <img src="home/covers/slap.webp" width="640" height="800" alt="" decoding="async">
+                        <span class="last">Last played</span>
                     </span>
-                    <span class="game-body">
-                        <h3 class="game-title">Slap!<span class="recent-badge">· Last played</span></h3>
-                        <p class="game-genre">Push-your-luck</p>
-                        <p class="game-desc">Build the richest loot pile — but draw a duplicate and you bust.</p>
-                        <span class="game-tags">
-                            <span class="tag"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.8a3.4 3.4 0 010 6.4M18 14.7c2 .7 3.2 2.5 3.5 5.3"/></svg>5 players</span>
-                            <span class="tag"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>10 min</span>
-                        </span>
-                    </span>
-                    <span class="btn-play">Play</span>
+                    <h2 class="sr-only">Slap!</h2>
+                    <span class="genre">Push your luck</span>
+                    <span class="meta">5 players · 10 min</span>
+                    <span class="desc">Build the richest loot pile, but draw a duplicate and you bust.</span>
                 </a>
             </li>
-
             <li>
-                <a class="game" href="games/shady-tricks/" data-game="shady-tricks">
-                    <span class="game-icon" aria-hidden="true">
-                        <svg viewBox="0 0 72 72">
-                            <defs><linearGradient id="g-shady" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6b4596"/><stop offset="1" stop-color="#241238"/></linearGradient></defs>
-                            <rect width="72" height="72" fill="url(#g-shady)"/>
-                            <g stroke="#1b0d2b" stroke-width="2">
-                                <rect x="13" y="20" width="22" height="31" rx="4" fill="#d8413c" transform="rotate(-18 24 36)"/>
-                                <rect x="25" y="16" width="22" height="31" rx="4" fill="#348bc6"/>
-                                <rect x="37" y="20" width="22" height="31" rx="4" fill="#4a9b63" transform="rotate(18 48 36)"/>
-                            </g>
-                            <circle cx="36" cy="44" r="12" fill="#f3c75d" stroke="#1b0d2b" stroke-width="2"/>
-                            <path d="M30 41.5h3M39 41.5h3M30.5 47c3 3 8 3 11 0" stroke="#1b0d2b" stroke-width="2.2" stroke-linecap="round" fill="none"/>
-                        </svg>
+                <a class="game" href="games/shady-tricks/" data-game="shady-tricks" data-title="Shady Tricks" style="--edge: #2a1145; --tilt: 0.8deg; --i: 4">
+                    <span class="box">
+                        <img src="home/covers/shady-tricks.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
+                        <span class="last">Last played</span>
                     </span>
-                    <span class="game-body">
-                        <h3 class="game-title">Shady Tricks<span class="recent-badge">· Last played</span></h3>
-                        <p class="game-genre">Trick-taking</p>
-                        <p class="game-desc">A wicked trick-taker with negative cards and two meddling jesters.</p>
-                        <span class="game-tags">
-                            <span class="tag"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.8a3.4 3.4 0 010 6.4M18 14.7c2 .7 3.2 2.5 3.5 5.3"/></svg>4 players</span>
-                            <span class="tag"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>15 min</span>
-                        </span>
-                    </span>
-                    <span class="btn-play">Play</span>
+                    <h2 class="sr-only">Shady Tricks</h2>
+                    <span class="genre">Trick-taking</span>
+                    <span class="meta">4 players · 15 min</span>
+                    <span class="desc">A wicked trick-taker with negative cards and two meddling jesters.</span>
                 </a>
             </li>
-
             <li>
-                <a class="game" href="games/tidebound/" data-game="tidebound">
-                    <span class="game-icon" aria-hidden="true">
-                        <svg viewBox="0 0 72 72">
-                            <defs><linearGradient id="g-tide" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c7a93"/><stop offset="1" stop-color="#05384a"/></linearGradient></defs>
-                            <rect width="72" height="72" fill="url(#g-tide)"/>
-                            <circle cx="50" cy="20" r="7" fill="#ffe7a6"/>
-                            <path d="M36 14v28M36 16l-14 22h14zM38 20l11 18H38z" fill="#fff8e8" stroke="#05384a" stroke-width="1.5" stroke-linejoin="round"/>
-                            <path d="M19 42h34l-6 8H25z" fill="#9a5b2e" stroke="#3c200c" stroke-width="1.5" stroke-linejoin="round"/>
-                            <path d="M0 52c6-4 12-4 18 0s12 4 18 0 12-4 18 0 12 4 18 0v20H0z" fill="#2fb3c8"/>
-                            <path d="M0 60c6-4 12-4 18 0s12 4 18 0 12-4 18 0 12 4 18 0v12H0z" fill="#1588a3"/>
-                        </svg>
+                <a class="game" href="games/tidebound/" data-game="tidebound" data-title="Tidebound" style="--edge: #06506a; --tilt: -1deg; --i: 5">
+                    <span class="box">
+                        <img src="home/covers/tidebound.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
+                        <span class="last">Last played</span>
                     </span>
-                    <span class="game-body">
-                        <h3 class="game-title">Tidebound<span class="recent-badge">· Last played</span></h3>
-                        <p class="game-genre">Trick-taking voyage</p>
-                        <p class="game-desc">Sail with computer captains and take the fewest tricks to make it home.</p>
-                        <span class="game-tags">
-                            <span class="tag"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.8a3.4 3.4 0 010 6.4M18 14.7c2 .7 3.2 2.5 3.5 5.3"/></svg>3–6 players</span>
-                            <span class="tag"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>15 min</span>
-                        </span>
-                    </span>
-                    <span class="btn-play">Play</span>
+                    <h2 class="sr-only">Tidebound</h2>
+                    <span class="genre">Trick-taking voyage</span>
+                    <span class="meta">3–6 players · 15 min</span>
+                    <span class="desc">Sail with computer captains and take the fewest tricks to make it home.</span>
                 </a>
             </li>
-
             <li>
-                <a class="game" href="games/pirates/" data-game="pirates">
-                    <span class="game-icon" aria-hidden="true">
-                        <svg viewBox="0 0 72 72">
-                            <defs><linearGradient id="g-pirates" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a2614"/><stop offset="1" stop-color="#140c06"/></linearGradient></defs>
-                            <rect width="72" height="72" fill="url(#g-pirates)"/>
-                            <g fill="none" stroke="#eac67a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" transform="translate(4 4) scale(.5)">
-                                <path d="M20 86h88L88 105H39zM64 18v68M56 25C39 44 34 62 29 74h27zM73 32v42h30C94 54 85 41 73 32zM64 19h26l-9 9H64"/>
-                            </g>
-                            <g fill="#eac67a" stroke="#6b4a17" stroke-width="1.2">
-                                <circle cx="52" cy="56" r="7"/><circle cx="60" cy="50" r="6"/>
-                            </g>
-                        </svg>
+                <a class="game" href="games/pirates/" data-game="pirates" data-title="Pirates" style="--edge: #3a2110; --tilt: 1deg; --i: 6">
+                    <span class="box">
+                        <img src="home/covers/pirates.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
+                        <span class="last">Last played</span>
                     </span>
-                    <span class="game-body">
-                        <h3 class="game-title">Pirates<span class="recent-badge">· Last played</span></h3>
-                        <p class="game-genre">Press-your-luck cards</p>
-                        <p class="game-desc">Draw different suits, trigger abilities and bank your plunder before Rook does.</p>
-                        <span class="game-tags">
-                            <span class="tag"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/></svg>Solo vs AI</span>
-                            <span class="tag"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>15 min</span>
-                        </span>
-                    </span>
-                    <span class="btn-play">Play</span>
+                    <h2 class="sr-only">Pirates</h2>
+                    <span class="genre">Press your luck</span>
+                    <span class="meta">Solo vs AI · 15 min</span>
+                    <span class="desc">Draw different suits, trigger abilities and bank your plunder before Rook does.</span>
                 </a>
             </li>
-
             <li>
-                <a class="game" href="games/fishing/" data-game="fishing">
-                    <span class="game-icon" aria-hidden="true">
-                        <svg viewBox="0 0 64 64">
-                            <defs><linearGradient id="g-fish" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#174d73"/><stop offset="1" stop-color="#0b2030"/></linearGradient></defs>
-                            <rect width="64" height="64" fill="url(#g-fish)"/>
-                            <rect x="40" y="9" width="14" height="14" rx="3.5" fill="#fff8e8" transform="rotate(12 47 16)"/>
-                            <g fill="#0b2030" transform="rotate(12 47 16)"><circle cx="44" cy="13" r="1.4"/><circle cx="47" cy="16" r="1.4"/><circle cx="50" cy="19" r="1.4"/></g>
-                            <path d="M0 46c8-4 13-4 21 0s13 4 21 0 14-4 22 0v18H0z" fill="#1f7fb8"/>
-                            <path d="M10 33c6-9 18-12 28-6l8-6-2 10 2 10-8-6c-10 6-22 3-28-2z" fill="#f2c94c" stroke="#0b2030" stroke-width="2.5" stroke-linejoin="round"/>
-                            <circle cx="18" cy="31" r="2.2" fill="#0b2030"/>
-                        </svg>
+                <a class="game" href="games/fishing/" data-game="fishing" data-title="Fishing" style="--edge: #0a3f70; --tilt: -0.8deg; --i: 7">
+                    <span class="box">
+                        <img src="home/covers/fishing.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
+                        <span class="last">Last played</span>
                     </span>
-                    <span class="game-body">
-                        <h3 class="game-title">Fishing<span class="recent-badge">· Last played</span></h3>
-                        <p class="game-genre">Roll-and-write dice</p>
-                        <p class="game-desc">Launch boats, haul fish and build up the wharf, one die at a time.</p>
-                        <span class="game-tags">
-                            <span class="tag"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/></svg>Solo or vs AI</span>
-                            <span class="tag"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>20 min</span>
-                        </span>
-                    </span>
-                    <span class="btn-play">Play</span>
+                    <h2 class="sr-only">Fishing</h2>
+                    <span class="genre">Roll-and-write dice</span>
+                    <span class="meta">Solo or vs AI · 20 min</span>
+                    <span class="desc">Launch boats, haul fish and build up the wharf, one die at a time.</span>
                 </a>
             </li>
         </ul>
-
-        <footer class="footer">
-            <div class="perk">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>
-                <div><strong>Instant play</strong><span>Runs right in your browser</span></div>
-            </div>
-            <div class="perk">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>
-                <div><strong>No account</strong><span>Nothing to sign up for</span></div>
-            </div>
-            <div class="perk">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg>
-                <div><strong>Made for phones</strong><span>Add to your home screen</span></div>
-            </div>
-        </footer>
     </main>
+
+    <footer class="rail rail-bottom">
+        <div class="shell"><p>Free to play, no account needed. Add Pocket Table to your home screen to keep it handy.</p></div>
+    </footer>
+
+    <div class="pick" id="pick" hidden>
+        <p id="pick-name"></p>
+        <a id="pick-play" href="#">Play</a>
+        <button id="pick-close" type="button" aria-label="Clear the pick"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="sr-only" id="say" role="status"></div>
 
     <script>
         (function () {
             var KEY = 'pocket-table:last-played';
-            var bar = document.getElementById('app-bar');
-            var onScroll = function () { bar.classList.toggle('scrolled', window.scrollY > 4); };
-            window.addEventListener('scroll', onScroll, { passive: true });
-            onScroll();
+            var $ = function (id) { return document.getElementById(id); };
+            var shelf = $('shelf'), games = [].slice.call(shelf.querySelectorAll('.game'));
 
-            var h = new Date().getHours();
-            var kicker = document.getElementById('greeting-kicker');
-            kicker.textContent = h < 5 ? 'Up late?' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+            function refresh() {
+                var h = new Date().getHours(), last = null;
+                $('greeting').textContent = h < 5 ? 'Up late?' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+                try { last = localStorage.getItem(KEY); } catch (e) {}
+                games.forEach(function (g) { g.classList.toggle('is-recent', g.dataset.game === last); });
+            }
+            function remember(id) { try { localStorage.setItem(KEY, id); } catch (e) {} }
+            games.forEach(function (g) { g.addEventListener('click', function () { remember(g.dataset.game); }); });
 
-            try {
-                var last = localStorage.getItem(KEY);
-                if (last) {
-                    var card = document.querySelector('.game[data-game="' + last + '"]');
-                    if (card) card.classList.add('is-recent');
-                }
-                document.querySelectorAll('[data-game]').forEach(function (link) {
-                    link.addEventListener('click', function () {
-                        try { localStorage.setItem(KEY, link.dataset.game); } catch (e) {}
-                    });
-                });
-            } catch (e) {}
+            // Roll the die: the light hops from box to box and settles on one.
+            var roll = $('roll'), pick = $('pick'), timer = 0, chosen = -1;
+
+            function light(i) { games.forEach(function (g, n) { g.classList.toggle('on', n === i); }); }
+            function clear() {
+                clearTimeout(timer);
+                roll.classList.remove('rolling');
+                shelf.classList.remove('picking');
+                pick.hidden = true;
+                light(-1);
+            }
+            function land(i, calm) {
+                var g = games[i];
+                roll.classList.remove('rolling');
+                $('face').textContent = i + 1;
+                light(i);
+                $('pick-name').textContent = g.dataset.title;
+                $('pick-play').href = g.getAttribute('href');
+                pick.hidden = false;
+                $('say').textContent = 'The die picked ' + g.dataset.title;
+                g.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
+            }
+            roll.addEventListener('click', function () {
+                if (roll.classList.contains('rolling')) return;
+                var calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+                var next;
+                do { next = Math.floor(Math.random() * games.length); } while (next === chosen);
+                chosen = next;
+                clear();
+                $('say').textContent = '';
+                shelf.classList.add('picking');
+                if (calm) { land(next, true); return; }
+                roll.classList.add('rolling');
+                var HOPS = 9, hop = 0;
+                (function step() {
+                    if (hop === HOPS) { land(next, false); return; }
+                    // Count back from the winner so the last hop lands on it.
+                    var i = (next + (HOPS - hop) * 3) % games.length;
+                    light(i);
+                    $('face').textContent = i + 1;
+                    hop++;
+                    timer = setTimeout(step, 70 + hop * hop * 2.200);
+                })();
+            });
+            $('pick-play').addEventListener('click', function () { remember(games[chosen].dataset.game); });
+            $('pick-close').addEventListener('click', function () { clear(); roll.focus({ preventScroll: true }); });
+            document.addEventListener('keydown', function (e) { if (e.key === 'Escape') clear(); });
+
+            refresh();
+            // Coming back from a game can restore this page as it was left.
+            window.addEventListener('pageshow', function (e) { if (e.persisted) { clear(); refresh(); } });
 
             // Pull down at the top of the page to fetch a fresh copy and reload.
             (function () {

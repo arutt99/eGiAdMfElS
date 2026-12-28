@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<!-- The eight box covers on the home page. Render with: node home/tools/covers.cjs -->
+<meta charset="utf-8">
+<style>
+@font-face{font-family:Lilita;src:url(../../games/slap/assets/fonts/lilita-one-latin.woff2)}
+@font-face{font-family:Pirata;src:url(../../games/pirates/assets/fonts/pirata-one.woff2)}
+@font-face{font-family:Alegreya;font-weight:700;src:url(../../games/fishing/assets/fonts/alegreya-bold.woff2)}
+@font-face{font-family:Fraunces;font-weight:100 900;src:url(../../games/neighborhood/assets/fonts/fraunces.woff)}
+@font-face{font-family:Caprasimo;src:url(../fonts/caprasimo.woff2)}
+body{margin:0;display:flex;flex-wrap:wrap;gap:20px;background:#333}
+.c{position:relative;width:640px;height:800px;overflow:hidden;flex:none}
+.c>*{position:absolute}
+.fill{inset:0;width:100%;height:100%;object-fit:cover}
+.t{left:0;right:0;text-align:center;line-height:.9;margin:0;font-weight:400}
+
+#neighborhood .fill{object-position:0 0}
+#im-out .fill{object-position:50% 0}
+
+#lanternfall .shade{inset:0;background:linear-gradient(#0d0b22f2 0,#0d0b22b8 22%,transparent 42%,transparent 80%,#0d0b2299)}
+#lanternfall .t{top:62px;font:900 104px/1 Fraunces;letter-spacing:-3.5px;color:#fff4d9;text-shadow:0 5px 0 #c9762e,0 0 60px #ffb24d99}
+
+#slap{background:#0d4430 url(../../games/slap/assets/slap-table.webp) 0 0/1200px 800px}
+#slap .fill.v{background:radial-gradient(circle at 50% 60%,transparent 30%,#03150fcc 100%)}
+#slap .hand{left:62px;top:290px;width:560px;height:665px;background:linear-gradient(#ff6a3d,#ef4a26 60%);-webkit-mask:url(src/slap-hand.webp) 0 0/100% 100%}
+#slap .t{top:52px;font:212px/1 Lilita;letter-spacing:-2px;color:#ffc63d;transform:rotate(-5deg);-webkit-text-stroke:22px #0a2a1f;paint-order:stroke fill;filter:drop-shadow(0 12px 0 #06180f)}
+
+#pirates{background:#120c07}
+#pirates .planks{background:url(../../games/pirates/assets/planks.webp) 50% 0/auto 100%}
+#pirates .rook{right:-78px;top:96px;height:960px;filter:brightness(1.22);-webkit-mask:linear-gradient(90deg,transparent,#000 22%)}
+#pirates .shade{inset:0;background:linear-gradient(#0a0603 0,#0a0603cc 20%,transparent 42%,transparent 82%,#0a0603cc),linear-gradient(90deg,#0a0603aa,transparent 45%)}
+#pirates .t{top:34px;font:214px/1 Pirata;background:linear-gradient(#ffe9ae 22%,#e2a845 55%,#9a5f1c 84%);-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 6px 0 #2a1505) drop-shadow(0 0 30px #000)}
+
+#fishing .logo{left:96px;top:18px;width:448px;filter:drop-shadow(0 12px 12px #03233a77)}
+.die{width:176px;height:176px;border-radius:36px;background:linear-gradient(145deg,#fffdf4,#e6dcc2);box-shadow:inset 0 -9px 0 #c9bb98,inset 0 5px 0 #fff,0 26px 34px #021a3099;display:grid;place-items:center}
+.die img{width:138px}
+
+#shady-tricks .t{top:22px;font:700 116px/.82 Alegreya;color:#f7c65a;letter-spacing:-2px;text-shadow:0 5px 0 #6b4310,0 14px 34px #000}
+#tidebound .t{top:56px;font:900 104px/1 Fraunces;letter-spacing:-4px;color:#fff6de;text-shadow:0 5px 0 #0a4d63}
+.grain{inset:0;mix-blend-mode:overlay;opacity:.5}
+</style>
+<svg width="0" height="0" style="position:absolute"><filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="3" seed="4"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 1.6 -.55"/></filter>
+<filter id="paper"><feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="3"/><feColorMatrix type="saturate" values="0"/></filter></svg>
+
+<div class="c" id="im-out"><img class="fill" src="../../games/im-out/assets/cover.webp"></div>
+<div class="c" id="neighborhood"><img class="fill" src="../../games/neighborhood/assets/title.webp"></div>
+<div class="c" id="lanternfall"><img class="fill" src="src/lanternfall-scene.webp"><div class="shade"></div><h1 class="t">Lanternfall</h1></div>
+
+<div class="c" id="slap"><div class="fill v"></div><svg class="fill" id="burst" viewBox="0 0 640 800"></svg><div class="hand"></div><svg class="fill grain"><rect width="100%" height="100%" filter="url(#paper)"/></svg><h1 class="t">Slap!</h1></div>
+
+<div class="c" id="shady-tricks">
+ <svg class="fill" viewBox="0 0 640 800">
+  <defs>
+   <radialGradient id="sb" cx=".5" cy=".52" r=".75"><stop offset="0" stop-color="#7d4bb5"/><stop offset=".5" stop-color="#3c1c63"/><stop offset="1" stop-color="#150726"/></radialGradient>
+   <linearGradient id="face" x1="0" x2="1"><stop offset="0" stop-color="#fff3d6"/><stop offset=".55" stop-color="#f4dcae"/><stop offset=".56" stop-color="#b98fd0"/><stop offset="1" stop-color="#7b4ba3"/></linearGradient>
+   <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe9a3"/><stop offset="1" stop-color="#cf8a25"/></linearGradient>
+   <linearGradient id="cr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ee5a4b"/><stop offset="1" stop-color="#a8231f"/></linearGradient>
+   <linearGradient id="cb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4aa9e6"/><stop offset="1" stop-color="#1c5f97"/></linearGradient>
+   <linearGradient id="cg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#57bd76"/><stop offset="1" stop-color="#246c3d"/></linearGradient>
+   <linearGradient id="co" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f5a03f"/><stop offset="1" stop-color="#b85812"/></linearGradient>
+   <clipPath id="mask"><path d="M214 372q106-34 212 0c10 78-2 158-48 206-22 23-38 36-58 36s-36-13-58-36c-46-48-58-128-48-206z"/></clipPath>
+   <symbol id="i-red" viewBox="0 0 24 24"><path d="M7 3h10l5 6.200L12 22 2 9.200z"/></symbol>
+   <symbol id="i-blue" viewBox="0 0 24 24"><path d="M15.200 2.400A9.800 9.800 0 1 0 21.600 17a7.800 7.800 0 0 1-6.400-14.600z"/><circle cx="18.500" cy="5.500" r="1.300"/></symbol>
+   <symbol id="i-green" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4.600"/><circle cx="6.800" cy="13.600" r="4.600"/><circle cx="17.200" cy="13.600" r="4.600"/><path d="M10.800 13h2.400l1.800 9H9z"/></symbol>
+   <symbol id="i-orange" viewBox="0 0 24 24"><path d="M12.400 1.800c.8 4.200 6.600 6.600 6.600 12.600A7 7 0 0 1 5 14.400c0-3.300 1.600-5 3.300-6.700.2 2.300 1.200 3.500 2.600 4C10.300 8.300 10.900 4.600 12.400 1.800z"/></symbol>
+  </defs>
+  <rect width="640" height="800" fill="url(#sb)"/>
+  <g id="rays" fill="#b98be8" opacity=".13"></g>
+  <!-- collar -->
+  <path d="M320 560 130 640l44 26-26 66 74-20 20 88h156l20-88 74 20-26-66 44-26z" fill="#2a1145"/>
+  <path d="M320 566 172 640l46 20-14 48 66-16 50 108 50-108 66 16-14-48 46-20z" fill="#d8413c"/>
+  <!-- hat -->
+  <g stroke="#1b0d2b" stroke-width="7" stroke-linejoin="round">
+   <path d="M222 384C214 300 176 262 92 280c-34 8-52 34-54 74 26-26 52-26 76-6 40 34 58 62 84 88z" fill="#3f9a5d"/>
+   <path d="M418 384c8-84 46-122 130-104 34 8 52 34 54 74-26-26-52-26-76-6-40 34-58 62-84 88z" fill="#d8413c"/>
+   <path d="M206 398c-4-88 44-150 114-168 70 18 118 80 114 168-72-34-156-34-228 0z" fill="#e8a93a"/>
+  </g>
+  <path d="M320 232c70 18 118 80 112 162-30-13-60-21-92-24 14-52 8-98-20-138z" fill="#a9651b" opacity=".55"/>
+  <!-- mask face -->
+  <path d="M214 372q106-34 212 0c10 78-2 158-48 206-22 23-38 36-58 36s-36-13-58-36c-46-48-58-128-48-206z" fill="url(#face)" stroke="#1b0d2b" stroke-width="7"/>
+  <g clip-path="url(#mask)">
+   <path d="M206 360h228v26q-114-34-228 0z" fill="#1b0d2b" opacity=".3"/>
+   <path d="M276 404l20 44-20 52-20-52z" fill="#d8413c" opacity=".9"/>
+  </g>
+  <path d="M238 434c18-20 46-20 62 4-20 16-46 14-62-4zM402 434c-18-20-46-20-62 4 20 16 46 14 62-4z" fill="#1b0d2b"/>
+  <circle cx="275" cy="437" r="8" fill="#ffe28a"/><circle cx="371" cy="437" r="8" fill="#ffe28a"/>
+  <path d="M230 414q34-30 72-4M410 402q-36-20-70 10" fill="none" stroke="#1b0d2b" stroke-width="9" stroke-linecap="round"/>
+  <path d="M318 446q-10 38-4 50 6 6 16 0" fill="none" stroke="#1b0d2b" stroke-width="6" stroke-linecap="round"/>
+  <path d="M252 512c40 24 96 24 142-14-8 48-40 76-74 76-32 0-58-24-68-62z" fill="#1b0d2b"/>
+  <path d="M264 522c38 16 82 14 118-8-6 12-12 20-19 28-28 10-58 10-84 2-6-7-11-14-15-22z" fill="#fff6df"/>
+  <path d="M292 530v18M320 532v19M348 528v18" stroke="#1b0d2b" stroke-width="3"/>
+  <!-- bells -->
+  <g stroke="#1b0d2b" stroke-width="6"><circle cx="40" cy="366" r="25" fill="url(#gold)"/><circle cx="600" cy="366" r="25" fill="url(#gold)"/><circle cx="320" cy="232" r="22" fill="url(#gold)"/></g>
+  <path d="M28 372h24M588 372h24" stroke="#1b0d2b" stroke-width="5" stroke-linecap="round"/>
+  <!-- hand of cards -->
+  <g id="shady-cards"></g>
+ </svg><svg class="fill grain" style="opacity:.32"><rect width="100%" height="100%" filter="url(#paper)"/></svg>
+ <h1 class="t">Shady<br>Tricks</h1></div>
+
+<div class="c" id="tidebound">
+ <svg class="fill" viewBox="0 0 640 800">
+  <defs>
+   <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b6d86"/><stop offset=".5" stop-color="#4fb9b8"/><stop offset=".72" stop-color="#ffd58a"/><stop offset="1" stop-color="#f79a4b"/></linearGradient>
+   <linearGradient id="hull" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a9542a"/><stop offset="1" stop-color="#5a2413"/></linearGradient>
+   <linearGradient id="w1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2fa9b4"/><stop offset="1" stop-color="#127089"/></linearGradient>
+   <linearGradient id="w2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#118098"/><stop offset="1" stop-color="#074a63"/></linearGradient>
+   <linearGradient id="w3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a5d78"/><stop offset="1" stop-color="#032f47"/></linearGradient>
+  </defs>
+  <rect width="640" height="620" fill="url(#sky)"/>
+  <circle cx="320" cy="420" r="196" fill="#ffe9b4" opacity=".28"/><circle cx="320" cy="420" r="158" fill="#fff0c4"/>
+  <g fill="#fff6de" opacity=".85"><path d="M-20 300c30-34 74-30 92-6 34-14 66 4 70 28H-20zM520 262c16-24 50-24 64-4 28-10 60 2 76 26H500c2-12 8-20 20-22z"/></g>
+  <g fill="none" stroke="#0a4d63" stroke-width="5" stroke-linecap="round"><path d="M92 402q14-14 26 0 12-14 26 0M520 372q11-11 20 0 9-11 20 0M556 408q8-8 15 0 7-8 15 0"/></g>
+  <path d="M0 566c50-22 90-22 140 0s90 22 140 0 90-22 140 0 90 22 140 0 60-20 80-14v248H0z" fill="url(#w1)"/>
+  <!-- ship: its sails are the cards -->
+  <g transform="rotate(-5 320 600)">
+   <g stroke="#4a1d0f" stroke-width="10" stroke-linecap="round"><path d="M196 590V300M330 590V226M458 590V318"/><path d="M500 566l92-52" stroke-width="8"/></g>
+   <path d="M330 222l52 16-52 18zM196 296l40 13-40 14zM458 314l38 12-38 13z" fill="#e0482f"/>
+   <g id="sails"></g>
+   <path d="M112 556c30 14 62 20 100 20h250c36 0 66-8 92-26-6 60-32 104-72 128H196c-44-24-72-66-84-122z" fill="url(#hull)"/>
+   <path d="M112 556c30 14 62 20 100 20h250c36 0 66-8 92-26l-4 22c-26 14-54 20-88 20H212c-38 0-70-6-96-18z" fill="#f4a33b"/>
+   <g fill="#ffe9b4" stroke="#4a1d0f" stroke-width="5"><circle cx="230" cy="626" r="11"/><circle cx="290" cy="628" r="11"/><circle cx="350" cy="628" r="11"/><circle cx="410" cy="626" r="11"/></g>
+  </g>
+  <path d="M0 668c46-30 88-30 134 0s88 30 134 0 88-30 134 0 88 30 134 0 74-26 104-16v148H0z" fill="url(#w2)"/>
+  <path d="M0 668c46-30 88-30 134 0s88 30 134 0 88-30 134 0 88 30 134 0 74-26 104-16" fill="none" stroke="#dff5ee" stroke-width="8" opacity=".9"/>
+  <path d="M-40 748c50-32 94-32 144 0s94 32 144 0 94-32 144 0 94 32 144 0 94-32 144 0v80H-40z" fill="url(#w3)"/>
+  <path d="M-40 748c50-32 94-32 144 0s94 32 144 0 94-32 144 0 94 32 144 0 94-32 144 0" fill="none" stroke="#7fd0cf" stroke-width="6" opacity=".7"/>
+ </svg><svg class="fill grain" style="opacity:.34"><rect width="100%" height="100%" filter="url(#paper)"/></svg>
+ <h1 class="t">Tidebound</h1></div>
+
+<div class="c" id="pirates"><div class="fill planks"></div><img class="rook" src="../../games/pirates/assets/captain-rook.webp"><div class="shade"></div><h1 class="t">Pirates</h1></div>
+
+<div class="c" id="fishing">
+ <svg class="fill" viewBox="0 0 640 800">
+  <defs>
+   <linearGradient id="fs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fdcf0"/><stop offset="1" stop-color="#e9f8ee"/></linearGradient>
+   <linearGradient id="fw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#25a6d0"/><stop offset=".45" stop-color="#0f6aa3"/><stop offset="1" stop-color="#08335e"/></linearGradient>
+  </defs>
+  <rect width="640" height="500" fill="url(#fs)"/>
+  <g transform="translate(158 318) scale(.94)">
+   <path d="M196 60V-12" stroke="#5a3a20" stroke-width="7"/><path d="M196-12 312 34" stroke="#5a3a20" stroke-width="5"/><path d="M312 34v210" stroke="#fffbe8" stroke-width="2.500"/>
+   <path d="M196-14l-40 13 40 13z" fill="#ffc63d"/>
+   <path d="M120 26h112v56H120z" fill="#fff8e4"/><path d="M110 14h132v16H110z" fill="#d23b2b"/>
+   <path d="M136 42h34v24h-34zM182 42h34v24h-34z" fill="#1c5b82"/>
+   <path d="M30 80h292c-6 46-24 78-52 98H84C54 158 36 126 30 80z" fill="#d23b2b"/><path d="M30 80h292l-3 18H33z" fill="#fff8e4"/>
+   <path d="M322 80c-6 46-24 78-52 98h-60c40-20 62-52 68-98z" fill="#8f1f18" opacity=".55"/>
+  </g>
+  <path d="M0 452c40-20 66-20 106 0s68 20 108 0 66-20 106 0 68 20 108 0 66-20 106 0 68 20 106 0v348H0z" fill="url(#fw)"/>
+  <path d="M0 452c40-20 66-20 106 0s68 20 108 0 66-20 106 0 68 20 108 0 66-20 106 0 68 20 106 0" fill="none" stroke="#e8fbff" stroke-width="8"/>
+  <g fill="#bff0ff" opacity=".11"><path d="M90 470h70L40 800h-120zM260 470h50l-30 330H150zM430 470h60l110 330H470z"/></g>
+  <g fill="none" stroke="#c9f3ff" stroke-width="4" opacity=".6"><circle cx="64" cy="560" r="10"/><circle cx="82" cy="528" r="6"/><circle cx="590" cy="700" r="12"/><circle cx="572" cy="664" r="7"/><circle cx="332" cy="520" r="7"/></g>
+ </svg>
+ <img class="logo" src="src/fishing-logo.webp">
+ <div class="die" style="left:44px;top:572px;rotate:-12deg"><img src="../../games/fishing/assets/dice/lobster.webp"></div>
+ <div class="die" style="left:234px;top:600px;rotate:7deg"><img src="../../games/fishing/assets/dice/harbor.webp"></div>
+ <div class="die" style="left:426px;top:540px;rotate:14deg"><img src="../../games/fishing/assets/dice/swordfish.webp"></div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+// Slap!: the starburst behind the hand.
+{const n=17,cx=325,cy=570,len=[380,310,410,330,395,305];let p='';
+ for(let i=0;i<n*2;i++){const a=i*Math.PI/n-Math.PI/2+.06,r=i%2?232:len[(i/2)%6|0];p+=`${i?'L':'M'}${cx+r*Math.cos(a)} ${cy+r*Math.sin(a)*1.04}`}
+ $('burst').innerHTML=`<path d="${p}z" fill="#06180f" transform="translate(0 12)"/><path d="${p}z" fill="#fbe6bd" stroke="#0a2a1f" stroke-width="9" stroke-linejoin="round"/>`}
+// Shady Tricks: spotlight rays and the hand of cards.
+{let r='';for(let i=0;i<18;i+=1){const a=i*20*Math.PI/180,b=a+.16;r+=`<path d="M320 440L${320+900*Math.cos(a)} ${440+900*Math.sin(a)}L${320+900*Math.cos(b)} ${440+900*Math.sin(b)}z"/>`}
+ $('rays').innerHTML=r;
+ const c=[['r','red','9',-30],['b','blue','−3',-10],['g','green','7',10],['o','orange','4',30]];
+ $('shady-cards').innerHTML=c.map(([k,s,n,a])=>`<g transform="rotate(${a} 320 1010)"><rect x="243" y="608" width="154" height="220" rx="17" fill="#150726" opacity=".5" transform="translate(4 8)"/><rect x="243" y="608" width="154" height="220" rx="17" fill="url(#c${k})" stroke="#1b0d2b" stroke-width="6"/><rect x="253" y="618" width="134" height="200" rx="10" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2.500"/><text x="264" y="668" font-family="Alegreya" font-weight="700" font-size="54" fill="#fffbe8">${n}</text><use href="#i-${s}" x="284" y="684" width="82" height="82" fill="#fffbe8" opacity=".92"/></g>`).join('')}
+// Tidebound: billowing card sails.
+{const s=[[196,328,112,'#dd8a32','4'],[196,452,130,'#2f8f6b','7'],[330,262,134,'#c8412f','9'],[330,408,156,'#1f6f9e','2'],[458,346,104,'#7a4a94','5'],[458,460,118,'#dd8a32','8']];
+ $('sails').innerHTML=s.map(([x,y,w,f,n])=>{const h=w>120?w*.88:w*.98,l=x-w/2,r=x+w/2;
+ return `<path d="M${l} ${y}Q${x} ${y-14} ${r} ${y}Q${r+20} ${y+h/2} ${r} ${y+h}Q${x} ${y+h-22} ${l} ${y+h}Q${l+20} ${y+h/2} ${l} ${y}z" fill="#fff6de" stroke="#4a1d0f" stroke-width="5" stroke-linejoin="round"/><path d="M${r-22} ${y-4}L${r} ${y}Q${r+20} ${y+h/2} ${r} ${y+h}L${r-22} ${y+h-9}Q${r-2} ${y+h/2} ${r-22} ${y-4}z" fill="#e6c98f" opacity=".7"/><text x="${x+6}" y="${y+h*.68}" text-anchor="middle" font-family="Fraunces" font-weight="900" font-size="${w*.58}" fill="${f}">${n}</text>`}).join('')}
+</script>
