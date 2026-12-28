@@ -46,6 +46,13 @@ Solo has a personal-best mode and five rivals, who collect your leftover cards a
 - `assets/`: those pictures, `title.webp` (the cover painting), the six action pictures in one sheet, and DM Sans, Jost,
   Fraunces and Caveat Brush (SIL Open Font License, `assets/fonts/OFL.txt`).
 
+### The side panel
+
+The board comes first, so the panel takes about a quarter of the width. The city plans fold to one line of chips (letter,
+estate sizes with finished ones in green, `+` for an extra condition, or progress on a track). On large screens they start
+open and the choice is kept in `data.foldPlans`; on phones they open over the turn and fold away with the next move.
+Under the cards, "Next round's actions" shows what each draw pile will bring. It is information, not a choice.
+
 ### The board
 
 It should look like a printed flip-and-write sheet on a table: an aerial map of three streets (`map()` in `app.mjs`) with
