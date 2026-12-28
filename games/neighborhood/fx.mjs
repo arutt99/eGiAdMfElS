@@ -28,7 +28,7 @@ export function haptic(kind = 'light') {
 }
 
 // ---------- sound ----------
-let ac = null, out = null, noiseBuf = null;
+let ac = null, out = null, noiseBuf = null, pen = null, start = 0, dest = null; // start and dest: when and where the sound being built goes
 function audio() {
   if (!on) return null;
   if (!ac) {
@@ -53,21 +53,23 @@ function env(g, t, a, d, peak) {
 }
 function tone(f, at, dur, { type = 'sine', gain = .2, to = null, attack = .005 } = {}) {
   const c = audio(); if (!c) return;
-  const t = c.currentTime + at, o = c.createOscillator(), g = c.createGain();
+  const t = c.currentTime + start + at, o = c.createOscillator(), g = c.createGain();
   o.type = type; o.frequency.setValueAtTime(f, t);
   if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
-  o.connect(g); g.connect(out); env(g, t, attack, dur, gain);
+  o.connect(g); g.connect(dest || out); env(g, t, attack, dur, gain);
   o.start(t); o.stop(t + attack + dur + .05);
 }
 function noise(at, dur, { gain = .2, type = 'bandpass', f = 2000, to = null, q = 1, attack = .004 } = {}) {
   const c = audio(); if (!c) return;
-  const t = c.currentTime + at, src = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain();
+  const t = c.currentTime + start + at, src = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain();
   src.buffer = noiseBuf; src.loop = true;
   fl.type = type; fl.frequency.setValueAtTime(f, t); fl.Q.value = q;
   if (to) fl.frequency.exponentialRampToValueAtTime(to, t + dur);
-  src.connect(fl); fl.connect(g); g.connect(out); env(g, t, attack, dur, gain);
+  src.connect(fl); fl.connect(g); g.connect(dest || out); env(g, t, attack, dur, gain);
   src.start(t, Math.random() * .5); src.stop(t + attack + dur + .05);
 }
+// A felt tip on card: a dry hiss with a thin squeak riding on it.
+const felt = (at, dur, f, to, gain = .15) => { noise(at, dur, { gain, f, to, q: 1.3, attack: dur * .25 }); tone(f * .52, at + dur * .12, dur * .7, { gain: gain * .13, to: to * .5, attack: dur * .3 }); };
 const knock = (at = 0, f = 190) => { noise(at, .045, { gain: .34, f: 1500, to: 700, q: .8, attack: .002 }); tone(f, at, .08, { gain: .2, to: f * .6 }); };
 
 const sfx = {
@@ -76,19 +78,22 @@ const sfx = {
   deal() { for (let i = 0; i < 3; i++) noise(i * .06, .05, { gain: .13, f: 4000, to: 2200, q: 1.2 }); },
   sheet() { noise(0, .16, { gain: .05, f: 500, to: 1400, q: .8, attack: .03 }); },
   undo() { tone(520, 0, .07, { type: 'triangle', gain: .08, to: 340 }); },
-  // a house number nailed up: two hammer taps
-  build() { knock(0, 210); knock(.1, 175); },
-  // a row of pickets going in
-  fence() { for (let i = 0; i < 4; i++) knock(i * .065, 250 + i * 22); },
+  // the pen: a number, a crossed-off value, a circle, a fence line and a highlighter
+  write() { felt(0, .1, 2700, 4300); felt(.13, .08, 4200, 2900, .12); felt(.24, .11, 2900, 3900, .13); },
+  jot() { felt(0, .07, 2900, 4200, .1); felt(.09, .08, 3900, 2900, .09); },
+  scratch() { felt(0, .09, 4600, 2100, .2); felt(.13, .09, 2300, 4800, .2); },
+  circle() { felt(0, .16, 2500, 4000, .13); felt(.13, .17, 4000, 2600, .12); },
+  fence() { felt(0, .3, 2200, 3500, .19); },
+  highlight() { noise(0, .36, { gain: .1, f: 1500, to: 2300, q: .8, attack: .08 }); },
   // leaves, then a bird
   park() { noise(0, .22, { gain: .1, f: 3200, to: 5200, q: .6, attack: .05 }); tone(1850, .17, .06, { gain: .06, to: 2500 }); tone(2100, .27, .07, { gain: .05, to: 2800 }); },
   // a splash and two bubbles
   pool() { noise(0, .28, { gain: .26, type: 'lowpass', f: 2400, to: 420, q: .8 }); tone(420, .13, .08, { gain: .1, to: 880 }); tone(520, .22, .07, { gain: .08, to: 1080 }); },
   worker() { knock(0, 150); tone(980, .05, .1, { type: 'triangle', gain: .06 }); },
-  extend() { knock(0, 210); tone(1240, .09, .22, { type: 'triangle', gain: .06 }); tone(1860, .1, .16, { gain: .03 }); },
+  token() { knock(0, 210); knock(.09, 150); },
   // coins stacking
   upgrade() { [2300, 2560, 2860].forEach((f, i) => { tone(f, i * .065, .1, { type: 'triangle', gain: .06 }); tone(f * 1.48, i * .065, .07, { gain: .03 }); }); },
-  estate() { [659, 880].forEach((f, i) => tone(f, .16 + i * .09, .2, { type: 'triangle', gain: .09 })); },
+  estate() { [659, 880].forEach((f, i) => tone(f, i * .09, .2, { type: 'triangle', gain: .09 })); },
   claim() { [523, 659, 784, 1047].forEach((f, i) => tone(f, i * .08, .24, { type: 'triangle', gain: .11 })); },
   refuse() { tone(210, 0, .11, { type: 'triangle', gain: .13, to: 150 }); tone(160, .12, .14, { type: 'triangle', gain: .11, to: 110 }); },
   win() {
@@ -97,7 +102,13 @@ const sfx = {
   },
   lose() { [392, 349, 330, 262].forEach((f, i) => tone(f, i * .19, .32, { type: 'triangle', gain: .09 })); },
 };
-export function play(name) { if (on) try { sfx[name]?.(); } catch { /* audio unavailable */ } }
+export function play(name, at = 0) { if (on) try { start = at; sfx[name]?.(); } catch { /* audio unavailable */ } finally { start = 0; } }
+// A move's pen strokes are booked ahead, so the next move has to be able to call off what is left of them.
+export function lift() { if (pen) pen.gain.setTargetAtTime(0, ac.currentTime, .015); pen = null; }
+export function playPen(name, at) {
+  if (!on) return;
+  try { if (!pen && audio()) { pen = ac.createGain(); pen.connect(out); } dest = pen; play(name, at); } catch { /* audio unavailable */ } finally { dest = null; }
+}
 
 // ---------- banners, floaters, count-ups ----------
 const layer = () => document.getElementById('fx');
