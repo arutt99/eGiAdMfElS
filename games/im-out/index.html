@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#071b3d">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="I’m Out! A quick card-shedding game. Match the top card or go one higher, and get out before your hand costs you.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="I’m Out!">
+  <title>I’m Out!</title>
+  <link rel="icon" href="icon.webp" type="image/webp">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preload" href="assets/fonts/nunito.woff" as="font" type="font/woff" crossorigin>
+  <link rel="preload" href="assets/cover.webp" as="image">
+  <link rel="preload" href="assets/cards.webp" as="image">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg aria-hidden="true" class="svgDefs" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<path id="star" d="M50 3 Q53 3 55 9 L66 33 L93 36 Q101 37 95 44 L75 63 L79 90 Q80 98 73 94 L50 81 L26 94 Q19 98 20 90 L25 63 L5 44 Q-1 37 7 36 L34 33 L45 9 Q47 3 50 3Z"/>
+<pattern id="argyle" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M0 13 13 0 26 13 13 26Z" fill="#982136" opacity=".19"/><circle r="1.5" cx="13" cy="13" fill="#ffb752" opacity=".4"/></pattern>
+<symbol id="reverse" viewBox="0 0 100 144">
+<rect width="100" height="144" rx="7" fill="#ed4c32"/>
+<rect width="100" height="144" rx="7" fill="url(#argyle)"/>
+<rect x="4" y="4" width="92" height="136" rx="5" fill="none" stroke-width="2" stroke="#ffc24b"/>
+<path d="M11 25V11H25M75 11H89V25M89 119V133H75M25 133H11V119" stroke="#ffdd77" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+<g fill="#ffdd77">
+<path d="M50 10l2 8 6 2-6 2-2 8-2-8-6-2 6-2ZM50 114l2 8 6 2-6 2-2 8-2-8-6-2 6-2ZM24 27l1 5 5 1-5 1-1 5-1-5-5-1 5-1ZM76 105l1 5 5 1-5 1-1 5-1-5-5-1 5-1Z"/>
+<circle cx="77" cy="29" r="2.4"/><circle cx="23" cy="115" r="2.4"/>
+</g>
+<g transform="translate(13,35) scale(.74) rotate(10 50 50)">
+<use href="#star" y="6" fill="#ad2637" stroke="#ad2637" stroke-width="8" stroke-linejoin="round"/>
+<use href="#star" fill="#ffca30" stroke="#fff4ca" stroke-width="5" stroke-linejoin="round"/>
+<path d="M50 9V51L8 40 35 37ZM50 51L92 40 71 61 75 89 50 76Z" fill="#fff183" opacity=".62"/>
+</g>
+</symbol>
+</defs>
+</svg>
+<div id="scene" aria-hidden="true"></div>
+<main id="app"></main>
+<div id="particles" aria-hidden="true"></div>
+<div id="layer"></div>
+<div id="effects" aria-hidden="true"></div>
+<div id="announcement" class="sr" role="status" aria-live="polite"></div>
+<noscript>I’m Out! needs JavaScript to run.</noscript>
+<script type="module" src="app.mjs"></script>
+</body>
+</html>
