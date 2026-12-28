@@ -108,6 +108,11 @@ test('rulebook p.18: alone, workers score by how many were hired', () => {
   for (const [layout, want] of [[0, [0, 1, 1, 4, 7, 7]], [1, [0, 0, 0, 3, 9, 9]]]) { const g = start({ layout }); assert.deepEqual(want.map((_, n) => { g.players[0].workers = n; return G.score(g, g.players[0]).points[3]; }), want); }
 });
 
+test('the printed sheet is fixed: streets, pools, parks and every track', () => {
+  const { name, ...z } = G.boards[0];
+  assert.deepEqual(z, { size: [10, 11, 12], water: [[3, 7, 8], [1, 4, 8], [2, 7, 11]], parks: [[0, 2, 4, 10], [0, 2, 4, 6, 14], [0, 2, 4, 6, 8, 18]], prices: [[1, 3], [2, 3, 4], [3, 4, 5, 6], [4, 5, 6, 7, 8], [5, 6, 7, 8, 10], [6, 7, 8, 10, 12]], pool: [0, 3, 6, 9, 13, 17, 21, 26, 31, 36], extension: [0, 1, 3, 6, 9, 12, 16, 20, 24, 28], refusal: [0, 0, 3, 5], circle: [0, 3, 8], rank: [7, 4, 1] });
+});
+
 test('rulebook p.20: the Blueprint sheet has its own streets and tracks', () => {
   const { name, ...z } = G.boards[1];
   assert.deepEqual(z, { size: [8, 12, 13], water: [[], [1, 3, 6, 12], [2, 5, 6, 9, 11]], parks: [[0, 2, 4, 6, 8, 10, 20], [0, 2, 4, 6, 10], [0, 2, 5]], prices: [[1, 2, 4], [2, 3, 5], [3, 4, 6], [4, 5, 6, 8], [5, 6, 7, 9], [6, 7, 8, 11]], pool: [0, 3, 6, 10, 14, 18, 23, 28, 33, 38], extension: [0, 1, 2, 4, 6, 9, 12, 15, 18, 21], refusal: [0, 3, 6, 10], circle: [0, 4, 7], rank: [9, 3, 0] });

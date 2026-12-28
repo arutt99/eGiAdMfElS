@@ -134,11 +134,29 @@ const KEY = 'neighborhood.v1';
   }
   async function bots() {
     const t = await session({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false, reducedMotion: 'no-preference' }), { page, at } = t;
-    await t.begin('bots', ['count 4', 'skill 2', 'layout 1', 'variant 2']); await t.playOut();
+    await t.begin('bots', ['count 4', 'skill 2', 'variant 2']); await t.playOut();
     const s = await t.read(); assert.equal(s.g.players.length, 4); assert.equal(await page.locator('.record').count(), 4);
     await page.waitForTimeout(1200); assert.equal(+await page.locator('#final').innerText(), G.standings(s.g)[0].total, 'the count-up lands on the score');
     await t.shot('bots-over'); await at('history').click(); await t.sheet('Around the block'); await at('close').click();
     await at('home').click(); await at('records').click(); await page.locator('.bigStat').waitFor(); assert.equal(await page.locator('.bigStat b').innerText(), String(s.records[0].score));
+    await t.done();
+  }
+  // Every game is drawn on the same printed sheet, also after one that was played on Blueprint.
+  async function printed() {
+    const t = await session(), { page, at } = t, map = () => page.evaluate(() => [...document.querySelectorAll('.map .street')].map(s => {
+      const lots = [...s.querySelectorAll('.yard')];
+      return { lots: lots.length, pools: lots.flatMap((y, i) => y.querySelector('.back.pool') ? [i + 1] : []), parks: [...s.querySelectorAll('.parks em')].map(e => +e.textContent) };
+    }));
+    const sheet = [{ lots: 10, pools: [3, 7, 8], parks: [0, 2, 4, 10] }, { lots: 11, pools: [1, 4, 8], parks: [0, 2, 4, 6, 14] }, { lots: 12, pools: [2, 7, 11], parks: [0, 2, 4, 6, 8, 18] }];
+    const old = scene('bots', 6, stage('number'), { layout: 1 }); old.prefs = { layout: 1, count: 3 }; old.seen = { solo: true, bots: true, pass: true };
+    await t.load(old); assert.deepEqual((await map()).map(s => s.lots), [8, 12, 13], 'a game saved on Blueprint can still be finished');
+    await at('pause').click(); await at('home').click(); await at('new').click(); assert.equal(await page.locator('[data-a^="set layout"]').count(), 0, 'there is no other sheet to choose');
+    await at('start').click(); await at('replace').click(); await page.locator('.game').waitFor(); assert.deepEqual(await map(), sheet);
+    for (const mode of ['solo', 'bots', 'pass']) for (const variant of [0, 1, 2]) {
+      await t.load({ prefs: { layout: 1 }, seen: old.seen }, false); await at(`setup ${mode}`).click(); await at(`set variant ${variant}`).click(); await at('start').click();
+      if (mode === 'pass') await at('reveal').click({ timeout: 500 }).catch(() => {});
+      await page.locator('.game').waitFor(); assert.deepEqual(await map(), sheet, `${mode}, plans ${variant}`);
+    }
     await t.done();
   }
   async function pass() {
@@ -279,7 +297,7 @@ const KEY = 'neighborhood.v1';
     await page.locator('.game.is-recent[data-game="neighborhood"]').waitFor(); await context.close();
   }
 
-  const all = { solo, bots, pass, controls, keyboard, storage, upright, split, fold, pen, 'layouts 1': () => layouts(0), 'layouts 2': () => layouts(1), shelf };
+  const all = { solo, bots, printed, pass, controls, keyboard, storage, upright, split, fold, pen, 'layouts 1': () => layouts(0), 'layouts 2': () => layouts(1), shelf };
   const only = process.argv.slice(2); // e.g. `node tests/neighborhood.browser.cjs layouts` runs just those sessions
   if (!only.length || only.some(o => o.startsWith('layouts'))) { const t0 = Date.now(); busyBoards(); console.log(`boards ready (${Date.now() - t0} ms)`); }
   const results = await Promise.allSettled(Object.entries(all).filter(([name]) => !only.length || only.some(o => name.startsWith(o))).map(async ([name, run]) => { const t0 = Date.now(); try { await run(); console.log(`ok ${name} (${Date.now() - t0} ms)`); } catch (e) { console.error(`FAILED ${name}\n${e.stack}`); throw e; } }));
