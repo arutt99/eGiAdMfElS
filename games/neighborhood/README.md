@@ -36,11 +36,18 @@ Solo has a personal-best mode and five rivals, who collect your leftover cards a
   a turn is a `draft()` changed by `step()` and finished by `commit()`.
 - `app.mjs`: screens, dialogs, input, undo, saves. Each move rebuilds the screen; `changes()` works
   out what is new so only that animates and sounds.
+- `art.mjs`: the drawings on a street (five house designs, lots, pools, roundabouts, cars) as SVG symbols, colored by
+  custom properties. A house's design and paint follow from its street and lot, so they never change.
 - `fx.mjs`: synthesized sound, haptics, banners, floaters, count-ups and confetti (adapted from Slap's).
 - `style.css`: landscape phones, tablets and desktop. The streets and the score line are on the left; the plans, the
   turn and its buttons are on the right. `#rotate` in `index.html` covers the page in portrait.
-- `assets/`: cover art, the six action pictures in one sheet, and DM Sans, Jost and Fraunces (SIL Open Font
-  License, `assets/fonts/OFL.txt`).
+- `assets/`: `title.webp` (the cover painting, widened to landscape), `sky-*.webp` (its hills and palms as repeating
+  backdrops: day, gold and sunset for Classic, night for Blueprint), `tree.webp` (one per park built), `grain.webp`
+  (paper texture), the six action pictures in one sheet, and DM Sans, Jost and Fraunces (SIL Open Font License,
+  `assets/fonts/OFL.txt`).
+
+Inside a street every height is a share of that street's own height (`cqh` in `style.css`), so the same scene works on
+a phone, on a desktop, in the enlarged view and in the small boards on the score sheet.
 
 ## Bots
 
