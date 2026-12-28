@@ -71,13 +71,16 @@ const KEY = 'neighborhood.v1';
             const r = e.getBoundingClientRect(); if (!r.width) continue; // the zoom buttons are for small phones only
             if (r.left < a.left - 2 || r.right > a.right + 2 || r.top < a.top - 2 || r.bottom > a.bottom + 2) out.push(`off screen: ${e.className} ${e.dataset.a}`);
           }
-          for (const e of app.querySelectorAll('.guide h3,.guide p,.foot button,.scoreBadge b,.caption,.ticket small,.ticket strong,.peer b,.sign b,.pick,.mini,.steps b,.tally small,.estate span,footer button')) if (e.scrollWidth > e.clientWidth + 1) out.push(`cut off: ${e.textContent}`);
+          for (const e of app.querySelectorAll('.divider,.guide h3,.guide p,.foot button,.scoreBadge b,.caption,.ticket small,.ticket strong,.peer b,.sign b,.pick,.mini,.steps b,.tally small,.estate span,footer button')) if (e.scrollWidth > e.clientWidth + 1) out.push(`cut off: ${e.textContent}`);
           for (const e of app.querySelectorAll('.ticket strong,.ticket small,.ticket b')) { // Every goal number shows in full, clear of its neighbors.
             const box = e.closest('.ticket').getBoundingClientRect(), range = document.createRange(); range.selectNodeContents(e); const r = range.getBoundingClientRect();
             if (r.left < box.left - 1 || r.right > box.right + 1) out.push(`ticket cut off: ${e.textContent}`);
           }
           for (const e of app.querySelectorAll('.ticket div')) { const [i, b] = [...e.children].map(x => x.getBoundingClientRect()); if (b.left < i.right - 1) out.push(`ticket label overlaps: ${e.textContent}`); }
           for (const e of app.querySelectorAll('.turn *')) { const r = e.getBoundingClientRect(), p = e.closest('.turn').getBoundingClientRect(); if (r.height && r.bottom > p.bottom + 1) { out.push(`turn panel overflows: ${e.className} ${e.textContent.slice(0, 20)}`); break; } }
+          for (const e of document.querySelectorAll('.street')) for (const s of e.querySelectorAll('.sign > b,.parks')) for (const n of e.querySelectorAll('.house.built text')) { // Signs may cross a roof but never a number.
+            const a = s.getBoundingClientRect(), b = n.getBoundingClientRect(); if (a.left < b.right && b.left < a.right && a.bottom > b.top + b.height * .3) out.push(`sign over house ${n.textContent}`);
+          }
           const lots = [...app.querySelectorAll('.lots')].map(e => e.getBoundingClientRect().height); if (lots.some(v => v < 54)) out.push(`streets squeezed: ${lots}`);
           for (const e of app.querySelectorAll('.caption small')) if (e.getBoundingClientRect().height > parseFloat(getComputedStyle(e).fontSize) * 1.7) out.push(`caption wraps: ${e.textContent}`);
           return out;
@@ -153,7 +156,7 @@ const KEY = 'neighborhood.v1';
     await at('undo').click(); assert.equal(await score(), before); assert.equal((await t.read()).d.b.claims[i], 0);
     // every sheet opens and closes, by button, Escape and backdrop; the guide reopens where it was
     await page.setViewportSize({ width: 667, height: 375 }); await at('zoom 1').click(); await t.sheet('Cedar Drive'); await page.keyboard.press('Escape'); await page.setViewportSize(PHONE);
-    await at('history').click(); await t.sheet('Around the block'); await at('score 1').click(); await page.locator('.ledger').waitFor(); await at('close').first().click(); await t.sheet('Around the block'); await page.keyboard.press('Escape');
+    await at('history').click(); await t.sheet('Around the block'); await at('score 1').click(); await page.locator('.ledger').waitFor(); await t.fits('small boards on the score sheet'); await at('close').first().click(); await t.sheet('Around the block'); await page.keyboard.press('Escape');
     await at('pause').click(); await page.locator('.sheet [data-a="guide"]').click(); await page.locator('summary').first().click(); assert.equal(await page.locator('details').count(), 6);
     await page.keyboard.press('Escape'); await t.sheet('Game paused'); await page.mouse.click(20, 200); assert.equal(await page.locator('.sheet').count(), 0);
     await at('pause').click(); await page.locator('.sheet [data-a="sound"]').click(); assert.equal((await t.read()).sound, false);
@@ -186,11 +189,19 @@ const KEY = 'neighborhood.v1';
   }
 
   const sizes = [[568, 320], [667, 331], [667, 375], [740, 360], [750, 342], [844, 390], [915, 412], [932, 430], [1024, 768], [1180, 820], [1280, 720], [1366, 1024], [1440, 900], [1920, 1080]];
-  async function layouts(part) {
-    const t = await session({ isMobile: false }), { page } = t, bad = [];
+  // Simulating these games holds up every session's clock, so they are played once, before any page opens.
+  let boards; const busyBoards = () => boards ||= (() => {
     const wide = scene('bots', 14, stage('number'));
     wide.g.plans = [G.normal[0][0], G.normal[1][0], G.normal[2][4]]; wide.g.offer.forEach((c, i) => { c.next = [5, 3, 4][i]; }); // 1·1·1·1·1·1 and the longest labels
-    const scenes = { home: null, number: wide, fence: scene('bots', 17, stage('effect', 0), { layout: 1, variant: 2 }), worker: scene('bots', 10, stage('build', 3), { variant: 1 }), upgrade: scene('bots', 18, stage('effect', 5), { variant: 1 }), claim: (s => { s.g.offer.forEach(c => { c.next = 5; }); return s; })(scene('pass', 18, ready)), special: (s => { s.g.plans = [G.advanced[0][5], G.advanced[1][2], G.advanced[2][1]]; return s; })(scene('bots', 12, stage('number'), { variant: 2 })), handoff: (s => { s.g.pass = true; return s; })(scene('pass', 12, stage('number'))) };
+    // The narrowest labels there are: thirteen one-house estates in a row, every one used by a plan.
+    const singles = scene('bots', 14, stage('number'), { layout: 1 }), row = singles.d.b.rows[2];
+    row.forEach((_, c) => { row[c] = { n: c + 1, lock: 'ABC'[c % 3] }; }); singles.d.b.fences[2].fill(true);
+    const toggled = scene('pass', 12, (g, d) => d.stage === 'review' && d.toggle && d.placed[0] === 2 && G.action(g, d) === 1); // the longest step, with a button beside it
+    return { home: null, number: wide, singles, toggled, fence: scene('bots', 17, stage('effect', 0), { layout: 1, variant: 2 }), worker: scene('bots', 10, stage('build', 3), { variant: 1 }), upgrade: scene('bots', 18, stage('effect', 5), { variant: 1 }), claim: (s => { s.g.offer.forEach(c => { c.next = 5; }); return s; })(scene('pass', 18, ready)), special: (s => { s.g.plans = [G.advanced[0][5], G.advanced[1][2], G.advanced[2][1]]; return s; })(scene('bots', 12, stage('number'), { variant: 2 })), handoff: (s => { s.g.pass = true; return s; })(scene('pass', 12, stage('number'))) };
+  })();
+  async function layouts(part) {
+    const t = await session({ isMobile: false }), { page } = t, bad = [];
+    const scenes = busyBoards();
     for (const [name, s] of Object.entries(scenes)) {
       if (s) await t.load(s);
       for (const [width, height] of sizes.filter((_, i) => i % 2 === part)) { await page.setViewportSize({ width, height }); await t.fits(`${name} at ${width}x${height}`).catch(e => bad.push(`${e.message.split('\n')[0]}: ${e.actual}`)); if (s || width < 1000) await t.shot(`${name}-${width}x${height}`); }
@@ -221,6 +232,7 @@ const KEY = 'neighborhood.v1';
 
   const all = { solo, bots, pass, controls, keyboard, storage, upright, split, 'layouts 1': () => layouts(0), 'layouts 2': () => layouts(1), shelf };
   const only = process.argv.slice(2); // e.g. `node tests/neighborhood.browser.cjs layouts` runs just those sessions
+  if (!only.length || only.some(o => o.startsWith('layouts'))) { const t0 = Date.now(); busyBoards(); console.log(`boards ready (${Date.now() - t0} ms)`); }
   const results = await Promise.allSettled(Object.entries(all).filter(([name]) => !only.length || only.some(o => name.startsWith(o))).map(async ([name, run]) => { const t0 = Date.now(); try { await run(); console.log(`ok ${name} (${Date.now() - t0} ms)`); } catch (e) { console.error(`FAILED ${name}\n${e.stack}`); throw e; } }));
   await browser.close();
   if (results.some(r => r.status === 'rejected')) process.exitCode = 1; else console.log('The Neighborhood: all browser checks passed');

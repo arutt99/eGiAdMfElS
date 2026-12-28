@@ -1,6 +1,7 @@
 // The Neighborhood: screens, input, saves and the moments that dress them up. Rules live in engine.mjs.
 import * as G from './engine.mjs';
 import * as fx from './fx.mjs';
+import * as art from './art.mjs';
 
 const {range,copy,sum,boards,acts,streets,letters,rivals}=G;
 const $=s=>document.querySelector(s),app=$('#app'),layer=$('#layer');
@@ -77,9 +78,9 @@ function modal(){
 const sound=()=>btn('sound',ic(data.sound?'sound':'mute',20),'sound','Sound '+(data.sound?'on':'off'));
 function home(){
  const has=g&&!g.over;
- return '<div class="home"><div class="cover" role="img" aria-label="The Neighborhood. A golden dog in a red convertible outside a sunny bungalow."></div><a class="shelf" href="../../" aria-label="Back to game shelf">'+ic('back',22)+'</a><section class="lobby"><div class="divider">'+(has?modes[g.mode]+' · Round '+g.round:'Build the best three streets in town')+'</div>'+
- (has?btn('resume',ic('play')+' Resume game '+ic('next'),'primary wide heroBtn')+btn('new','New game','sub wide'):
- btn('setup solo',ic('home',23)+' Play solo '+ic('next',23),'primary wide heroBtn')+
+ return '<div class="home"><h1 class="cover">The Neighborhood</h1><a class="shelf" href="../../" aria-label="Back to game shelf">'+ic('back',22)+'</a><section class="lobby"><div class="divider">'+(has?modes[g.mode]+' · Round '+g.round:'Build the best three streets in town')+'</div>'+
+ (has?btn('resume',ic('play')+' Resume game','primary wide heroBtn')+btn('new','New game','sub wide'):
+ btn('setup solo',ic('home',23)+' Play solo','primary wide heroBtn')+
  '<div class="row">'+btn('setup bots',ic('bot')+' Vs. bots','sub')+btn('setup pass',ic('people')+' Pass &amp; play','sub')+'</div>')+
  '<footer>'+btn('guide',ic('book',19)+' How to play')+btn('records',ic('trophy',19)+' Records')+sound()+'</footer>'+
  (!canSave?'<small>Storage unavailable. Keep this window open to play.</small>':'')+'</section></div>';
@@ -111,7 +112,7 @@ function intro(){
   ['Build','Write the number on an empty house. Each street must <b>rise from left to right</b>. Gaps are fine.'],
   ['Fence','A group of 1–6 numbered houses between two fences is an <b>estate</b>. Finished estates score.'],
   ['Claim','The three <b>city plans</b> pay for sets of estates. The first to finish one earns more.']];
- return sheet('How a turn works','<div class="tips">'+tips.map(([t,x],i)=>'<div><i>'+(i+1)+'</i><h3>'+t+'</h3><p>'+x+'</p></div>').join('')+'</div>','Quick start',btn('guide','Full rules','plain')+btn('understood','Let’s build '+ic('next'),'primary'),'broad');
+ return sheet('How a turn works','<div class="tips">'+tips.map(([t,x],i)=>'<div>'+pic([4,5,0,3][i])+'<i>'+(i+1)+'</i><h3>'+t+'</h3><p>'+x+'</p></div>').join('')+'</div>','Quick start',btn('guide','Full rules','plain')+btn('understood','Let’s build '+ic('next'),'primary'),'broad');
 }
 function guide(){
  const z=boards[g&&screen==='game'?g.layout:setup?.layout||0],say=v=>v?'costs '+v+' point'+(v===1?'':'s'):'costs nothing';
@@ -129,15 +130,6 @@ function records(){
  const list=data.records;
  return sheet('Records',!list.length?'<div class="empty">'+ic('trophy',46)+'<h3>No scores yet</h3><p>Finish your first game to put it in the record book.</p></div>':'<div class="bigStat">'+ic('trophy',36)+'<b>'+Math.max(...list.map(r=>r.score))+'</b><span>Highest score · '+list.length+' games</span></div>'+list.slice(0,40).map(r=>'<div class="record"><div><b>'+h(r.name)+' · '+modes[r.mode]+'</b><small>'+h(r.detail)+' · '+new Date(r.date).toLocaleDateString()+'</small></div><strong>'+r.score+'</strong></div>').join(''),'Local record book');
 }
-const roofs=[['#d9573a','#b5412a'],['#2f7f86','#22626a'],['#e0a02e','#b97f1d'],['#4c6a92','#385176'],['#a4567a','#82405f']];
-// An empty lot is a pale outline. A numbered one is a painted house with its number on the front.
-function house(r,c,v,ghost){
- const [roof,edge]=roofs[(r*2+c*7+Math.floor(c/4))%5],text=v?v.n:ghost;
- return '<svg class="house '+(v?'built':ghost!=null?'ghost':'vacant')+'" viewBox="0 0 48 50" aria-hidden="true">'+
- '<path class="chimney" '+(v?'fill="'+edge+'" ':'')+'d="M34 4h6v12h-6z"/><path class="wall" d="M6 20h36v27H6z"/><path class="roof" '+(v?'fill="'+roof+'" ':'')+'d="M24 2 47 21l-2.6 3L24 8 3.6 24 1 21z"/><path class="gable" '+(v?'fill="'+roof+'" ':'')+'d="M24 5 42 20.500H6z"/>'+
- (text!=null?'<text x="'+(v?.ext?21:24)+'" y="41" text-anchor="middle">'+text+'</text>'+(v?.ext?'<text class="bis" x="38" y="33" text-anchor="middle">B</text>':''):'<path class="door" d="M20 33h8v14h-8z"/>')+'</svg>';
-}
-const pondArt=built=>'<svg class="pond '+(built?'built':'')+'" viewBox="0 0 34 14" aria-hidden="true"><path d="M8 1h9q4 0 6 1.500T29 3q4 1 4 5t-6 5H8Q1 13 1 7t7-6z"/>'+(built?'<path class="wave" d="M7 7q2.500-2.500 5 0t5 0 5 0 5 0"/>':'')+'</svg>';
 const plural=(n,word)=>n+' '+word+(n===1?'':'s');
 
 function street(b,r,live=true){
@@ -151,17 +143,19 @@ function street(b,r,live=true){
   const title=streets[r]+' lot '+(c+1)+(v?v.circle?', roundabout':', number '+v.n+(v.ext?' B':''):', empty')+(pool?', pool site':'');
   const ghost=!active||roundMode?null:lay?n:copies.length===1?row[copies[0][2]].n+'B':'?';
   let tile='<div class="yard '+(c===row.length-1?'last ':'')+(active?'legal ':'')+(v?'occupied ':'')+(mine?'mine ':'')+(isNew?'fresh ':'')+(live&&fresh?.estate.has(at)?'cheer ':'')+(live&&fresh?.fence===at?'newFence ':'')+(v?.lock?'locked ':'')+(done.has(c)?'complete ':'')+(b.fences[r][c]?'fenced ':'')+(lay&&a===2&&pool&&active?'bonus ':'')+(v?.circle?'traffic':'')+'">';
-  if(cut&&opts.some(x=>x[1]===c))tile+=btn('effect '+r+' '+c,ic('plus',14),'gap','Fence after lot '+c+' on '+streets[r]);
-  if(v?.circle)tile+='<div class="island">'+ic('circle',24)+'</div>';
-  else tile+=btn('lot '+r+' '+c,(pool?pondArt(!!v):'<i class="noPond"></i>')+(active&&roundMode?'<span class="island">'+ic('circle',24)+'</span>':house(r,c,v,ghost)),'tile'+(isNew&&fresh.pool?' splash':''),title,!active);
+  if(cut&&opts.some(x=>x[1]===c))tile+=btn('effect '+r+' '+c,'<i></i>'+ic('plus',14),'gap','Fence after lot '+c+' on '+streets[r]);
+  if(v?.circle)tile+='<div class="tile">'+art.roundabout()+'</div>';
+  else tile+=btn('lot '+r+' '+c,(pool?art.water(!!v):v?'<i class="path"></i>':'')+(active&&roundMode?'<span class="island">'+art.roundabout()+'</span>':v?art.house(r,c,v):ghost!=null?art.vacant()+art.ghost(ghost):art.vacant()),'tile'+(isNew&&fresh.pool?' splash':''),title,!active);
   return tile+'</div>';
  }).join('');
  // Every finished estate says what it is worth.
  const labels=groups.map(e=>{
   const pts=e.size<=6?G.price(b,e.size-1):0;
-  return '<div class="estate '+(e.lock?'used u'+letters.indexOf(e.lock):pts?'':'none')+'" style="left:'+e.l/row.length*100+'%;width:'+e.size/row.length*100+'%"><span>'+(e.lock?'<b class="seal">'+e.lock+'</b> ':'')+(e.size>2?'<i>'+e.size+' homes · </i>':'')+(e.size>1?plural(pts,'pt'):pts+(e.lock?'':'<u> '+(pts===1?'pt':'pts')+'</u>'))+'</span></div>';
+  return '<div class="estate '+(e.size===1?'one ':'')+(e.lock?'used u'+letters.indexOf(e.lock):pts?'':'none')+'" style="left:'+e.l/row.length*100+'%;width:'+e.size/row.length*100+'%"><span>'+(e.lock?'<b class="seal">'+e.lock+'</b> ':'')+(e.size>2?'<i>'+e.size+' homes · </i>':'')+(e.size>1?plural(pts,'pt'):pts+(e.lock?'':'<u> '+(pts===1?'pt':'pts')+'</u>'))+'</span></div>';
  }).join('');
- return '<div class="street '+(b.layout?'blue':'')+'">'+sign+'<div class="lots '+(cut?'cut ':'')+(live&&(roundMode||lay||ext)?'placing':'')+'">'+yards+labels+'</div></div>';
+ // Every park built puts another tree behind the houses.
+ const trees=range(b.parks[r]).map(i=>'<i class="tree'+(live&&fresh?.park===r&&i===b.parks[r]-1?' planted':'')+'" style="left:'+[24,71,47,90,8,58][i]+'%"></i>').join('');
+ return '<div class="street s'+r+(b.layout?' night':'')+'"><div class="lots '+(cut?'cut ':'')+(live&&(roundMode||lay||ext)?'placing':'')+'"><div class="view"></div>'+trees+'<div class="lawn"></div><div class="road">'+(live?art.car(r):'')+'</div>'+yards+labels+'</div>'+sign+'</div>';
 }
 function zoom(i){
  return sheet(streets[i],'<div class="magnify">'+street(d.b,i)+'</div><p class="hint">'+instruction()[0]+'. '+h(instruction()[1])+'</p>','Street view','','broad');
@@ -185,13 +179,13 @@ function tickets(){
   if(p.track){const now=Math.min(p.target,G.trackCount(b,p.track));goal='<strong class="trackGoal">'+G.short[p.track]+'</strong><span class="meter"><i style="width:'+(claimed?100:now/p.target*100)+'%"></i></span>'}
   else if(p.sizes.length>4)goal='<strong><span class="'+(met===p.sizes.length?'got':'')+'">'+p.sizes[0]+'</span><u>× '+p.sizes.length+(met?' · '+met+' done':'')+'</u></strong>';
   else goal='<strong>'+p.sizes.map((v,k)=>'<span class="'+(claimed||got[k]?'got':'')+'">'+v+'</span>').join('')+'</strong>';
-  return btn('plans '+i,'<div><i>'+letters[i]+'</i><b>'+(claimed?ic('check',13):'')+(claimed||G.worth(g,i))+'<u> pts</u></b></div>'+goal+(note?'<small>'+note+'</small>':''),'ticket t'+i+((claimed?' stamp':ready?' available':'')+(fresh?.claim===i?' stamped':'')),'Plan '+letters[i]+'. '+G.describe(p)+' '+(claimed?'Claimed for '+claimed+' points':G.worth(g,i)+' points'));
+  return btn('plans '+i,'<div><i>'+letters[i]+'</i><b>'+(claimed?ic('check',13):'')+(claimed||G.worth(g,i))+'<u> pts</u></b></div>'+goal+(note?'<small'+(claimed?' class="approved"':'')+'>'+note+'</small>':''),'ticket t'+i+((claimed?' stamp':ready?' available':'')+(fresh?.claim===i?' stamped':'')),'Plan '+letters[i]+'. '+G.describe(p)+' '+(claimed?'Claimed for '+claimed+' points':G.worth(g,i)+' points'));
  }).join('')+'</div>';
 }
 const nextUp=c=>'<small>Next: '+acts[c.next]+'</small>';
 function card(c,i,example=false){
  const canPick=!example&&(d.stage==='give'||G.combos(g,d,i).length>0);
- return btn('card '+i,'<b class="digit">'+c.n+'</b>'+pic(c.a)+'<div class="caption">'+acts[c.a]+(g.mode==='solo'?'':nextUp(c))+'</div>','card'+(!canPick&&!example?' dim':'')+(afterDraw?' dealt':''),c.n+' with '+acts[c.a],!canPick||roundMode);
+ return btn('card '+i,'<b class="digit">'+c.n+'</b>'+pic(c.a)+'<div class="caption">'+acts[c.a]+(g.mode==='solo'?'':nextUp(c))+'</div>','card k'+c.a+(!canPick&&!example?' dim':'')+(afterDraw?' dealt':''),c.n+' with '+acts[c.a],!canPick||roundMode);
 }
 // Solo: the number comes from one card and the action from another, so they are two rows of choices.
 function split(){
@@ -201,7 +195,7 @@ function split(){
   return btn((s==='number'?'card ':'swap ')+i,'<b class="digit">'+c.n+'</b>','num'+(on?' on':'')+(!can&&!on?' dim':'')+(afterDraw?' dealt':''),'Number '+c.n+(on?', chosen':''),!can||roundMode);
  }).join('')+'</div><h4>2 <span>Action</span></h4><div class="trio">'+g.offer.map((c,i)=>{
   const can=s==='action'&&G.combos(g,d,d.ni).some(x=>x.j===i);
-  return btn((can?'card ':'act ')+i,pic(c.a)+'<span class="caption">'+acts[c.a]+'</span>','act'+(can?' can':s==='action'?' dim':'')+(afterDraw?' dealt':''),'Action '+acts[c.a],!can||roundMode);
+  return btn((can?'card ':'act ')+i,pic(c.a)+'<span class="caption">'+acts[c.a]+'</span>','act k'+c.a+(can?' can':s==='action'?' dim':'')+(afterDraw?' dealt':''),'Action '+acts[c.a],!can||roundMode);
  }).join('')+'</div></div>';
 }
 const taker=()=>g.level?rivals[g.level].name:'the council';
@@ -231,7 +225,7 @@ function steps(){
  if(s==='build')text=['Then add a fence on any street','Then a park on the same street','Fills the pool if you build on one','Shift it by up to 2','Then copy a number next door','Then raise an estate price'][a];
  else if(now)text=['Optional','','','','Optional','Optional'][a];
  else if(a===3)text=home&&d.hire&&d.used!==false?'Hired. You have '+b.workers:'Not used';
- else if(d.used)text=a===1?streets[placed[0]]+' parks: '+plural(z.parks[placed[0]][b.parks[placed[0]]],'pt'):a===2?'Pools: '+plural(z.pool[b.pools],'pt'):a===0?'Added':a===4?'Built. Penalty −'+z.extension[b.extensions]:'Price raised';
+ else if(d.used)text=a===1?'Parks here: '+plural(z.parks[placed[0]][b.parks[placed[0]]],'pt'):a===2?'Pools: '+plural(z.pool[b.pools],'pt'):a===0?'Added':a===4?'Built. Penalty −'+z.extension[b.extensions]:'Price raised';
  else text=a===2&&!G.pond(b,...placed)?'No pool on this lot':a===1&&b.parks[placed[0]]===z.parks[placed[0]].length-1?'All parks built here':'Not used';
  if(s==='build'&&a===3&&b.workers>=9)text='All nine are hired';
  if(hiring&&d.delta===0)extra=btn('worker 0 '+(d.hire?0:1),d.hire?'Don’t hire':'Hire','mini');
@@ -239,7 +233,7 @@ function steps(){
  let action=now&&a===5?'':'<li class="'+(now?'now':s==='review'?d.used?'done':'off':'')+'">'+pic(a,'mark')+'<div><b>'+acts[a]+'</b><small>'+text+'</small></div>'+extra+'</li>';
  if(now&&a===5)action+='<li class="picker upgradeGrid">'+b.up.map((v,i)=>{const row=z.prices[i],own=G.estates(b).filter(e=>e.size===i+1).length;return btn('effect '+i,'<strong>'+(i+1)+'</strong><small>'+row[v]+(row[v+1]?' → '+row[v+1]+' pts':' pts, max')+'</small>'+(own?'<em>'+own+'</em>':''),'pick','Raise size '+(i+1)+(own?', you have '+own:''),!row[v+1])}).join('')+'</li>';
  const gift=g.mode==='solo'&&d.gi>=0&&s==='review'&&g.level?'<li class="aside">'+rivals[g.level].name+' gets '+acts[g.offer[d.gi].a]+'</li>':'';
- return '<ol class="steps">'+(hiring?action+house:house+action)+gift+'</ol>';
+ return '<ol class="steps">'+(hiring?action+house:house+action)+gift+'<li class="mural" aria-hidden="true">'+pic(a)+'</li></ol>';
 }
 function controls(){
  const s=d.stage,b=d.b,inst=instruction(),ready=s==='review'?availablePlans():[];
@@ -330,6 +324,7 @@ function result(){
  btn('history',ic('log')+' Review game','sub wide')+btn('again','Play again '+ic('next'),'primary wide')+btn('home','Main menu','plain wide')+'</div></div>';
 }
 function render(){
+ document.body.dataset.screen=screen==='home'?'home':g.over?'over':g.pass?'pass':'game';
  const was=app.contains(document.activeElement)?document.activeElement.dataset.a:null,y=app.scrollTop;
  app.innerHTML=screen==='home'?home():g.over?result():g.pass?passScreen():game();
  app.scrollTop=y;afterDraw=false;fresh=null;
@@ -453,6 +448,7 @@ document.addEventListener('click',e=>{
  }
 });
 window.addEventListener('pagehide',save);
+art.install();
 // Android can turn the screen for you, but only in full screen. Elsewhere the page just asks.
 const turn=$('#turnScreen');
 if(matchMedia('(pointer:coarse)').matches&&screenLock()&&document.documentElement.requestFullscreen){
