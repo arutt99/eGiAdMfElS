@@ -24,6 +24,9 @@ asks to be turned.
 
 ### Checked against the rulebook
 
+The game follows the newest rules: 63 construction cards and city plans A, B and C. The older edition has 81 cards and plans n°1 to
+n°3 with other sizes and rewards, so don't correct the deck or the plans from pictures or pages about that one.
+
 The rules, both score sheets, the card counts and every worked example in the rulebook are covered by the
 `rulebook` tests. The rulebook does not print these, so they are not confirmed: which number shares a card with
 which action, the rewards of the advanced plans, 12 of the 21 standard plans, and the solo rivals at levels 2, 3 and 5.
@@ -49,9 +52,17 @@ Solo has a personal-best mode and five rivals, who collect your leftover cards a
 ### The side panel
 
 The board comes first, so the panel takes about a quarter of the width. The city plans fold to one line of chips (letter,
-estate sizes with finished ones in green, `+` for an extra condition, or progress on a track). On large screens they start
+estate sizes with finished ones highlighted and circled, `+` for an extra condition, or progress on a track). On large screens they start
 open and the choice is kept in `data.foldPlans`; on phones they open over the turn and fold away with the next move.
 Under the cards, "Next round's actions" shows what each draw pile will bring. It is information, not a choice.
+
+Everything beside the board is made of the board's own parts, so the two read as one printed game: the pad's paper (`--sheet`),
+hexagon plan letters, slate house tags (`--roof`), scalloped values and the pen for whatever the player has done. Cards are
+stapled sheets of that paper with a printed number, a flat emblem in the action's color and the action on a street sign, and buttons
+are flat enamel signs. Dialogs use the same set. An action keeps one color and one emblem everywhere (`emblem()` in `art.mjs`, the same
+subjects as the pad's symbols); the paintings in `actions.webp` are only for scenery: the turn panel, the tips and the pass screen.
+Plans show both rewards where there is room, and their dialog draws each estate as a fenced row of roofs.
+Avoid plain white boxes, large corner radii and raised, glossy buttons.
 
 ### The board
 

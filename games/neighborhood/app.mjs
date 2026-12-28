@@ -27,6 +27,7 @@ const icons={
 const ic=(name,w=21)=>'<svg class="ico" aria-hidden="true" viewBox="0 0 24 24" width="'+w+'" height="'+w+'" fill="'+(['star','play','tree'].includes(name)?'currentColor':'none')+'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[name]+'"/></svg>';
 const btn=(act,text,cls='',label='',dis=false,pressed=null)=>'<button type="button" class="'+cls+'" data-a="'+h(act)+'" '+(label?'aria-label="'+h(label)+'" ':'')+(dis?'disabled ':'')+(pressed===null?'':'aria-pressed="'+pressed+'"')+'>'+text+'</button>';
 const pic=(a,cls='')=>'<span class="pic a'+a+' '+cls+'"></span>';
+const flat=(a,cls='')=>'<span class="pic flat '+cls+'">'+art.emblem(a)+'</span>'; // the printed emblem; pic() is the painting
 const modes={solo:'Solo',bots:'Vs. bots',pass:'Pass & play'},levels=['Easy','Standard','Expert'],botNames=['Frankie','Dot','Lou','Mae','Edgar'];
 const actsHelp=[
  'Add a fence between any two homes, even empty ones. Fill every lot between two fences to score the estate. Fences do not reset the numbers.',
@@ -119,7 +120,7 @@ function guide(){
  const section=(title,body)=>'<details><summary>'+title+'</summary>'+body+'</details>';
  return sheet('How to play','<p>Build three streets and score the most points. A good first move is a low number on the left, a high number on the right or an 8 near the middle.</p>'+
  section('One turn','<p><b>Solo</b> · Take a number from one card and an action from another. Give away the third, even if you skip the action.</p><p><b>Vs. bots or pass &amp; play</b> · Choose one whole card. The three small pictures under the cards are the actions that come up next round, so you can plan ahead. You can’t pick those yet. Everyone may use the same pair.</p><p>Place one number if you can. You can leave gaps and skip numbers. Numbers must strictly increase left to right on each street, even across a fence.</p><p>Actions are optional. Use Undo to change your mind before you end the turn. Under the streets is your score pad: values are crossed off as you pass them and the circled one counts.</p>')+
- section('Six actions',acts.map((a,i)=>'<div class="actionLine">'+pic(i)+'<div><b>'+a+'</b><p>'+actsHelp[i]+'</p></div></div>').join(''))+
+ section('Six actions',acts.map((a,i)=>'<div class="actionLine">'+flat(i)+'<div><b>'+a+'</b><p>'+actsHelp[i]+'</p></div></div>').join(''))+
  section('Estates &amp; plans','<p>Street ends already have fences. A group between two consecutive fences becomes a completed estate when it has no empty lots. Only sizes 1–6 earn points. The label under an estate shows its worth.</p><p>A plan showing <b>2 · 3 · 4</b> needs three different finished estates of those sizes. Tap the plans at the top to unfold them, then tap a plan after your action. Choose which estates to lock, then claim the reward. Locked estates still score but cannot be divided or reused. You can wait, or claim multiple plans in a turn.</p><p>First finishers in the same round all earn the high reward. Later claims earn the lower value. Your score includes a preview of this turn.</p>')+
  section('Solo scoring','<p>In Best mode you play for a record. A council claim lowers the reward for a plan. One or two workers earn '+z.rank[2]+', three earn '+z.rank[1]+' and four or more earn '+z.rank[0]+'.</p><p>In levels 1–5 your rival gets the leftover card every round. A fence ends a group. Other cards add homes, extensions add extra homes, and one or more upgrades multiply the whole group. The five most valuable groups score, plus card bonuses, worker rank and plans. Tap the rival’s score to see their rates and cards in order.</p><p>One plan check is hidden among the last 20 construction cards. The other two enter when the discard pile is shuffled. A check resolves before you play. Only your board can end a solo game.</p>')+
  section('Workers, permits &amp; ties','<p>You may shift by −2 to +2, staying within 0–17. Up to nine workers can be hired. The most workers earns '+z.rank[0]+' points, the next count '+z.rank[1]+', then '+z.rank[2]+'. No workers, no points.</p><p>If none of the printed numbers fit, take a permit refusal. You may use a worker to avoid it, but you don’t have to. The first refusal '+say(z.refusal[1])+', two cost '+z.refusal[2]+' in total and three cost '+z.refusal[3]+'. You can still claim plans.</p><p>The round ends the game when a player fills the board, claims all three plans or takes a third refusal. Highest total wins. More completed estates (of 1–6 homes) break ties, then players share victory.</p>')+
@@ -222,13 +223,13 @@ function tickets(){
   const note=claimed?'Claimed':ready?'Ready to claim':p.edge?'At street ends':p.row!=null?'On '+streets[p.row]:p.circles?'<span class="'+(rings>=p.circles?'met':'')+'">One street + '+p.circles+' '+ic('circle',10)+'</span>':p.pool&&p.ext?'Each: pool + B':p.pool?'Each with a pool':p.ext?'Each with '+(p.ext>1?p.ext+' Bs':'a B'):'';
   const goal=p.track?'<strong class="trackGoal">'+G.short[p.track]+'</strong><span class="meter"><i style="width:'+(claimed?100:now/p.target*100)+'%"></i></span>':
    '<strong>'+(p.sizes.length>4?one+'<u>× '+p.sizes.length+(met?' · '+met+' done':'')+'</u>':all.join(''))+'</strong>';
-  return btn('plans '+i,'<i>'+letters[i]+'</i><span class="goal">'+goal+(note?'<small'+(claimed?' class="approved"':'')+'>'+note+'</small>':'')+'</span><b>'+(claimed?ic('check',13):'')+(claimed||G.worth(g,i))+'<u> pts</u></b>','ticket t'+i+state,'Plan '+letters[i]+'. '+G.describe(p)+' '+(claimed?'Claimed for '+claimed+' points':G.worth(g,i)+' points'));
+  return btn('plans '+i,'<i>'+letters[i]+'</i><span class="goal">'+goal+(note?'<small'+(claimed?' class="approved"':'')+'>'+note+'</small>':'')+'</span><b>'+(claimed||G.worth(g,i))+'</b>'+(claimed?'':g.taken[i]?'<em class="gone">'+p.hi+'</em>':'<em>'+p.lo+'</em>'),'ticket t'+i+state,'Plan '+letters[i]+'. '+G.describe(p)+' '+(claimed?'Claimed for '+claimed+' points':G.worth(g,i)+' points'+(g.taken[i]?'':', '+p.lo+' if someone is first')));
  }).join('');
  return '<section class="plans'+(open?' open':'')+'"><button type="button" class="fold" data-a="fold" aria-expanded="'+open+'" aria-label="City plans'+(open?'':'. '+plans.map(({p,i,ready,claimed})=>letters[i]+': '+(claimed?'claimed.':(ready?'ready. ':'')+G.describe(p))).join(' '))+'">'+head+ic(open?'up':'down',16)+'</button>'+(open?'<div class="tickets">'+rows+'</div>':'')+'</section>';
 }
 function card(c,i,example=false){
  const canPick=!example&&(d.stage==='give'||G.combos(g,d,i).length>0);
- return btn('card '+i,'<b class="digit">'+c.n+'</b>'+pic(c.a)+'<div class="caption">'+acts[c.a]+'</div>','card k'+c.a+(!canPick&&!example?' dim':'')+(afterDraw?' dealt':''),c.n+' with '+acts[c.a],!canPick||roundMode);
+ return btn('card '+i,'<b class="digit">'+c.n+'</b>'+flat(c.a)+'<div class="caption">'+acts[c.a]+'</div>','card k'+c.a+(!canPick&&!example?' dim':'')+(afterDraw?' dealt':''),c.n+' with '+acts[c.a],!canPick||roundMode);
 }
 // Solo: the number comes from one card and the action from another, so they are two rows of choices.
 function split(){
@@ -238,11 +239,11 @@ function split(){
   return btn((s==='number'?'card ':'swap ')+i,'<b class="digit">'+c.n+'</b>','num'+(on?' on':'')+(!can&&!on?' dim':'')+(afterDraw?' dealt':''),'Number '+c.n+(on?', chosen':''),!can||roundMode);
  }).join('')+'</div><h4>2 <span>Action</span></h4><div class="trio">'+g.offer.map((c,i)=>{
   const can=s==='action'&&G.combos(g,d,d.ni).some(x=>x.j===i);
-  return btn((can?'card ':'act ')+i,pic(c.a)+'<span class="caption">'+acts[c.a]+'</span>','act k'+c.a+(can?' can':s==='action'?' dim':'')+(afterDraw?' dealt':''),'Action '+acts[c.a],!can||roundMode);
+  return btn((can?'card ':'act ')+i,flat(c.a)+'<span class="caption">'+acts[c.a]+'</span>','act k'+c.a+(can?' can':s==='action'?' dim':'')+(afterDraw?' dealt':''),'Action '+acts[c.a],!can||roundMode);
  }).join('')+'</div></div>';
 }
 // The back of the next card is face up, so everyone knows which action each column will bring.
-const upcoming=()=>'<div class="upcoming"><h4>Next round’s actions</h4>'+g.offer.map(c=>'<span>'+pic(c.next)+acts[c.next]+'</span>').join('')+'</div>';
+const upcoming=()=>'<div class="upcoming"><h4>Next round’s actions</h4>'+g.offer.map(c=>'<span>'+flat(c.next)+acts[c.next]+'</span>').join('')+'</div>';
 const taker=()=>g.level?rivals[g.level].name:'the council';
 function instruction(){
  const s=d.stage,a=G.action(g,d),b=d.b,solo=g.mode==='solo',n=G.number(g,d),z=boards[b.layout];
@@ -275,7 +276,7 @@ function steps(){
  if(s==='build'&&a===3&&b.workers>=9)text='All nine are hired';
  if(hiring&&d.delta===0)extra=btn('worker 0 '+(d.hire?0:1),d.hire?'Don’t hire':'Hire','mini');
  if(d.toggle&&s==='review')extra=btn('toggle',d.used?'Remove':'Add','mini');
- let action=now&&a===5?'':'<li class="'+(now?'now':s==='review'?d.used?'done':'off':'')+'">'+pic(a,'mark')+'<div><b>'+acts[a]+'</b><small>'+text+'</small></div>'+extra+'</li>';
+ let action=now&&a===5?'':'<li class="'+(now?'now':s==='review'?d.used?'done':'off':'')+'">'+flat(a,'mark')+'<div><b>'+acts[a]+'</b><small>'+text+'</small></div>'+extra+'</li>';
  if(now&&a===5)action+='<li class="picker upgradeGrid">'+b.up.map((v,i)=>{const row=z.prices[i],own=G.estates(b).filter(e=>e.size===i+1).length;return btn('effect '+i,'<strong>'+(i+1)+'</strong><small>'+row[v]+(row[v+1]?' → '+row[v+1]+' pts':' pts, max')+'</small>'+(own?'<em>'+own+'</em>':''),'pick','Raise size '+(i+1)+(own?', you have '+own:''),!row[v+1])}).join('')+'</li>';
  const gift=g.mode==='solo'&&d.gi>=0&&s==='review'&&g.level?'<li class="aside">'+rivals[g.level].name+' gets '+acts[g.offer[d.gi].a]+'</li>':'';
  return '<ol class="steps">'+(hiring?action+house:house+action)+gift+'<li class="mural" aria-hidden="true">'+pic(a)+'</li></ol>';
@@ -301,7 +302,7 @@ function planModal(i){
  let info='';
  if(!won&&p.track)info='<div class="bigStat"><b>'+G.trackCount(b,p.track)+' / '+p.target+'</b><span>Progress</span></div>';
  if(!won&&!p.track){
-  info='<div class="sizes">'+p.sizes.map(v=>'<strong>'+v+'</strong>').join('')+'</div><p class="hint">'+(sol?(d.stage!=='review'?'Finish your action to claim this plan.':'Choose the estates to lock. They keep scoring, but cannot be split or used again.'):'Each number is the size of one finished, fenced estate. Each estate may be used only once.')+'</p>';
+  info='<div class="sizes">'+p.sizes.map(v=>'<strong>'+art.estate(v)+v+'</strong>').join('')+'</div><p class="hint">'+(sol?(d.stage!=='review'?'Finish your action to claim this plan.':'Choose the estates to lock. They keep scoring, but cannot be split or used again.'):'Each number is the size of one finished, fenced estate. Each estate may be used only once.')+'</p>';
   info+=options.map(e=>btn('choose '+i+' '+e.id,'<b>'+e.size+'</b><span>'+streets[e.r]+' · '+(e.l===e.end?'lot '+(e.l+1):'lots '+(e.l+1)+'–'+(e.end+1))+'</span>'+(planPick.includes(e.id)?ic('check'):ic('plus')),'choice '+(planPick.includes(e.id)?'selected':''),'',!sol||d.stage!=='review'||!planPick.includes(e.id)&&!G.solution(b,p,planPick.concat(e.id)))).join('');
  }
  const claimable=!won&&sol&&d.stage==='review';
@@ -326,10 +327,10 @@ function rival(){
  let s=G.rivalScore(g,g.over?g.players[0]:d.b),def=rivals[g.level];
  return sheet(g.level?def.name+' · '+s.total+' pts':'The council',
  (g.level?'<div class="columns"><div>'+breakdown(['Plans · '+g.rivalClaims.join(' / '),'Parks','Pools','Workers + rank','Best five estates','Fences'],s.points)+'</div><div>'+
- '<h3>Card values</h3><div class="rates">'+acts.map((v,i)=>'<div>'+pic(i)+'<span>'+v+' × '+s.counts[i]+'<small>'+[def.rates[i]+' pts each',def.rates[i]+' pts each',def.rates[i]+' pts each',def.rates[i]+' + rank',def.rates[i]+' homes','×'+def.rates[i]+' estate'][i]+'</small></span></div>').join('')+'</div>'+
+ '<h3>Card values</h3><div class="rates">'+acts.map((v,i)=>'<div>'+flat(i)+'<span>'+v+' × '+s.counts[i]+'<small>'+[def.rates[i]+' pts each',def.rates[i]+' pts each',def.rates[i]+' pts each',def.rates[i]+' + rank',def.rates[i]+' homes','×'+def.rates[i]+' estate'][i]+'</small></span></div>').join('')+'</div>'+
  '<p>Competes for '+def.plans.split('').join(' &amp; ')+'. Each fence ends a group. Each upgrade makes the entire group worth ×'+def.rates[5]+' once.</p><h3>Estates</h3><p>'+ (s.sets.map((v,i)=>(i<5?'':'<s>')+v.n+' × '+v.x+' = '+v.score+(i<5?'':'</s>')).join(' &nbsp; · &nbsp; ')||'No groups yet.')+'</p></div></div>':
  '<p>The council takes one card each turn and scores no points. It competes for all three plans. Keep building to beat your personal best.</p><p>1–2 workers earn '+boards[g.layout].rank[2]+' points, 3 earn '+boards[g.layout].rank[1]+' and 4 or more earn '+boards[g.layout].rank[0]+'.</p>')+
- '<h3>Cards given · '+g.gifts.length+'</h3><div class="giftList">'+g.gifts.map((c,i)=>'<span class="'+(c.a===0?'dividerCard':'')+'">'+pic(c.a)+'<small>'+(i+1)+' · '+acts[c.a]+'</small></span>').join('')+'</div>'+(!g.over&&d.gi>=0?'<p>Next gift · <b>'+acts[g.offer[d.gi].a]+'</b>. This appears in the tally after your turn.</p>':''),'Solo · '+(g.level?'Level '+g.level:'Personal best'),'','broad');
+ '<h3>Cards given · '+g.gifts.length+'</h3><div class="giftList">'+g.gifts.map((c,i)=>'<span class="'+(c.a===0?'dividerCard':'')+'">'+flat(c.a)+'<small>'+(i+1)+' · '+acts[c.a]+'</small></span>').join('')+'</div>'+(!g.over&&d.gi>=0?'<p>Next gift · <b>'+acts[g.offer[d.gi].a]+'</b>. This appears in the tally after your turn.</p>':''),'Solo · '+(g.level?'Level '+g.level:'Personal best'),'','broad');
 }
 function historyModal(){
  let list=publicBoards();
