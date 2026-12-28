@@ -1,0 +1,15 @@
+{
+  "name": "I’m Out!",
+  "short_name": "I’m Out!",
+  "description": "A quick card-shedding game: match the top card or go one higher, and get out in time.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#071b3d",
+  "theme_color": "#071b3d",
+  "icons": [
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-180.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}

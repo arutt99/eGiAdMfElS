@@ -179,7 +179,7 @@
             overflow: hidden;
             box-shadow: 0 0 0 1px rgba(255, 255, 255, .1) inset, 0 8px 20px -8px rgba(0, 0, 0, .7);
         }
-        .game-icon svg { display: block; width: 100%; height: 100%; }
+        .game-icon svg, .game-icon img { display: block; width: 100%; height: 100%; }
         .game-body { min-width: 0; }
         .game-title { margin: 0; font: 700 1.08rem/1.2 var(--display); letter-spacing: -.015em; }
         .game-genre { margin: 2px 0 6px; color: var(--muted); font: 500 .8rem/1.3 var(--sans); }
@@ -288,7 +288,7 @@
                     <span class="brand-tag">Card &amp; dice games</span>
                 </div>
             </div>
-            <span class="chip-count">7 games · Free</span>
+            <span class="chip-count">8 games · Free</span>
         </div>
     </header>
 
@@ -317,10 +317,26 @@
 
         <div class="section-head">
             <h2 id="games-title">All games</h2>
-            <span>7 titles</span>
+            <span>8 titles</span>
         </div>
 
         <ul class="game-list" aria-labelledby="games-title">
+            <li>
+                <a class="game" href="games/im-out/" data-game="im-out">
+                    <span class="game-icon" aria-hidden="true"><img src="games/im-out/icon.webp" width="72" height="72" alt=""></span>
+                    <span class="game-body">
+                        <h3 class="game-title">I’m Out!<span class="recent-badge">· Last played</span></h3>
+                        <p class="game-genre">Card shedding</p>
+                        <p class="game-desc">Match the top card or go one higher, and get out before your hand costs you.</p>
+                        <span class="game-tags">
+                            <span class="tag"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.8a3.4 3.4 0 010 6.4M18 14.7c2 .7 3.2 2.5 3.5 5.3"/></svg>2–6 players</span>
+                            <span class="tag"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>10 min</span>
+                        </span>
+                    </span>
+                    <span class="btn-play">Play</span>
+                </a>
+            </li>
+
             <li>
                 <a class="game" href="games/neighborhood/" data-game="neighborhood">
                     <span class="game-icon" aria-hidden="true">
