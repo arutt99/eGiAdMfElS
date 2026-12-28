@@ -16,7 +16,7 @@ const icons={
  sound:'M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8m3-11q7 7 0 14',mute:'M3 9h4l5-5v16l-5-5H3zM16 9l6 6m0-6-6 6',
  x:'M5 5l14 14M19 5 5 19',back:'M14 5l-7 7 7 7',undo:'M4 10h10a6 6 0 1 1 0 12H9M10 4l-6 6 6 6',
  check:'M4 12l5 5L20 6',menu:'M3 6h18M3 12h18M3 18h18',
- plus:'M5 12h14M12 5v14',minus:'M5 12h14',help:'M9 9a3 3 0 1 1 4 3q-1 1-1 2m0 3v.1M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0',
+ down:'M5 9l7 7 7-7',up:'M5 16l7-7 7 7',plus:'M5 12h14M12 5v14',minus:'M5 12h14',help:'M9 9a3 3 0 1 1 4 3q-1 1-1 2m0 3v.1M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0',
  star:'M12 2l3 7 7 .6-5.4 4.8 1.6 7L12 18l-6.2 3.4 1.6-7L2 9.6 9 9z',
  circle:'M20 8a9 9 0 1 0 .5 7M20 3v6h-6M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
  tree:'M12 2 5 11h3l-5 6h18l-5-6h3zM12 17v5',
@@ -46,7 +46,7 @@ try{
  if(!data.g||!Array.isArray(data.undo)||!data.undo.every(u=>G.validDraft(data.g,u)))data.undo=[];
 }catch{}
 fx.enable(data.sound);
-let opener=null,g=data.g,d=data.d,screen='home',stack=[],setup=null,roundMode=false,planPick=[],tipTimer,afterDraw=false,fresh=null,keyboard=false;
+let opener=null,g=data.g,d=data.d,screen='home',stack=[],setup=null,roundMode=false,planPick=[],tipTimer,afterDraw=false,fresh=null,keyboard=false,plansOpen=false;
 function save(){
  data.g=g;data.d=d;
  try{localStorage.setItem(key,JSON.stringify(data));canSave=true}catch{if(canSave)toast('Storage unavailable. Keep this game open.');canSave=false}
@@ -118,9 +118,9 @@ function guide(){
  const z=boards[g&&screen==='game'?g.layout:setup?.layout||0],say=v=>v?'costs '+v+' point'+(v===1?'':'s'):'costs nothing';
  const section=(title,body)=>'<details><summary>'+title+'</summary>'+body+'</details>';
  return sheet('How to play','<p>Build three streets and score the most points. A good first move is a low number on the left, a high number on the right or an 8 near the middle.</p>'+
- section('One turn','<p><b>Solo</b> · Take a number from one card and an action from another. Give away the third, even if you skip the action.</p><p><b>Vs. bots or pass &amp; play</b> · Choose one whole card. The small “Next” label is the action that column will show next round. Everyone may use the same pair.</p><p>Place one number if you can. You can leave gaps and skip numbers. Numbers must strictly increase left to right on each street, even across a fence.</p><p>Actions are optional. Use Undo to change your mind before you end the turn. Under the streets is your score pad: values are crossed off as you pass them and the circled one counts.</p>')+
+ section('One turn','<p><b>Solo</b> · Take a number from one card and an action from another. Give away the third, even if you skip the action.</p><p><b>Vs. bots or pass &amp; play</b> · Choose one whole card. The three small pictures under the cards are the actions that come up next round, so you can plan ahead. You can’t pick those yet. Everyone may use the same pair.</p><p>Place one number if you can. You can leave gaps and skip numbers. Numbers must strictly increase left to right on each street, even across a fence.</p><p>Actions are optional. Use Undo to change your mind before you end the turn. Under the streets is your score pad: values are crossed off as you pass them and the circled one counts.</p>')+
  section('Six actions',acts.map((a,i)=>'<div class="actionLine">'+pic(i)+'<div><b>'+a+'</b><p>'+actsHelp[i]+'</p></div></div>').join(''))+
- section('Estates &amp; plans','<p>Street ends already have fences. A group between two consecutive fences becomes a completed estate when it has no empty lots. Only sizes 1–6 earn points. The label under an estate shows its worth.</p><p>A plan showing <b>2 · 3 · 4</b> needs three different finished estates of those sizes. Tap its ticket after your action. Choose which estates to lock, then claim the reward. Locked estates still score but cannot be divided or reused. You can wait, or claim multiple plans in a turn.</p><p>First finishers in the same round all earn the high reward. Later claims earn the lower value. Your score includes a preview of this turn.</p>')+
+ section('Estates &amp; plans','<p>Street ends already have fences. A group between two consecutive fences becomes a completed estate when it has no empty lots. Only sizes 1–6 earn points. The label under an estate shows its worth.</p><p>A plan showing <b>2 · 3 · 4</b> needs three different finished estates of those sizes. Tap the plans at the top to unfold them, then tap a plan after your action. Choose which estates to lock, then claim the reward. Locked estates still score but cannot be divided or reused. You can wait, or claim multiple plans in a turn.</p><p>First finishers in the same round all earn the high reward. Later claims earn the lower value. Your score includes a preview of this turn.</p>')+
  section('Solo scoring','<p>In Best mode you play for a record. A council claim lowers the reward for a plan. One or two workers earn '+z.rank[2]+', three earn '+z.rank[1]+' and four or more earn '+z.rank[0]+'.</p><p>In levels 1–5 your rival gets the leftover card every round. A fence ends a group. Other cards add homes, extensions add extra homes, and one or more upgrades multiply the whole group. The five most valuable groups score, plus card bonuses, worker rank and plans. Tap the rival’s score to see their rates and cards in order.</p><p>One plan check is hidden among the last 20 construction cards. The other two enter when the discard pile is shuffled. A check resolves before you play. Only your board can end a solo game.</p>')+
  section('Workers, permits &amp; ties','<p>You may shift by −2 to +2, staying within 0–17. Up to nine workers can be hired. The most workers earns '+z.rank[0]+' points, the next count '+z.rank[1]+', then '+z.rank[2]+'. No workers, no points.</p><p>If none of the printed numbers fit, take a permit refusal. You may use a worker to avoid it, but you don’t have to. The first refusal '+say(z.refusal[1])+', two cost '+z.refusal[2]+' in total and three cost '+z.refusal[3]+'. You can still claim plans.</p><p>The round ends the game when a player fills the board, claims all three plans or takes a third refusal. Highest total wins. More completed estates (of 1–6 homes) break ties, then players share victory.</p>')+
  section('Advanced play','<p>Mixed and Advanced allow up to two roundabouts. Put one on an empty lot to add two fences and start an independent run of numbers. One costs '+z.circle[1]+' points, two cost '+z.circle[2]+' in total. It replaces a lot and is never a house. You can add one before or after placing a number, even after a refusal.</p><p>Special plans may require a specific street, extensions, filled pools or progress on a track. The Blueprint neighborhood changes street lengths, pool sites and every scoring track. Your score sheet shows its values.</p>')+
@@ -207,21 +207,28 @@ function progress(b,p){
  }
  return {got:best,rings:spot};
 }
+// The city plans fold down to one line. On a large screen they stay open until folded, and that is remembered. On a
+// phone they open over the turn and fold away again with the next move.
+const roomy=matchMedia('(min-width:1000px) and (min-height:600px)'),unfolded=()=>roomy.matches?!data.foldPlans:plansOpen;
 function tickets(){
- return '<div class="tickets">'+g.plans.map((p,i)=>{
-  const b=d.b,claimed=b.claims[i],ready=!claimed&&G.solution(b,p),{got,rings}=progress(b,p),met=claimed?p.sizes.length:sum(got.map(Number));
+ const open=unfolded(),b=d.b,plans=g.plans.map((p,i)=>{
+  const claimed=b.claims[i],ready=!claimed&&!!G.solution(b,p),{got,rings}=progress(b,p),size=(v,k)=>'<span class="'+(claimed||got[k]?'got':'')+'">'+v+'</span>';
+  return {p,i,claimed,ready,rings,met:claimed?p.sizes.length:sum(got.map(Number)),now:p.track?Math.min(p.target,G.trackCount(b,p.track)):0,all:p.sizes.map(size),one:size(p.sizes[0],p.sizes.length-1),
+   state:(claimed?' stamp':ready?' available':'')+(fresh?.claim===i?' stamped':'')};
+ });
+ const head=open?'<b>City plans</b>':plans.map(({p,i,claimed,now,all,one,state})=>'<span class="chip t'+i+state+'"><i>'+letters[i]+'</i>'+
+  (claimed?ic('check',13):p.track?'<u>'+now+'/'+p.target+'</u>':new Set(p.sizes).size===1&&p.sizes.length>2?one+'<u>×'+p.sizes.length+'</u>':all.join(''))+(!claimed&&(p.edge||p.row!=null||p.circles||p.pool||p.ext)?'<u>+</u>':'')+'</span>').join('');
+ const rows=plans.map(({p,i,claimed,ready,rings,met,now,all,one,state})=>{
   const note=claimed?'Claimed':ready?'Ready to claim':p.edge?'At street ends':p.row!=null?'On '+streets[p.row]:p.circles?'<span class="'+(rings>=p.circles?'met':'')+'">One street + '+p.circles+' '+ic('circle',10)+'</span>':p.pool&&p.ext?'Each: pool + B':p.pool?'Each with a pool':p.ext?'Each with '+(p.ext>1?p.ext+' Bs':'a B'):'';
-  let goal;
-  if(p.track){const now=Math.min(p.target,G.trackCount(b,p.track));goal='<strong class="trackGoal">'+G.short[p.track]+'</strong><span class="meter"><i style="width:'+(claimed?100:now/p.target*100)+'%"></i></span>'}
-  else if(p.sizes.length>4)goal='<strong><span class="'+(met===p.sizes.length?'got':'')+'">'+p.sizes[0]+'</span><u>× '+p.sizes.length+(met?' · '+met+' done':'')+'</u></strong>';
-  else goal='<strong>'+p.sizes.map((v,k)=>'<span class="'+(claimed||got[k]?'got':'')+'">'+v+'</span>').join('')+'</strong>';
-  return btn('plans '+i,'<div><i>'+letters[i]+'</i><b>'+(claimed?ic('check',13):'')+(claimed||G.worth(g,i))+'<u> pts</u></b></div>'+goal+(note?'<small'+(claimed?' class="approved"':'')+'>'+note+'</small>':''),'ticket t'+i+((claimed?' stamp':ready?' available':'')+(fresh?.claim===i?' stamped':'')),'Plan '+letters[i]+'. '+G.describe(p)+' '+(claimed?'Claimed for '+claimed+' points':G.worth(g,i)+' points'));
- }).join('')+'</div>';
+  const goal=p.track?'<strong class="trackGoal">'+G.short[p.track]+'</strong><span class="meter"><i style="width:'+(claimed?100:now/p.target*100)+'%"></i></span>':
+   '<strong>'+(p.sizes.length>4?one+'<u>× '+p.sizes.length+(met?' · '+met+' done':'')+'</u>':all.join(''))+'</strong>';
+  return btn('plans '+i,'<i>'+letters[i]+'</i><span class="goal">'+goal+(note?'<small'+(claimed?' class="approved"':'')+'>'+note+'</small>':'')+'</span><b>'+(claimed?ic('check',13):'')+(claimed||G.worth(g,i))+'<u> pts</u></b>','ticket t'+i+state,'Plan '+letters[i]+'. '+G.describe(p)+' '+(claimed?'Claimed for '+claimed+' points':G.worth(g,i)+' points'));
+ }).join('');
+ return '<section class="plans'+(open?' open':'')+'"><button type="button" class="fold" data-a="fold" aria-expanded="'+open+'" aria-label="City plans'+(open?'':'. '+plans.map(({p,i,ready,claimed})=>letters[i]+': '+(claimed?'claimed.':(ready?'ready. ':'')+G.describe(p))).join(' '))+'">'+head+ic(open?'up':'down',16)+'</button>'+(open?'<div class="tickets">'+rows+'</div>':'')+'</section>';
 }
-const nextUp=c=>'<small>Next: '+acts[c.next]+'</small>';
 function card(c,i,example=false){
  const canPick=!example&&(d.stage==='give'||G.combos(g,d,i).length>0);
- return btn('card '+i,'<b class="digit">'+c.n+'</b>'+pic(c.a)+'<div class="caption">'+acts[c.a]+(g.mode==='solo'?'':nextUp(c))+'</div>','card k'+c.a+(!canPick&&!example?' dim':'')+(afterDraw?' dealt':''),c.n+' with '+acts[c.a],!canPick||roundMode);
+ return btn('card '+i,'<b class="digit">'+c.n+'</b>'+pic(c.a)+'<div class="caption">'+acts[c.a]+'</div>','card k'+c.a+(!canPick&&!example?' dim':'')+(afterDraw?' dealt':''),c.n+' with '+acts[c.a],!canPick||roundMode);
 }
 // Solo: the number comes from one card and the action from another, so they are two rows of choices.
 function split(){
@@ -234,6 +241,8 @@ function split(){
   return btn((can?'card ':'act ')+i,pic(c.a)+'<span class="caption">'+acts[c.a]+'</span>','act k'+c.a+(can?' can':s==='action'?' dim':'')+(afterDraw?' dealt':''),'Action '+acts[c.a],!can||roundMode);
  }).join('')+'</div></div>';
 }
+// The back of the next card is face up, so everyone knows which action each column will bring.
+const upcoming=()=>'<div class="upcoming"><h4>Next round’s actions</h4>'+g.offer.map(c=>'<span>'+pic(c.next)+acts[c.next]+'</span>').join('')+'</div>';
 const taker=()=>g.level?rivals[g.level].name:'the council';
 function instruction(){
  const s=d.stage,a=G.action(g,d),b=d.b,solo=g.mode==='solo',n=G.number(g,d),z=boards[b.layout];
@@ -247,7 +256,7 @@ function instruction(){
  if(s==='build')return ['Tap a yellow lot',a===3&&b.workers<9?'Or change the number first.':'Numbers rise from left to right.'];
  if(s==='effect')return a===0?['Tap a + to add a fence','Between any two lots, on any street.']:a===4?['Tap a yellow lot to extend','Copies the number next door. Penalty: −'+z.extension[b.extensions+1]+' in total.']:['Raise an estate size','Tap it on the pad or below.'];
  const ready=availablePlans();
- return ready.length?['Plan '+ready.map(i=>letters[i]).join(' & ')+' is ready','Claim now, or end your turn and wait.']:['All set','Undo to change anything, or end your turn.'];
+ return ready.length?['Plan '+ready.map(i=>letters[i]).join(' & ')+' is ready','Claim now, or end your turn and wait.']:['All set','Undo, or end your turn.'];
 }
 function availablePlans(){return [0,1,2].filter(i=>!d.b.claims[i]&&G.solution(d.b,g.plans[i]))}
 // What happened, or will happen, with the chosen house and action.
@@ -261,7 +270,7 @@ function steps(){
  if(s==='build')text=['Then add a fence on any street','Then a park on the same street','Fills the pool if you build on one','Shift it by up to 2','Then copy a number next door','Then raise an estate price'][a];
  else if(now)text=['Optional','','','','Optional','Optional'][a];
  else if(a===3)text=home&&d.hire&&d.used!==false?'Hired. You have '+b.workers:'Not used';
- else if(d.used)text=a===1?'Parks here: '+plural(z.parks[placed[0]][b.parks[placed[0]]],'pt'):a===2?'Pools: '+plural(z.pool[b.pools],'pt'):a===0?'Added':a===4?'Built. Penalty −'+z.extension[b.extensions]:'Price raised';
+ else if(d.used)text=a===1?'Parks: '+plural(z.parks[placed[0]][b.parks[placed[0]]],'pt'):a===2?'Pools: '+plural(z.pool[b.pools],'pt'):a===0?'Added':a===4?'Built. Penalty −'+z.extension[b.extensions]:'Price raised';
  else text=a===2&&!G.pond(b,...placed)?'No pool on this lot':a===1&&b.parks[placed[0]]===z.parks[placed[0]].length-1?'All parks built here':'Not used';
  if(s==='build'&&a===3&&b.workers>=9)text='All nine are hired';
  if(hiring&&d.delta===0)extra=btn('worker 0 '+(d.hire?0:1),d.hire?'Don’t hire':'Hire','mini');
@@ -273,11 +282,11 @@ function steps(){
 }
 function controls(){
  const s=d.stage,b=d.b,inst=instruction(),ready=s==='review'?availablePlans():[];
- const body=s==='number'&&g.mode==='solo'||s==='action'?split():s==='number'||s==='give'?'<div class="hand">'+g.offer.map((c,i)=>card(c,i)).join('')+'</div>'+art.pen:steps();
+ const body=s==='number'&&g.mode==='solo'||s==='action'?split():s==='number'||s==='give'?'<div class="hand">'+g.offer.map((c,i)=>card(c,i)).join('')+(g.mode==='solo'?'':upcoming())+'</div>'+art.pen:steps();
  let foot;
  if(roundMode)foot=btn('cancelCircle','Cancel','sub');
- else if(s==='number'&&G.canRefuse(g,d))foot=btn('refuse','Take refusal '+(b.refused+1)+' of 3','primary');
- else if(s==='effect')foot=btn('skip','Skip '+acts[G.action(g,d)].toLowerCase(),'sub');
+ else if(s==='number'&&G.canRefuse(g,d))foot=btn('refuse','Take refusal '+(b.refused+1)+'&nbsp;of&nbsp;3','primary');
+ else if(s==='effect')foot=btn('skip','Skip','sub','Skip '+acts[G.action(g,d)].toLowerCase());
  else foot=(ready.length?btn('plans '+ready[0],'Claim '+letters[ready[0]],'gold'):'')+btn('finish',(s==='review'&&G.finished(b)?'Finish game':'End turn'),'primary','',s!=='review');
  return '<div class="turn"><div class="guide" aria-live="polite"><h3>'+inst[0]+'</h3><p>'+h(inst[1])+'</p></div>'+body+'</div><div class="foot">'+btn('undo',ic('undo',19)+'<span>Undo</span>','tool','Undo',!data.undo.length&&!roundMode)+(g.variant&&b.circles<2&&!roundMode?btn('circle',ic('circle',19)+'<span>Roundabout</span>','tool','Add a roundabout'):'')+foot+'</div>';
 }
@@ -390,7 +399,7 @@ function doMove(cmd,...args){
  const prior=copy(d),before=G.score(g,d.b,publicBoards()).total,old=marks();
  if(!G.step(g,d,cmd,...args)){fx.play('refuse');toast('That move is unavailable.');return}
  const what=fresh=changes(prior,cmd,args),gain=G.score(g,d.b,publicBoards()).total-before;
- data.undo.push(prior);roundMode=false;clear();save();render();
+ data.undo.push(prior);roundMode=plansOpen=false;clear();save();render();
  fx.lift();
  const after=what.after||0;
  if(what.pen)fx.playPen(what.pen,0);
@@ -400,14 +409,14 @@ function doMove(cmd,...args){
  fx.haptic(cmd==='claim'?'success':cmd==='refuse'?'error':['lot','effect'].includes(cmd)?'medium':'light');
  if(cmd==='claim')fx.banner('Plan '+letters[args[0]]+' claimed','+'+d.b.claims[args[0]]+' points');
  if(gain){
-  const from=$('.sign .hit,.yard.cheer,.yard.fresh,.ticket.stamped')||$('.turn'),box=from.getBoundingClientRect();
+  const from=$('.sign .hit,.yard.cheer,.yard.fresh,.stamped')||$('.turn'),box=from.getBoundingClientRect();
   fx.floater((gain>0?'+':'−')+Math.abs(gain),{x:box.x+box.width/2,y:box.y+box.height/2},$('.scoreBadge'),gain<0);fx.bump($('.scoreBadge'));
  }
 }
 function nextTurn(){
  if(!G.commit(g,d))return;
  if(!g.turn)g.before=copy(g.players);
- data.undo=[];roundMode=false;clear();
+ data.undo=[];roundMode=plansOpen=false;clear();
  if(g.over){
   const best=G.standings(g)[0],p=g.mode==='pass'?best:G.score(g,g.players[0]);
   const detail=boards[g.layout].name+(g.mode==='solo'?(g.level?' · '+rivals[g.level].name:' · Best'):g.mode==='bots'?' · '+levels[g.skill]:' · '+g.players.length+' players');
@@ -454,11 +463,12 @@ document.addEventListener('click',e=>{
   case 'start':return g&&!g.over?push('replace'):start();
   case 'replace':return start();
   case 'again':setup=copy(data.prefs);return start();
-  case 'home':screen='home';fx.clear();roundMode=false;clear();save();render();return;
+  case 'home':screen='home';fx.clear();roundMode=plansOpen=false;clear();save();render();return;
   case 'resume':screen='game';afterDraw=true;fx.play('deal');render();return;
   case 'reveal':g.pass=false;fx.play('deal');save();afterDraw=true;render();return;
-  case 'undo':if(roundMode)roundMode=false;else if(data.undo.length)d=data.undo.pop();fx.lift();fx.play('undo');fx.haptic();save();render();return;
-  case 'circle':case 'cancelCircle':roundMode=!roundMode;render();return;
+  case 'undo':plansOpen=false;if(roundMode)roundMode=false;else if(data.undo.length)d=data.undo.pop();fx.lift();fx.play('undo');fx.haptic();save();render();return;
+  case 'fold':if(roomy.matches){data.foldPlans=!data.foldPlans;save()}else plansOpen=!plansOpen;render();return;
+  case 'circle':case 'cancelCircle':plansOpen=false;roundMode=!roundMode;render();return;
   case 'card':return doMove(d.stage==='number'?'number':d.stage==='action'?'action':'give',i);
   case 'swap':{ // Solo: choose another number instead
    const last=data.undo.at(-1);
@@ -485,6 +495,7 @@ document.addEventListener('click',e=>{
   case 'commit':return nextTurn();
  }
 });
+roomy.addEventListener('change',()=>{if(screen==='game')render()});
 window.addEventListener('pagehide',save);
 art.install();
 // Android can turn the screen for you, but only in full screen. Elsewhere the page just asks.

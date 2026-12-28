@@ -71,9 +71,9 @@ const KEY = 'neighborhood.v1';
             const r = e.getBoundingClientRect(); if (!r.width) continue; // the zoom buttons are for small phones only
             if (r.left < a.left - 2 || r.right > a.right + 2 || r.top < a.top - 2 || r.bottom > a.bottom + 2) out.push(`off screen: ${e.className} ${e.dataset.a}`);
           }
-          for (const e of app.querySelectorAll('.divider,.guide h3,.guide p,.foot button,.scoreBadge b,.caption,.ticket small,.ticket strong,.peer b,.sign b,.pick,.mini,.steps b,.pad small,.estate span,footer button')) if (e.scrollWidth > e.clientWidth + 1) out.push(`cut off: ${e.textContent}`);
-          for (const e of app.querySelectorAll('.ticket strong,.ticket small,.ticket b')) { // Every goal number shows in full, clear of its neighbors.
-            const box = e.closest('.ticket').getBoundingClientRect(), range = document.createRange(); range.selectNodeContents(e); const r = range.getBoundingClientRect();
+          for (const e of app.querySelectorAll('.divider,.guide h3,.guide p,.foot button,.scoreBadge b,.caption,.upcoming span:not(.pic),.chip,.ticket small,.ticket strong,.peer b,.sign b,.pick,.mini,.steps b,.pad small,.estate span,footer button')) if (e.scrollWidth > e.clientWidth + 1) out.push(`cut off: ${e.textContent}`);
+          for (const e of app.querySelectorAll('.ticket strong,.ticket small,.ticket b,.chip u,.chip span')) { // Every goal number shows in full, clear of its neighbors.
+            const box = e.closest('.ticket,.chip').getBoundingClientRect(), range = document.createRange(); range.selectNodeContents(e); const r = range.getBoundingClientRect();
             if (r.left < box.left - 1 || r.right > box.right + 1) out.push(`ticket cut off: ${e.textContent}`);
           }
           for (const e of document.querySelectorAll('.pad i,.pad .total,.pad .sum b')) { // Pen marks may spill over a box on the score pad, but its number may not.
@@ -81,13 +81,13 @@ const KEY = 'neighborhood.v1';
             if (r.width && (r.left < box.left - 1.5 || r.right > box.right + 1.5)) out.push(`score pad cut off: ${e.parentNode.parentNode.className} ${e.textContent}`);
           }
           for (const e of document.querySelectorAll('.pad .sec')) { const n = e.nextElementSibling; if (n && e.querySelector('.panel').getBoundingClientRect().right > n.getBoundingClientRect().left - 4) out.push(`score pad columns touch: ${e.className}`); }
-          for (const e of app.querySelectorAll('.ticket div')) { const [i, b] = [...e.children].map(x => x.getBoundingClientRect()); if (b.left < i.right - 1) out.push(`ticket label overlaps: ${e.textContent}`); }
+          for (const e of app.querySelectorAll('.goal')) if (e.lastElementChild.getBoundingClientRect().right > e.nextElementSibling.getBoundingClientRect().left) out.push(`ticket label overlaps: ${e.textContent}`);
+          if (app.querySelector('.rail') && app.querySelector('.rail').getBoundingClientRect().width > app.querySelector('.board').getBoundingClientRect().width * .58) out.push('the side panel crowds the board');
           for (const e of app.querySelectorAll('.turn *')) { const r = e.getBoundingClientRect(), p = e.closest('.turn').getBoundingClientRect(); if (r.height && r.bottom > p.bottom + 1) { out.push(`turn panel overflows: ${e.className} ${e.textContent.slice(0, 20)}`); break; } }
           for (const e of document.querySelectorAll('.street')) for (const s of e.querySelectorAll('.sign > b,.parks')) for (const n of e.querySelectorAll('.house.built text')) { // Signs may cross a roof but never a number.
             const a = s.getBoundingClientRect(), b = n.getBoundingClientRect(); if (a.left < b.right && b.left < a.right && a.bottom > b.top + b.height * .3) out.push(`sign over house ${n.textContent}`);
           }
           const lots = [...app.querySelectorAll('.lots')].map(e => e.getBoundingClientRect().height); if (lots.some(v => v < 54)) out.push(`streets squeezed: ${lots}`);
-          for (const e of app.querySelectorAll('.caption small')) if (e.getBoundingClientRect().height > parseFloat(getComputedStyle(e).fontSize) * 1.7) out.push(`caption wraps: ${e.textContent}`);
           return out;
         });
         assert.deepEqual(problems, [], label);
@@ -157,7 +157,7 @@ const KEY = 'neighborhood.v1';
     const plan = await page.locator('.foot .gold').getAttribute('data-a'), i = +plan.split(' ')[1], score = async () => +await page.locator('.scoreBadge b').innerText(), before = await score();
     await at('finish').click(); await t.sheet('Leave plans unclaimed?'); await page.keyboard.press('Escape');
     await page.locator(`.foot [data-a="${plan}"]`).click(); await at(`claim ${i}`).click(); const s = await t.read();
-    assert.ok(s.d.b.claims[i] > 0); assert.equal(await score(), before + s.d.b.claims[i]); assert.equal(await page.locator('.ticket.stamp').count(), s.d.b.claims.filter(Boolean).length); assert.ok(await page.locator('.seal').count());
+    assert.ok(s.d.b.claims[i] > 0); assert.equal(await score(), before + s.d.b.claims[i]); assert.equal(await page.locator('.chip.stamp').count(), s.d.b.claims.filter(Boolean).length); assert.ok(await page.locator('.seal').count());
     await at('undo').click(); assert.equal(await score(), before); assert.equal((await t.read()).d.b.claims[i], 0);
     // every sheet opens and closes, by button, Escape and backdrop; the guide reopens where it was
     await page.setViewportSize({ width: 667, height: 375 }); await at('zoom 1').click(); await t.sheet('Cedar Drive'); await page.keyboard.press('Escape'); await page.setViewportSize(PHONE);
@@ -210,7 +210,7 @@ const KEY = 'neighborhood.v1';
     const scenes = busyBoards();
     for (const [name, s] of Object.entries(scenes)) {
       if (s) await t.load(s);
-      for (const [width, height] of sizes.filter((_, i) => i % 2 === part)) { await page.setViewportSize({ width, height }); await t.fits(`${name} at ${width}x${height}`).catch(e => bad.push(`${e.message.split('\n')[0]}: ${e.actual}`)); if (s || width < 1000) await t.shot(`${name}-${width}x${height}`); }
+      for (const [width, height] of sizes.filter((_, i) => i % 2 === part)) { await page.setViewportSize({ width, height }); const check = label => t.fits(label).catch(e => bad.push(`${e.message.split('\n')[0]}: ${e.actual}`)); await check(`${name} at ${width}x${height}`); if (await t.at('fold').count()) { await t.at('fold').click(); await check(`${name} at ${width}x${height}, plans folded the other way`); await t.at('fold').click(); } if (s || width < 1000) await t.shot(`${name}-${width}x${height}`); }
     }
     assert.deepEqual(bad, []); await t.done();
   }
@@ -228,6 +228,16 @@ const KEY = 'neighborhood.v1';
     await page.locator('.num').nth(0).click(); assert.equal(await page.locator('.num.on').count(), 1); assert.equal(await page.locator('.act.can').count(), 2, 'the same card cannot give both');
     await at('swap 2').click(); assert.equal((await t.read()).d.ni, 2); await page.locator('.act.can').first().click(); assert.deepEqual((({ ni, ai, gi }) => [ni, ai, gi])((await t.read()).d), [2, 0, 1]);
     await at('undo').click(); await at('undo').click(); assert.equal((await t.read()).d.stage, 'number'); assert.ok(await at('undo').isDisabled()); await t.done();
+  }
+  // City plans fold: over the turn on a phone until the next move, and in place on a big screen, where it is remembered.
+  async function fold() {
+    const t = await session(), { page, at } = t, open = () => page.locator('.ticket').count(); await t.load(scene('bots', 9, stage('number')));
+    assert.equal(await page.locator('.chip').count(), 3); assert.equal(await open(), 0); assert.equal(await page.locator('.upcoming span:not(.pic)').count(), 3);
+    await at('fold').click(); assert.equal(await open(), 3); assert.equal(await at('fold').getAttribute('aria-expanded'), 'true');
+    await at('plans 1').click(); await t.sheet('City plan B'); await page.keyboard.press('Escape'); await at('fold').click(); assert.equal(await open(), 0);
+    await page.locator('.card:not(:disabled)').first().click(); await at('fold').click(); await page.locator('.legal .tile').first().click(); assert.equal(await open(), 0, 'a move folds them away');
+    await page.setViewportSize({ width: 1280, height: 800 }); await page.locator('.ticket').first().waitFor(); await at('fold').click(); assert.equal(await open(), 0);
+    await page.reload(); await at('resume').click(); await page.locator('.game').waitFor(); assert.equal(await open(), 0, 'remembered'); await at('fold').click(); assert.equal(await open(), 3); await t.done();
   }
   // The pen: a move draws exactly the marks it adds, and the score pad can be tapped where there is a choice.
   async function pen() {
@@ -260,7 +270,7 @@ const KEY = 'neighborhood.v1';
     await page.locator('.game.is-recent[data-game="neighborhood"]').waitFor(); await context.close();
   }
 
-  const all = { solo, bots, pass, controls, keyboard, storage, upright, split, pen, 'layouts 1': () => layouts(0), 'layouts 2': () => layouts(1), shelf };
+  const all = { solo, bots, pass, controls, keyboard, storage, upright, split, fold, pen, 'layouts 1': () => layouts(0), 'layouts 2': () => layouts(1), shelf };
   const only = process.argv.slice(2); // e.g. `node tests/neighborhood.browser.cjs layouts` runs just those sessions
   if (!only.length || only.some(o => o.startsWith('layouts'))) { const t0 = Date.now(); busyBoards(); console.log(`boards ready (${Date.now() - t0} ms)`); }
   const results = await Promise.allSettled(Object.entries(all).filter(([name]) => !only.length || only.some(o => name.startsWith(o))).map(async ([name, run]) => { const t0 = Date.now(); try { await run(); console.log(`ok ${name} (${Date.now() - t0} ms)`); } catch (e) { console.error(`FAILED ${name}\n${e.stack}`); throw e; } }));

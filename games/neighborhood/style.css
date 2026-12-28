@@ -12,7 +12,7 @@
  --badge:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cg fill='%23fbf2d6'%3E%3Ccircle cx='32.5' cy='20.0' r='6.500'/%3E%3Ccircle cx='28.8' cy='28.8' r='6.500'/%3E%3Ccircle cx='20.0' cy='32.5' r='6.500'/%3E%3Ccircle cx='11.2' cy='28.8' r='6.500'/%3E%3Ccircle cx='7.5' cy='20.0' r='6.500'/%3E%3Ccircle cx='11.2' cy='11.2' r='6.500'/%3E%3Ccircle cx='20.0' cy='7.5' r='6.500'/%3E%3Ccircle cx='28.8' cy='11.2' r='6.500'/%3E%3Ccircle cx='20' cy='20' r='14'/%3E%3C/g%3E%3C/svg%3E");--badge2:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cg fill='%23ffd83d'%3E%3Ccircle cx='32.5' cy='20.0' r='6.500'/%3E%3Ccircle cx='28.8' cy='28.8' r='6.500'/%3E%3Ccircle cx='20.0' cy='32.5' r='6.500'/%3E%3Ccircle cx='11.2' cy='28.8' r='6.500'/%3E%3Ccircle cx='7.5' cy='20.0' r='6.500'/%3E%3Ccircle cx='11.2' cy='11.2' r='6.500'/%3E%3Ccircle cx='20.0' cy='7.5' r='6.500'/%3E%3Ccircle cx='28.8' cy='11.2' r='6.500'/%3E%3Ccircle cx='20' cy='20' r='14'/%3E%3C/g%3E%3C/svg%3E");--hex:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M20 1 37 10.500v19L20 39 3 29.500v-19z' fill='%23fbf2d6'/%3E%3C/svg%3E");--hex2:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M20 1 37 10.500v19L20 39 3 29.500v-19z' fill='%23ffd83d'/%3E%3C/svg%3E");
  --head:Fraunces,Georgia,serif;--sign:Jost,Arial,sans-serif;
  --t:env(safe-area-inset-top,0px);--r:env(safe-area-inset-right,0px);--l:env(safe-area-inset-left,0px);--bt:env(safe-area-inset-bottom,0px);--H:100vh;
- --rail:clamp(228px,34vw,400px);--gap:8px;--shadow:0 2px 0 #0002,0 4px 10px #1a0a0366
+ --rail:clamp(196px,26vw,340px);--gap:8px;--shadow:0 2px 0 #0002,0 4px 10px #1a0a0366
 }
 @supports (height:100dvh){:root{--H:100dvh}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -161,7 +161,7 @@ button .ring{opacity:.62}
 .extensions,.refusals,.roundabouts{--tile:#c8432a}
 .panel{position:relative;min-width:0;min-height:0;display:flex;flex-direction:column;align-items:center;padding:1.5cqh max(1px,.4cqw) 2cqh;border-radius:min(5cqh,9px);background:var(--tile);box-shadow:inset 0 0 0 1px #2c3a3626}
 .sym{flex:none;width:17cqh;height:17cqh;margin-top:-3cqh;filter:drop-shadow(0 1px 1px #0005)}
-.pad small{font:700 max(8px,min(6cqh,1.500cqw))/1.1 var(--sign);color:#143c37;white-space:nowrap}.extensions small,.refusals small,.roundabouts small{color:#fff3dc}
+.pad small{font:700 max(8px,min(6cqh,1.500cqw))/1.1 var(--sign);color:#143c37;white-space:nowrap}.extensions small,.refusals small,.roundabouts small{color:#fff3dc}.pad .refusals small{font-size:max(7px,min(5.4cqh,1.35cqw));letter-spacing:-.02em}
 .pad i{position:relative;display:grid;place-items:center;border-radius:28%;background:#fbf2d6}
 .cells{flex:1;min-height:0;align-self:stretch;margin-top:1cqh;display:grid;grid-auto-rows:minmax(0,1fr);gap:1.6cqh max(1px,.4cqw);justify-items:center}
 .cells i{width:min(100%,2em);height:100%}
@@ -192,23 +192,31 @@ button .ring{opacity:.62}
 .scoreBadge{background:var(--sun);color:var(--ink);box-shadow:inset 0 -3px 0 #d99a17,inset 0 1.5px 0 #fff8,0 3px 7px #1a0a0380}.bar .scoreBadge small{color:#6d4a00}
 .peer .ico{display:block}
 
-/* City plans are tickets with a punched, colored stub. */
-.tickets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.ticket{--k:var(--a);position:relative;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto;justify-items:center;align-items:center;gap:2px;min-height:66px;padding:0 4px 4px;border-radius:9px;background:var(--card);box-shadow:var(--shadow);overflow:hidden}
-.t1{--k:var(--b)}.t2{--k:var(--c)}
-.ticket div{display:flex;align-items:center;justify-content:space-between;width:calc(100% + 8px);padding:2px 7px 3px 6px;color:#fff;background:var(--k);border-bottom:2px dotted var(--card)}
-.ticket div>i{font:700 15px/1 var(--sign)}
-.ticket b{display:flex;align-items:center;gap:2px;font:700 15px/1 var(--sign)}.ticket b u{font-size:11px;opacity:.85;white-space:pre}
-.ticket strong{max-width:100%;display:flex;align-items:center;justify-content:center;gap:2px;font:700 13px/1 var(--sign);white-space:nowrap}
-.ticket strong span{flex:0 1 auto;min-width:0;width:18px;height:20px;padding-top:4px;display:grid;place-items:center;background:#e6dcc2;clip-path:polygon(0 36%,50% 0,100% 36%,100% 100%,0 100%);font-size:13px}
-.ticket .got{background:var(--good);color:#fff}
-.ticket strong u{font-size:11px;margin-left:2px}
-.ticket small{font:400 10px/1.1 DM,sans-serif;white-space:nowrap}
+/* City plans: one line of chips that unfolds into tickets with a colored stub. */
+.plans{position:relative;min-width:0}
+.t0{--k:var(--a)}.t1{--k:var(--b)}.t2{--k:var(--c)}
+.fold{width:100%;height:32px;gap:4px;color:#fff}.fold>.ico{margin-right:-2px}
+.fold>b{flex:1;text-align:left;padding-left:2px;font:700 15px/1 var(--sign)}
+.chip{flex:1 1 auto;min-width:0;height:100%;display:flex;align-items:center;justify-content:center;gap:1px;padding-right:3px;border-radius:7px;overflow:hidden;background:var(--card);color:var(--ink);box-shadow:var(--shadow);font:700 12px/1 var(--sign)}
+.chip>i{align-self:stretch;flex:none;width:15px;margin-right:2px;display:grid;place-items:center;background:var(--k);color:#fff;font-size:13px}
+.chip span,.ticket strong span{flex:0 1 auto;min-width:0;width:14px;height:17px;padding-top:4px;display:grid;place-items:center;background:#e6dcc2;clip-path:polygon(0 36%,50% 0,100% 36%,100% 100%,0 100%)}
+.plans .got{background:var(--good);color:#fff}
+.chip .ico{color:var(--good);stroke-width:3.5}
+.chip.available,.ticket.available{background:#ffe58f;box-shadow:0 0 0 2.5px var(--sun),0 0 14px 3px #ffcb3d80;animation:glow 1.4s ease-in-out infinite alternate}
+.chip.stamp,.ticket.stamp{background:#dff0d6}
+.tickets{display:grid;gap:5px;position:absolute;z-index:12;top:100%;left:-5px;right:-5px;padding:5px;border-radius:12px;background:#2a140bf2;box-shadow:0 10px 22px 4px #1a0a03b3;animation:unfold .16s ease-out}
+.ticket{width:100%;min-height:44px;gap:8px;justify-content:flex-start;padding:0 9px 0 0;border-radius:9px;background:var(--card);box-shadow:var(--shadow);overflow:hidden;text-align:left}
+.ticket>i{align-self:stretch;flex:none;width:26px;display:grid;place-items:center;color:#fff;background:var(--k);border-right:2px dotted var(--card);font:700 16px/1 var(--sign)}
+.goal{flex:1;min-width:0;display:grid;gap:3px;justify-items:start}
+.ticket b{display:flex;align-items:center;gap:2px;font:700 17px/1 var(--sign)}.ticket b u{font-size:11px;color:var(--soft);white-space:pre}
+.ticket strong{max-width:100%;display:flex;align-items:center;gap:2px;font:700 14px/1 var(--sign);white-space:nowrap}
+.ticket strong span{width:20px;height:21px;padding-top:5px;font-size:13px}
+.ticket strong u{font-size:12px;margin-left:3px}
+.ticket small{font:400 11px/1.1 DM,sans-serif;white-space:nowrap}
 .met{color:var(--good);font-weight:700}
-.meter{display:block;width:80%;height:7px;border-radius:4px;background:#e6dcc2;overflow:hidden;box-shadow:inset 0 1px 2px #0003}.meter i{display:block;height:100%;background:var(--good)}
-.ticket.available{background:#ffe58f;box-shadow:0 0 0 2.5px var(--sun),0 0 14px 3px #ffcb3d80;animation:glow 1.4s ease-in-out infinite alternate}
-.ticket.stamp{background:#dff0d6}.ticket.stamp div{opacity:.8}
-.ticket .approved{color:#1d7a43;font:700 10.5px/1.1 var(--sign);letter-spacing:.6px;text-transform:uppercase;border:1.500px solid;border-radius:3px;padding:0 4px;rotate:-4deg}
+.meter{display:block;width:90%;height:7px;border-radius:4px;background:#e6dcc2;overflow:hidden;box-shadow:inset 0 1px 2px #0003}.meter i{display:block;height:100%;background:var(--good)}
+.ticket.stamp>i{opacity:.8}
+.ticket .approved{color:#1d7a43;font:700 10.5px/1.1 var(--sign);letter-spacing:.6px;text-transform:uppercase}
 
 /* The hand lies straight on the table. Each action has its own color. */
 .k0{--k:#cb4025}.k1{--k:#39792f}.k2{--k:#0b7c9b}.k3{--k:#2b459a}.k4{--k:#c13a67}.k5{--k:#6c3f9c}
@@ -217,14 +225,19 @@ button .ring{opacity:.62}
 .pic{position:relative;overflow:hidden;container-type:size;display:block;aspect-ratio:1;flex:none;border-radius:8px}
 .pic:before{content:'';position:absolute;inset:0;background:url("assets/actions.webp") var(--x,0%) var(--y,0%) / 200% 300% no-repeat;transform:scale(1.015)}
 .a1,.a3,.a5{--x:100%}.a2,.a3{--y:50%}.a4,.a5{--y:100%}
-.hand,.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;min-height:0}
+.hand,.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;min-height:0}.hand{grid-template-rows:minmax(0,1fr) auto;max-height:430px}
 .card,.num,.act{border-radius:9px;background:url("assets/paper.webp") 50%/420px,#fffaf0;background-blend-mode:soft-light;box-shadow:0 1px 0 1px #d9cba9,0 3px 0 1px #b9a988,0 6px 12px 2px #1a0a03a6;overflow:hidden;min-height:0}
 .card,.act{padding:4px}
 .card{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;grid-template-rows:auto minmax(0,1fr) auto;gap:0;max-height:370px;margin-bottom:5px}
 .digit{font:700 clamp(30px,3.5vw,46px)/1.05 var(--sign);letter-spacing:-1px}
 .card .pic,.act .pic{aspect-ratio:auto;border-radius:6px 6px 0 0;width:100%;height:100%;min-height:0}
 .card .pic:before,.act .pic:before,.mural .pic:before{inset:auto;left:50%;top:50%;width:max(100cqw,100cqh);aspect-ratio:1;transform:translate(-50%,-50%) scale(1.02)}
-.caption{width:100%;border-radius:0 0 7px 7px;background:var(--k);color:#fff;font:700 14px/1.15 var(--sign);padding:4px 2px 5px;white-space:nowrap}.caption small{font:400 10.5px/1.2 DM,sans-serif;color:#ffffffe0}
+.caption{width:100%;border-radius:0 0 7px 7px;background:var(--k);color:#fff;font:700 clamp(12px,1.66vw,14px)/1.15 var(--sign);padding:4px 2px 5px;white-space:nowrap}
+/* What the draw piles show next. Plain text on the table, so it doesn't look like a choice. */
+.upcoming{grid-column:1/-1;display:grid;grid-template-columns:subgrid;gap:3px 0;margin-top:-1px}
+.upcoming h4{grid-column:1/-1;font-size:11px;letter-spacing:.3px;text-transform:none;color:#f3ddc0}
+.upcoming span:not(.pic){min-width:0;display:flex;align-items:center;justify-content:center;gap:3px;color:#ecd2ae;font:700 clamp(10px,1.36vw,11.5px)/1 var(--sign);white-space:nowrap}
+.upcoming .pic{width:clamp(15px,2.1vw,18px);border-radius:4px;opacity:.85}
 .dim{filter:brightness(.62) saturate(.55);box-shadow:0 1px 0 1px #d9cba9}
 .split{display:grid;grid-template-rows:auto minmax(34px,.8fr) auto minmax(50px,1.5fr);gap:4px;min-height:0;max-height:430px;padding-bottom:5px}
 .split h4{display:flex;align-items:center;gap:5px;font-size:11px;letter-spacing:.3px;text-transform:none;color:#f3ddc0}
@@ -236,7 +249,7 @@ button .ring{opacity:.62}
 .steps li{flex:none;display:flex;align-items:center;gap:10px;padding:5px 9px 5px 5px;border-radius:11px;background:var(--card);box-shadow:var(--shadow);min-height:0}
 .steps li.now{background:#ffe58f;box-shadow:0 0 0 2px var(--sun),0 3px 10px #1a0a0380}.steps li.done{background:#dff0d6}.steps li.off{background:#e9e3d2}.steps li.off b{color:var(--soft)}
 .steps .mark{flex:none;width:clamp(34px,4.4vw,50px);height:clamp(34px,4.4vw,50px);border-radius:9px;display:grid;place-items:center;background-color:#fff;box-shadow:inset 0 0 0 1.5px #17393c26;font:700 clamp(20px,2.4vw,27px)/1 var(--sign)}
-.steps li>div{flex:1;min-width:0}.steps b{display:block;font:700 15px/1.2 var(--sign)}.steps small{font-size:12px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.steps li>div{flex:1;min-width:0}.steps b{display:block;font:700 15px/1.2 var(--sign)}.steps small{font-size:12px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.steps li:not(.picker) small{white-space:normal}
 .mini{flex:none;min-height:34px;padding:0 11px 3px;border-radius:9px;background:var(--card);box-shadow:inset 0 -3px 0 #d8ccae,0 0 0 1.5px #17393c2e;font:700 13px var(--sign)}
 .steps li.picker{display:grid;padding:0 0 3px;background:none;box-shadow:none;gap:5px;min-height:0}
 .steps .aside{background:none;box-shadow:none;padding:0 5px;font-size:12px;color:#f3ddc0}
@@ -248,7 +261,7 @@ button .ring{opacity:.62}
 .pick em{position:absolute;top:3px;right:3px;min-width:15px;height:15px;border-radius:8px;background:var(--good);color:#fff;font:700 10px/15px var(--sign)}
 .pick.active{background:var(--sun);box-shadow:inset 0 -3px 0 #c98a10,0 2px 5px #1a0a0380}.pick:disabled{filter:brightness(.62) saturate(.55)}
 
-.foot{display:flex;gap:7px;min-height:44px}
+.foot{display:flex;flex-wrap:wrap;gap:7px;min-height:44px}.foot>button{min-height:44px}.foot>.gold{order:-1;flex-basis:100%!important}
 .foot>.primary,.foot>.sub,.foot>.gold{flex:1;padding:6px 8px 9px;white-space:nowrap}.foot>.primary:disabled{padding-bottom:6px}
 .tool{flex:none;flex-direction:column;gap:1px;min-width:46px;padding:0 5px;border-radius:12px;color:#fff;background:#2a140bd9;box-shadow:inset 0 0 0 1.5px #ffffff33}
 .tool:disabled{opacity:.45}.tool span{font:700 10px/1 var(--sign)}
@@ -318,6 +331,7 @@ details{border-bottom:1px solid var(--line);padding-bottom:10px}summary{cursor:p
 @keyframes rise{from{transform:translateY(20px);opacity:.3}}
 @keyframes deal{from{opacity:0;transform:translate(24px,30px) rotate(7deg)}}
 @keyframes raise{from{transform:scaleY(0)}}
+@keyframes unfold{from{transform:translateY(-8px);opacity:0}}
 @keyframes write{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
 @keyframes draw{from{stroke-dashoffset:1.06}}
 @keyframes beckon{to{filter:brightness(1.14) saturate(.7)}}
@@ -341,31 +355,32 @@ details{border-bottom:1px solid var(--line);padding-bottom:10px}summary{cursor:p
  .estate span{font-size:14px;border-radius:4px}.seal{font-size:13px}
  .gap .ico{width:30px;height:30px;padding:5px}
  .bar,.bar button{height:50px}.bar small{font-size:12px;line-height:14px;max-width:120px}.bar b{font-size:24px;line-height:24px}.scoreBadge,.peer{padding:0 18px}
- .tickets{gap:10px}.ticket{min-height:108px;padding:0 8px 9px}.ticket div{width:calc(100% + 16px);padding:5px 12px 6px 11px}.ticket div>i{font-size:20px}.ticket b{font-size:20px}.ticket b u{font-size:13px}
- .ticket strong{gap:4px}.ticket strong span{width:24px;height:27px;font-size:16px;padding-top:6px}.ticket .trackGoal{font-size:16px}.ticket small{font-size:12px}.ticket .approved{font-size:13px;padding:1px 7px}
+ .fold{height:40px}.fold>b{font-size:19px}.chip{font-size:15px;border-radius:9px}.chip>i{width:24px;font-size:17px;margin-right:4px}.chip span{width:18px;height:21px;padding-top:5px}
+ .tickets{position:static;padding:0;gap:8px;background:none;box-shadow:none;animation:none}.ticket{min-height:52px;padding-right:14px;gap:12px}.ticket>i{width:34px;font-size:20px}.ticket b{font-size:21px}.ticket b u{font-size:13px}
+ .ticket strong{gap:4px}.ticket strong span{width:24px;height:26px;font-size:16px;padding-top:6px}.ticket .trackGoal{font-size:16px}.ticket small{font-size:12.5px}
  .turn{padding:4px 0;gap:12px}.guide h3{font-size:24px}.guide p{font-size:15px}
- .card,.act{padding:6px}.caption{font-size:17px;padding:7px 2px 8px}.caption small{font-size:12.5px}.split{gap:7px}.split h4{font-size:14px}.act .caption{font-size:16px}
+ .card,.act{padding:6px}.caption{font-size:clamp(15px,1.3vw,17px);padding:7px 2px 8px}.upcoming h4{font-size:14px}.upcoming span:not(.pic){font-size:14px}.upcoming .pic{width:26px}.split{gap:7px}.split h4{font-size:14px}.act .caption{font-size:16px}
  .steps{gap:10px}.steps li{padding:9px 13px 9px 9px;gap:13px}.steps b{font-size:18px}.steps small{font-size:14px}.steps .aside{font-size:14px}.pick{min-height:56px}.pick strong{font-size:23px}.pick small{font-size:13px}.mini{min-height:40px;font-size:15px}
- .foot{min-height:52px}.foot>button{font-size:18px}.tool{min-width:58px;padding:0 9px}.tool span{font-size:12px}
+ .foot,.foot>button{min-height:52px}.foot>button{font-size:18px}.tool{min-width:58px;padding:0 9px}.tool span{font-size:12px}
  .sheet h2{font-size:26px}
 }
 @media(max-height:430px){.sheet .eyebrow{display:none}.sheet header{padding:5px 8px 5px 20px}.roundBtn{width:40px;height:40px}.inside{padding-top:11px}.fields{gap:10px 24px}.pinned{padding:7px 20px}}
 @media(max-width:900px){.estate i{display:none}}
 /* ---------- small phones ---------- */
+@media(max-width:800px){.steps li{gap:7px;padding-right:6px}.mini{padding:0 7px 3px}.chip{font-size:11px;padding-right:2px}.chip>i{width:13px;font-size:12px;margin-right:1px}.chip span{width:12px}}
 @media(max-width:740px){
  .zoomBtn{display:inline-flex}.pad small{display:none}.game{gap:6px 8px}:root{--gap:6px}
  .estate{padding:0 1px}.estate span{font-size:10px}.seal{font-size:9px}
- .ticket{padding:0 3px 4px}.ticket div{width:calc(100% + 6px)}.ticket strong{gap:1px}.ticket strong span{width:16px}.ticket small{font-size:9px}.ticket b u{display:none}.ticket strong u{font-size:10px}.ticket .trackGoal{font-size:12px}
  .bar small{max-width:58px}.scoreBadge,.peer{padding:0 7px;min-width:44px}.navIcon{width:34px}
- .caption{font-size:12.5px}.caption small{font-size:9.5px}.act .caption{font-size:11.5px}.hand,.trio{gap:5px}
+ .caption{font-size:12.5px}.act .caption{font-size:11.5px}.hand,.trio{gap:5px}
  .foot{gap:5px}.foot>.primary,.foot>.sub,.foot>.gold{font-size:14px;padding:4px}.tool{min-width:38px;padding:0 3px}.tool span{font-size:9px;letter-spacing:-.2px}
- .gap .ico{width:20px;height:20px;padding:3px}.steps li{gap:7px;padding-right:6px}.mini{padding:0 7px}
+ .gap .ico{width:20px;height:20px;padding:3px}
  .columns{gap:14px}.tips{gap:8px}.tips div{padding:9px}.tips p{font-size:12.5px}
  footer{gap:8px}footer button{font-size:13px;gap:4px;padding:0 3px}.row .sub{font-size:14px;gap:5px}
 }
 @media(max-width:600px){.estate.used:not(.one) span{padding:0 1px;font-size:9px}.estate:not(.one) .seal{margin-right:2px;padding:1px 2px}.parks{gap:0}.parks em{width:1.48em;height:1.6em}footer{gap:2px}footer button{font-size:12.5px;gap:3px;padding:0 2px;flex:none}footer .ico{width:16px}footer .sound{width:36px}.row .ico,.estate u{display:none}}
 @media(max-height:372px){
- .bar{height:34px}.bar button{height:34px}.ticket{min-height:60px;gap:1px}.guide p{display:none}.steps .mark{width:30px;height:30px;font-size:18px}.turn{gap:4px}.foot{min-height:38px}.foot>button{min-height:38px}
+ .bar{height:34px}.bar button{height:34px}.fold{height:28px}.ticket{min-height:38px}.upcoming{gap:2px 0}.guide p{display:none}.steps .mark{width:30px;height:30px;font-size:18px}.turn{gap:4px}.foot,.foot>button{min-height:38px}
  .steps{gap:4px}.steps li{padding-top:3px;padding-bottom:3px}.pick{min-height:36px}.pick strong{font-size:17px}.pick small{font-size:10px}.tips p{line-height:1.3}.tips .pic{height:0;margin-bottom:0}.tips i{position:static;margin-top:8px}
  .sheet header{padding:6px 10px 6px 16px}.pinned{padding:6px 16px}
 }
