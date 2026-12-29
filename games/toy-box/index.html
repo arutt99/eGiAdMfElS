@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#142040">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Toy Box: a two-player battle of toys against Bolt the bot. Build a path to the rival fort or hold the ground around the medals.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Toy Box">
+<title>Toy Box</title>
+<link rel="icon" href="icon.webp" type="image/webp">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="assets/fonts/nunito.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
+<linearGradient id="mint" x2="0" y2="1"><stop stop-color="#ffffb3"/><stop offset=".55" stop-color="#ffcf36"/><stop offset="1" stop-color="#ff921e"/></linearGradient>
+<linearGradient id="ice" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".6" stop-color="#a7edff"/><stop offset="1" stop-color="#55c2ff"/></linearGradient>
+<symbol id="coin" viewBox="0 0 42 44">
+<circle cx="21" cy="23" r="19" fill="#aa5714" stroke="#6f3918" stroke-width="2"/>
+<circle cx="21" cy="20" r="18.6" fill="url(#mint)" stroke="#884716" stroke-width="1.7"/>
+<circle cx="21" cy="20" r="14" fill="#ed9411" stroke="#ffeb6f" stroke-width="1.4"/>
+<path d="M21 6L25.4 15 35 16.5 28 23 29.7 33 21 28.4 12.3 33 14 23 7 16.5 16.6 15Z" stroke-linejoin="round" stroke="#b56511" stroke-width="2.2" fill="#fffa89"/>
+<path d="M21 7L21 21 9 17 17 16Z" fill="#fffde2"/><path d="M21 21L28.3 31 21 27 13.5 31Z" fill="#ffd337"/>
+<path d="M6 13Q10 5 20 4" stroke="white" opacity=".94" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+</symbol></defs></svg>
+<div id="app">
+<header>
+<a class="round" id="home" href="../../" title="Back to game shelf" aria-label="Back to game shelf"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8 M5 9.500V21h14V9.500 M10 21v-6h4v6"/></svg></a>
+<button id="mark" data-act="new" aria-label="Toy Box, new game"><svg viewBox="0 0 239 78" aria-hidden="true">
+<g transform="rotate(-4,117,34)" stroke-linejoin="round" text-anchor="middle" font-size="51" font-weight="1000" letter-spacing="-2">
+<g fill="#09132d" stroke="#09132d" stroke-width="13" transform="translate(0 5)"><text x="61" y="55">TOY</text><text x="176" y="55">BOX</text></g>
+<g fill="white" stroke="#fff6d8" stroke-width="13"><text x="61" y="55">TOY</text><text x="176" y="55">BOX</text></g>
+<g stroke="#341e42" stroke-width="9" paint-order="stroke" transform="translate(0 3)"><text fill="#da5b1a" x="61" y="55">TOY</text><text x="176" fill="#2674c9" y="55">BOX</text></g>
+<g stroke-width="1.7"><text fill="url(#mint)" stroke="#ffda52" x="61" y="55">TOY</text><text fill="url(#ice)" stroke="#bef5ff" x="176" y="55">BOX</text></g>
+</g></svg></button>
+<button id="terrain" data-act="new"></button>
+<nav id="tools" aria-label="Game"></nav>
+</header>
+<main>
+<section id="seat0" class="seat" aria-label="You"></section>
+<section id="seat1" class="seat" aria-label="Bolt"></section>
+<div id="frame">
+<div id="board">
+<div id="mat"></div><div id="zones"></div><div id="pieces"></div>
+</div>
+</div>
+</main>
+<footer>
+<div id="bar"></div>
+<div id="shelf"><div id="hand"></div><div id="reserve"></div></div>
+</footer>
+</div>
+<div id="toast" role="status"></div>
+<dialog id="popup" aria-labelledby="sheetTitle"><div id="sheet" tabindex="-1"></div></dialog>
+<script type="module" src="app.mjs"></script>
+</body>
+</html>
