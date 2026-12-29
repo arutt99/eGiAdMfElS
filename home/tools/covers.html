@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- The eight box covers on the home page. Render with: node home/tools/covers.cjs -->
+<!-- The nine box covers on the home page. Render with: node home/tools/covers.cjs -->
 <meta charset="utf-8">
 <style>
 @font-face{font-family:Lilita;src:url(../../games/slap/assets/fonts/lilita-one-latin.woff2)}
@@ -7,6 +7,7 @@
 @font-face{font-family:Alegreya;font-weight:700;src:url(../../games/fishing/assets/fonts/alegreya-bold.woff2)}
 @font-face{font-family:Fraunces;font-weight:100 900;src:url(../../games/neighborhood/assets/fonts/fraunces.woff)}
 @font-face{font-family:Caprasimo;src:url(../fonts/caprasimo.woff2)}
+@font-face{font-family:Nunito;font-weight:100 1000;src:url(../../games/toy-box/assets/fonts/nunito.woff)}
 body{margin:0;display:flex;flex-wrap:wrap;gap:20px;background:#333}
 .c{position:relative;width:640px;height:800px;overflow:hidden;flex:none}
 .c>*{position:absolute}
@@ -36,11 +37,22 @@ body{margin:0;display:flex;flex-wrap:wrap;gap:20px;background:#333}
 
 #shady-tricks .t{top:22px;font:700 116px/.82 Alegreya;color:#f7c65a;letter-spacing:-2px;text-shadow:0 5px 0 #6b4310,0 14px 34px #000}
 #tidebound .t{top:56px;font:900 104px/1 Fraunces;letter-spacing:-4px;color:#fff6de;text-shadow:0 5px 0 #0a4d63}
+#toy-box{background:repeating-conic-gradient(from 6deg at 50% 58%,#ffffff1c 0 10deg,transparent 10deg 20deg),radial-gradient(circle at 50% 56%,#7fd4ff,#2f86e6 48%,#163f94)}
+#toy-box .map{left:-60px;right:-60px;top:560px;height:330px;width:760px;object-fit:cover;object-position:50% 50%;border-radius:50% 50% 0 0/34% 34% 0 0;box-shadow:0 -9px 0 #ffe9a8,0 -16px 0 #b8642c}
+#toy-box .toy{filter:drop-shadow(0 12px 9px #07163a77)}
+#toy-box .logo{left:20px;top:30px;width:600px;overflow:visible;filter:drop-shadow(0 16px 14px #07163a88)}
+
 .grain{inset:0;mix-blend-mode:overlay;opacity:.5}
 </style>
 <svg width="0" height="0" style="position:absolute"><filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="3" seed="4"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 1.6 -.55"/></filter>
 <filter id="paper"><feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="3"/><feColorMatrix type="saturate" values="0"/></filter></svg>
 
+<div class="c" id="toy-box">
+ <img class="toy" src="../../games/toy-box/assets/fort-0.webp" style="left:-34px;top:300px;height:268px;"><img class="toy" src="../../games/toy-box/assets/fort-1.webp" style="left:412px;top:300px;height:268px;"><img class="map" src="../../games/toy-box/assets/map-0.webp">
+ <img class="toy" src="../../games/toy-box/assets/toy-7.webp" style="left:-34px;top:482px;height:224px;transform:rotate(-7deg)"><img class="toy" src="../../games/toy-box/assets/toy-5.webp" style="left:428px;top:484px;height:224px;transform:rotate(6deg)"><img class="toy" src="../../games/toy-box/assets/jack.webp" style="left:150px;top:258px;height:398px;">
+ <img class="toy" src="../../games/toy-box/assets/toy-1.webp" style="left:4px;top:622px;height:190px;"><img class="toy" src="../../games/toy-box/assets/toy-0.webp" style="left:218px;top:628px;height:186px;"><img class="toy" src="../../games/toy-box/assets/toy-2.webp" style="left:442px;top:614px;height:196px;">
+ <svg class="logo" viewBox="0 0 239 78"><defs><linearGradient id="tb-toy" x2="0" y2="1"><stop stop-color="#ffffb3"/><stop offset=".55" stop-color="#ffcf36"/><stop offset="1" stop-color="#ff921e"/></linearGradient><linearGradient id="tb-box" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".6" stop-color="#a7edff"/><stop offset="1" stop-color="#55c2ff"/></linearGradient></defs>
+ <g transform="rotate(-4,117,34)" stroke-linejoin="round" text-anchor="middle" font-family="Nunito" font-size="51" font-weight="1000" letter-spacing="-2"><g fill="#09132d" stroke="#09132d" stroke-width="13" transform="translate(0 5)"><text x="61" y="55">TOY</text><text x="176" y="55">BOX</text></g><g fill="#fff" stroke="#fff6d8" stroke-width="13"><text x="61" y="55">TOY</text><text x="176" y="55">BOX</text></g><g stroke="#341e42" stroke-width="9" transform="translate(0 3)"><text x="61" y="55">TOY</text><text x="176" y="55">BOX</text></g><g stroke-width="1.7"><text fill="url(#tb-toy)" stroke="#ffda52" x="61" y="55">TOY</text><text fill="url(#tb-box)" stroke="#bef5ff" x="176" y="55">BOX</text></g></g></svg></div>
 <div class="c" id="im-out"><img class="fill" src="../../games/im-out/assets/cover.webp"></div>
 <div class="c" id="neighborhood"><img class="fill" src="../../games/neighborhood/assets/title.webp"></div>
 <div class="c" id="lanternfall"><img class="fill" src="src/lanternfall-scene.webp"><div class="shade"></div><h1 class="t">Lanternfall</h1></div>
