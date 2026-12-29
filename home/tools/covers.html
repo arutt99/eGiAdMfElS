@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- The nine box covers on the home page. Render with: node home/tools/covers.cjs -->
+<!-- The eight box covers on the home page. Render with: node home/tools/covers.cjs -->
 <meta charset="utf-8">
 <style>
 @font-face{font-family:Lilita;src:url(../../games/slap/assets/fonts/lilita-one-latin.woff2)}
@@ -15,7 +15,6 @@ body{margin:0;display:flex;flex-wrap:wrap;gap:20px;background:#333}
 
 #neighborhood .fill{object-position:0 0}
 #im-out .fill{object-position:50% 0}
-#dough-buddies .fill{object-position:50% 0}
 
 #lanternfall .shade{inset:0;background:linear-gradient(#0d0b22f2 0,#0d0b22b8 22%,transparent 42%,transparent 80%,#0d0b2299)}
 #lanternfall .t{top:62px;font:900 104px/1 Fraunces;letter-spacing:-3.5px;color:#fff4d9;text-shadow:0 5px 0 #c9762e,0 0 60px #ffb24d99}
@@ -42,7 +41,6 @@ body{margin:0;display:flex;flex-wrap:wrap;gap:20px;background:#333}
 <svg width="0" height="0" style="position:absolute"><filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="3" seed="4"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 1.6 -.55"/></filter>
 <filter id="paper"><feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="3"/><feColorMatrix type="saturate" values="0"/></filter></svg>
 
-<div class="c" id="dough-buddies"><img class="fill" src="../../games/dough-buddies/assets/scene-tall.webp"></div>
 <div class="c" id="im-out"><img class="fill" src="../../games/im-out/assets/cover.webp"></div>
 <div class="c" id="neighborhood"><img class="fill" src="../../games/neighborhood/assets/title.webp"></div>
 <div class="c" id="lanternfall"><img class="fill" src="src/lanternfall-scene.webp"><div class="shade"></div><h1 class="t">Lanternfall</h1></div>
