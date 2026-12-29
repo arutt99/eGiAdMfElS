@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- The nine box covers on the home page. Render with: node home/tools/covers.cjs -->
+<!-- The ten box covers on the home page. Render with: node home/tools/covers.cjs -->
 <meta charset="utf-8">
 <style>
 @font-face{font-family:Lilita;src:url(../../games/slap/assets/fonts/lilita-one-latin.woff2)}
@@ -8,6 +8,7 @@
 @font-face{font-family:Fraunces;font-weight:100 900;src:url(../../games/neighborhood/assets/fonts/fraunces.woff)}
 @font-face{font-family:Caprasimo;src:url(../fonts/caprasimo.woff2)}
 @font-face{font-family:Nunito;font-weight:100 1000;src:url(../../games/toy-box/assets/fonts/nunito.woff)}
+@font-face{font-family:LineSerif;font-weight:700;src:url(../../games/the-line/assets/fonts/fraunces-bold.woff)}
 body{margin:0;display:flex;flex-wrap:wrap;gap:20px;background:#333}
 .c{position:relative;width:640px;height:800px;overflow:hidden;flex:none}
 .c>*{position:absolute}
@@ -42,10 +43,44 @@ body{margin:0;display:flex;flex-wrap:wrap;gap:20px;background:#333}
 #toy-box .toy{filter:drop-shadow(0 12px 9px #07163a77)}
 #toy-box .logo{left:20px;top:30px;width:600px;overflow:visible;filter:drop-shadow(0 16px 14px #07163a88)}
 
+#the-line{background:#062724 url(../../games/the-line/assets/lake.webp) 49% 0/auto 100%}
+#the-line .shade{inset:0;background:linear-gradient(#04202aa8 0,#04202a55 34%,transparent 46%,transparent 74%,#00181399)}
+#the-line .t{top:142px;font:700 142px/1 LineSerif;letter-spacing:-7.5px;color:#fff5da;text-shadow:0 6px 0 #8a5a25,0 0 60px #002924}
+#the-line .peak{left:227px;top:54px;width:186px;height:80px;color:#ffd787}
+#the-line .card{width:206px;height:297px;border-radius:19px;overflow:hidden;box-shadow:0 0 0 2px #19231666,0 22px 30px #00140fb0;font:700 88px/.88 LineSerif;letter-spacing:-5px}
+#the-line .card:before{content:"";position:absolute;inset:-2px;background:url(../../games/the-line/assets/cards.webp) var(--at)/400% 400%}
+#the-line .card:after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 6px #fff3d4,inset 0 0 0 8px #65441f62}
+#the-line .card b{position:absolute;left:17px;top:20px;text-shadow:0 0 9px #fff3d696}
+#the-line .card.r b{left:auto;right:21px}
+#the-line .card svg{position:absolute;right:20px;top:24px;width:42px;height:42px;opacity:.69}
+#the-line .card.r svg{right:auto;left:20px}
+
 .grain{inset:0;mix-blend-mode:overlay;opacity:.5}
 </style>
 <svg width="0" height="0" style="position:absolute"><filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="3" seed="4"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 1.6 -.55"/></filter>
 <filter id="paper"><feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="3"/><feColorMatrix type="saturate" values="0"/></filter></svg>
+
+<div class="c" id="the-line"><div class="shade"></div>
+ <svg width="0" height="0"><symbol id="tl-peak" viewBox="0 0 112 48">
+<g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+<path d="m4 39 16-4L40 16l7 6L59 5l26 30 22 4M34 39 47 22M48 39l8-7-2-4 5-7 5 4 1-5 13 16M40 16l-5 12 7-2M9 44h94"/>
+<path d="M14 35v-16m-4 7 4-6 4 6m-10 6 6-7 6 7m72 4V14m-5 8 5-7 5 7m-12 6 7-9 7 9m-15 6 8-9 8 9"/>
+</g><path fill="currentColor" d="M73 5a7.8 7.8 0 1 0 9-2 6.3 6.3 0 0 1-9 2ZM28 4l1 5 4 1-4 1-1 5-1-5-4-1 4-1zM50 1l.8 3.3 3.2.7-3.2.8L50 9l-.7-3.2L46 5l3.3-.7z"/>
+</symbol>
+<path d="M106 53Q61 55 19 17M66 46Q50 31 49 14M51 37Q38 38 25 34M86 51Q76 45 72 29" stroke="currentColor" fill="none" stroke-width="1.7" stroke-linecap="round"/>
+<g fill="currentColor"><path d="M28 25Q10 23 6 4q17 5 22 21M50 23Q41 9 49 0q9 11 1 23M57 37Q40 31 37 16q13 4 20 21M65 43Q55 25 65 15q6 12 0 28M43 37Q31 26 14 32q15 9 29 5M64 45Q43 39 32 48q18 5 32-3M84 51Q65 46 51 56q15 5 33-5M80 46Q68 40 73 24q9 8 7 22M87 49Q81 37 91 28q4 15-4 21"/>
+<circle cx="33" cy="8" r="2.5"/><circle cx="9" cy="26" r="2"/><circle cx="24" cy="43" r="2.5"/><circle cx="83" cy="20" r="2"/><circle cx="92" cy="56" r="2.2"/></g>
+</symbol><symbol id="tl-stamp" viewBox="0 0 48 48">
+<circle cx="24" cy="24" r="16" fill="none" stroke="currentColor" stroke-width="1.3"/>
+<path fill="currentColor" d="m24 0 2.8 17.3L37 11l-6.4 10.1L48 24l-17.4 2.8 6.4 10.1-10.2-6.4L24 48l-2.8-17.5L11 37l6.3-10.2L0 24l17.3-2.9L11 11l10.2 6.3z"/>
+<circle cx="24" cy="24" r="3" fill="#fff6ce"/></symbol></svg>
+ <svg class="peak"><use href="#tl-peak"/></svg><h1 class="t">The Line</h1>
+ <div class="card" style="--at:66.667% 0.000%;color:#724512;left:21px;top:450px;rotate:-17deg;z-index:1"><b>3</b><svg><use href="#tl-stamp"/></svg></div>
+ <div class="card" style="--at:0.000% 33.333%;color:#10543b;left:119px;top:407px;rotate:-8.5deg;z-index:2"><b>5</b><svg><use href="#tl-stamp"/></svg></div>
+ <div class="card" style="--at:66.667% 33.333%;color:#05526b;left:217px;top:392px;rotate:0deg;z-index:3"><b>7</b><svg><use href="#tl-stamp"/></svg></div>
+ <div class="card r" style="--at:33.333% 66.667%;color:#593675;left:315px;top:407px;rotate:8.5deg;z-index:2"><b>10</b><svg><use href="#tl-stamp"/></svg></div>
+ <div class="card r" style="--at:100.000% 66.667%;color:#8e3519;left:413px;top:450px;rotate:17deg;z-index:1"><b>12</b><svg><use href="#tl-stamp"/></svg></div>
+</div>
 
 <div class="c" id="toy-box">
  <img class="toy" src="src/toy-box-fort-0.webp" style="left:-34px;top:300px;height:268px;"><img class="toy" src="src/toy-box-fort-1.webp" style="left:412px;top:300px;height:268px;"><img class="map" src="../../games/toy-box/art/ground/map-0.webp">
