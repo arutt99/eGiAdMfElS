@@ -1,0 +1,15 @@
+{
+  "name": "The Line",
+  "short_name": "The Line",
+  "description": "A card-shedding game for you and two to five bots. Play at either end of the line and be the first to empty your hand.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#062724",
+  "theme_color": "#062724",
+  "icons": [
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-180.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}
