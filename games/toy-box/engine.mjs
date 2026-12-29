@@ -32,10 +32,10 @@ map("Castaway Keys",5,"Twin forts","fort","Blue has two headquarters. Either one
 map("Tumbleweed Gulch",8,"Pin down","target","Pick one hidden enemy toy. It stays in the opponent’s hand but cannot be played on their next turn.",
 "78,125 78,300 78,475 303,125 303,300 303,475 500,78 500,226 500,374 500,522 697,125 697,300 697,475 922,125 922,300 922,475","B","O","EGJL","",[
  ["ADEFCB",3,193,300],["DEH",1,368,218],["EFI",1,368,382],["DGKH",2,500,152],["EHLI",2,500,300],["FIMJ",2,500,448],["HKL",1,632,218],["ILM",1,632,382],["KNOPML",3,807,300]]);
-map("Splash Lagoon",6,"Number gates","lock","Only the printed ranks may enter a marked space, including a fort. Wild toys cannot enter these gates. Both teams have two forts.",
+map("Splash Lagoon",6,"Number gates","lock","Only the ranks on a sign may enter that space, forts included. Pip is on every sign. Each team has two forts, one of them gated.",
 "82,92 246,92 408,92 570,92 733,92 918,92 92,300 267,300 500,300 733,300 908,300 82,508 267,508 430,508 592,508 754,508 918,508","AL","FQ","BDINP","AG LH FJ KQ",[
- ["GBH",1,202,231],["BCIH",2,348,190],["CDEI",2,514,182],["EJI",1,652,228],["HIM",1,348,372],["MION",2,486,418],["IJPO",2,652,410],["JPK",1,798,369]],{B:"12",D:"345",F:"67",I:"67",L:"67",N:"345",P:"12"});
-map("Orbit Station",7,"Power shield","shield","Shield bases cancel toy powers, including Scout’s jump. You need a connected route to enter. Wild strength still applies.",
+ ["GBH",1,202,231],["BCIH",2,348,190],["CDEI",2,514,182],["EJI",1,652,228],["HIM",1,348,372],["MION",2,486,418],["IJPO",2,652,410],["JPK",1,798,369]],{B:"012",D:"0345",F:"067",I:"067",L:"067",N:"0345",P:"012"});
+map("Orbit Station",7,"Power shield","shield","Toy powers do not work on the shield bases, so Scout cannot jump onto one. Pip’s wild strength still counts.",
 "84,95 84,505 193,253 300,95 335,300 300,505 500,116 500,300 500,484 700,95 665,300 700,505 807,347 916,95 916,505","A","O","GHI","",[
  ["ABEC",1,161,339],["CDE",1,279,216],["BEF",1,223,428],["DGE",1,378,173],["EFI",1,378,427],["EGH",1,440,239],["EHI",1,440,361],["GJK",1,622,173],["GHK",1,560,239],["HIK",1,560,361],["IKL",1,622,427],["JNK",1,777,172],["KML",1,721,384],["KNOM",1,839,261]]);
 export const toys=[

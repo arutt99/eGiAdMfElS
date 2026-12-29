@@ -50,54 +50,23 @@ function layout(){
  root.setProperty('--held',game.h[me].length);
  root.setProperty('--rail',Math.min((w-bw)/2-1,side+12)+'px');
  $('frame').style.top=(hud+(h-head-foot-hud)/2)+'px';
- let sz=game.m+'-'+me+'-'+w+'-'+h;
- if(scene!==sz){
-  scene=sz;
-  let mat=$('mat');
-  mat.style.cssText=`width:${port?bh:bw}px;height:${port?bw:bh}px;transform:translate(-50%,-50%) rotate(${(port?-90:0)+me*180}deg);background-image:url(${asset('map-'+game.m)})`;
-  mat.innerHTML=terrainArt(game.m)
+ // The boards are pictures made from the same map data (see art/). Each has a wide and a tall view, lit from the
+ // viewer's top left. Turned half way round a fair board looks the same, so only the lopsided one needs more.
+ const view=game.m+'-'+(port?'tall':'wide')+(me&&game.m===4?'flip':'');
+ if(scene!==view){
+  scene=view;
+  $('mat').style.backgroundImage=`url(${asset('board-'+view)})`;
+  $('backdrop').style.backgroundImage=`url(${asset('thumb-'+game.m)})`
  }
-}
-function terrainArt(m){
- const b=maps[m],path=(d,width,color,attr='')=>`<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" ${attr}/>`;
- let out='',trail='';
- if(m===0){
-  let stream='M493 -12 Q510 54 497 117 T501 241 Q513 304 496 365 T502 507 T492 630';
-  for(let [w,c] of [[129,'#507629'],[120,'#f6d58c'],[110,'#157d98'],[103,'#39d2e2'],[89,'#23b7db'],[65,'#1ba8d6']])out+=path(stream,w,c);
-  for(let t=0;t<71;t++)out+=path(`M${458+(t*29)%79} ${(t*59)%618}q-4 8 0 14`,t%3+1,'#cbffff','opacity=".48" stroke-linecap="round"')
-  for(let y of [100,300,500]){
-   out+=`<g transform="translate(500,${y})"><rect x="-78" y="-46" width="156" height="102" rx="7" fill="#092b41" opacity=".4"/>`
-   for(let j=-4;j<5;j++)out+=`<rect x="${j*17-8}" y="-45" width="16.5" height="90" rx="3" fill="${j%2?'#df9650':'#fac077'}" stroke="#893f25" stroke-width="2"/>`
-   for(let i of [-1,1])out+=`<rect x="-84" y="${i*46-6}" width="168" height="13" rx="6" fill="#ab582b" stroke="#653b1a" stroke-width="3"/><path d="M-80 ${i*46-3}h160" stroke="#ffdd94" stroke-width="4"/>`
-   out+='</g>'
-  }
- }else if(m===1){
-  for(let i=0;i<6;i++)out+=path(`M-15 ${250+i*20}Q240 ${230+i*20} 480 ${250+i*20}T1015 ${250+i*20}`,21,['#ff7888','#ffb455','#ffe159','#57db9a','#4eb5ff','#a783fa'][i],'opacity=".66"')
- }else if(m===2){
-  for(let [x,y] of [[710,175],[290,425]])out+=`<g transform="translate(${x},${y})"><path d="M-180 -58Q-190 -107 -120 -77L-45 -88 20 -62Q122 -108 170 -73L177 52 75 93 2 63-121 95-173 45Z" fill="#e44a19" stroke="#511d23" stroke-width="10"/><path d="M-160 -36L-117 -53 -45 -60 14 -40 110 -66 145 -42 146 33 75 61 0 41 -101 67 -144 31Z" fill="#ffac19" stroke="#ff7720" stroke-width="16"/><path d="M-146 16l56 12 46-36 33 18 38-5 49 32 51-46" stroke="#fff17d" stroke-width="9" fill="none"/></g>`
- }else if(m===7)out+=path('M500 0V600',60,'#42d8ff','opacity=".18"')+path('M500 0V600',19,'#40dfff','opacity=".68"')+path('M500 0V600',5,'white')
- const palettes=[['#81502b','#edb669','#ffe3a5'],['#564e99','#d8c8ff','#fffaff'],['#371922','#ae603c','#ffc886'],['#15263f','#7c7088','#c6bfd6'],['#583521','#8e4e30','#e99c53'],['#844121','#c7773b','#ffe0a9'],['#146eab','#81ecff','#fff'],['#101438','#8264c7','#61faff']];
- let [edge,mid,light]=palettes[m];
- for(let [a,c] of b.edges){
-  let [x,y]=b.xy[a],[u,v]=b.xy[c],z=((a+c)%2?1:-1);
-  let bend=[10,26,6,18,13,4,14,0][m]*z;
-  if(m===1&&y===v)bend=y<300?-30:30;
-  if(m===1&&y!==v)bend=(x+u<1000?-1:1)*19;
-  if(m===3&&[tag(a)+tag(c),tag(c)+tag(a)].some(pair=>['BG','KP'].includes(pair)))bend=(Math.sign(u-x)*(y>300?-28:28));
-  let len=Math.hypot(v-y,u-x);
-  let d=`M${x} ${y} Q${(x+u)/2+bend*(y-v)/len} ${(y+v)/2+bend*(u-x)/len} ${u} ${v}`;
-  trail+=path(d,35,'#12112b','opacity=".27" transform="translate(0 4)"')+path(d,31,edge)+path(d,26,mid);
-  if([2,3,4,5].includes(m))trail+=path(d,m===4?29:21,light,`stroke-dasharray="${m===4?'12 4':'16 3'}"`);
-  else trail+=path(d,19,light)+path(d,m===7?11:3,mid,'stroke-dasharray="5 11" stroke-linecap="round"')
- }
- out+=trail;
- if(m===4)for(let [x,y] of b.xy)out+=`<circle cx="${x}" cy="${y}" r="62" fill="#ffc67a" stroke="#ffecbf" stroke-width="7"/><circle cx="${x}" cy="${y}" r="52" fill="#88b73f"/>`;
- return `<svg viewBox="0 0 1000 600" preserveAspectRatio="none">${out}</svg>`
 }
 function pos(x,y){
  x=x/10;y=y/6;if(me){x=100-x;y=100-y}
  return `left:${port?y:x}%;top:${port?100-x:y}%`
 }
+// The toys buried in a stack show as edges in their own team's colour.
+const stackEdge=under=>['inset 0 0 0 .028em var(--soft)','inset 0 .05em .05em #fff6','0 .045em var(--deep)',...under.flatMap((v,j)=>[`0 ${.063+j*.058}em ${v>>3?'#ff9a90':'#86d2ff'}`,`0 ${.103+j*.058}em ${v>>3?'#8f1732':'#0f3f8c'}`]),`0 ${.13+under.length*.058}em .08em #1a0f2299`].join();
+const gate=l=>l.split('').map(n=>n==='0'?ic('wild'):`<b>${n}</b>`).join('');
+const ranks=l=>l.split('').map(n=>n==='0'?'Pip':n).join(', ');
 function displayBoard(){
  const s=game,b=world(),f=phase(s),a=human()?options(s):[],r=zone<0?null:b.regions[zone];
  let active=human()&&(select>=0||['push','hit','recall'].includes(f));
@@ -108,16 +77,14 @@ function displayBoard(){
   return `<button aria-label="Region with ${w} medals${own<0?'':' claimed by '+names(own)}" data-zone="${i}" class="region count${w} ${own>=0?'claimed '+team(own):''} ${zone===i?'focus':''}" style="${pos(x,y)}">${own<0?coin.repeat(w):ic('check')}</button>`
  }).join('');
  $('pieces').innerHTML=b.xy.map(([x,y],i)=>{
-  let v=peek(s,i),p=owner(s,i),n=v&7,fort=b.home[i],count=s.st[i].length,spec=b.special.includes(i);
-  let ok=places.some(a=>(pushing<0?a.j:a.to)===i),special=spec&&s.m!==6;
+  let v=peek(s,i),p=owner(s,i),n=v&7,fort=b.home[i],count=s.st[i].length,special=b.special.includes(i)&&s.m!==6;
+  let ok=places.some(a=>(pushing<0?a.j:a.to)===i),under=s.st[i].slice(0,-1).slice(-4).reverse();
   let classes=['base',v>=0?'full '+team(p):fort>=0?'castle '+team(fort):'empty',special?'special':'',b.limit[i]?'gate':'',ok?'ok':'',r?.need.includes(i)?'outline':'',pushing===i||s.q[0]?.i===i?'source':'',hint&&(hint.to??hint.j)===i?'hint':'',last===i?'recent':''].join(' ');
-  let label=(v>=0?names(p)+' '+toys[n][0]+' '+rank(n)+', '+count+' deep':fort>=0?side(fort)+' fort':special?b.feature+' base':'Base')+' '+tag(i);
+  let label=(v>=0?names(p)+' '+toys[n][0]+' '+rank(n)+', '+count+' deep':fort>=0?side(fort)+' fort':special?b.feature+' base':b.limit[i]?'Gate for '+ranks(b.limit[i]):'Base')+' '+tag(i);
   return `<button class="${classes}" data-i="${i}" aria-label="${label}" style="${pos(x,y)}">
-  ${v>=0?`<span class="disc">${pic('toy-'+n,'unit')}<b class="power">${rank(n)}</b>${count>1?`<small class="depth" title="Stack of ${count}">${count}</small>`:''}</span>`:
-   fort>=0?`${pic('fort-'+fort,'fort')}<small class="hq">HQ</small>`:
-   `<span class="pad">${ic(special?b.icon:b.limit[i]?'lock':'plus')}</span>`}
-   ${b.limit[i]?`<span class="gateTag">${b.limit[i].split('').join('·')}</span>`:special&&v>=0?`<small class="specTag">${ic(b.icon)}</small>`:''}
-   ${last===i&&v>=0?'<span class="spark"></span>':''}</button>`
+  ${v>=0?`<span class="disc" style="--up:${under.length};${under.length?`box-shadow:${stackEdge(under)}`:''}">${pic('toy-'+n,'unit')}<b class="power">${rank(n)}</b>${count>1?`<small class="depth" title="Stack of ${count}">${count}</small>`:''}</span>`:
+   fort>=0?pic('fort-'+s.m+'-'+fort,'fort'):''}
+   ${b.limit[i]?`<span class="gateTag">${gate(b.limit[i])}</span>`:special?`<small class="specTag">${ic(b.icon)}</small>`:''}</button>`
  }).join('');
 }
 
@@ -142,9 +109,10 @@ function draw(){
    <span class="avatar">${pic('face-'+p)}</span>
    <div class="stats"><div class="name">${names(p)}${p===me?'':'<em>BOT</em>'}</div>
    <div class="score">${coin}<strong>${s.score[p]}</strong><small>/ ${b.goal}</small></div>
+   <div class="track" aria-hidden="true">${Array.from({length:b.goal},(_,k)=>`<i class="${k<s.score[p]?'on':''}"></i>`).join('')}</div>
    <div class="stock"><span>${ic('hand')}${s.h[p].length}</span><span>${ic('deck')}${s.d[p].length}</span></div>
    </div></button>
-   ${i===0?`<button class="railBtn" data-act="terrain">${ic(b.icon)}<span>${b.feature}</span></button>`:`<button class="railBtn" data-act="history">${ic('deck')}<span>Discards</span></button>`}`
+   ${i===0?`<button class="railBtn" data-act="terrain">${ic(b.icon)}<span>${b.feature}</span></button>`:`<div class="rack" aria-hidden="true">${s.h[p].map((_,k)=>`<i class="${s.lock[p].includes(k)?'down':''}">${ic('wild')}</i>`).join('')}</div><button class="railBtn" data-act="history">${ic('deck')}<span>Discards</span></button>`}`
  });
  displayBoard();renderHand();promptBar()
 }
@@ -155,7 +123,7 @@ function renderHand(){
    let locked=s.lock[me].includes(k);
    return `<button class="card ${locked?'locked':''} ${select===k?'pick':''} ${hint?.t==='play'&&hint.k===k?'hint':''}" data-card="${k}" aria-pressed="${select===k}" aria-label="${toys[n][0]}, ${rank(n)}, ${toys[n][1]}" title="${toys[n][0]} · ${toys[n][2]}">
     <div class="cardBody">${pic('toy-'+n)}<b class="badge">${rank(n)}</b><span class="cardName">${toys[n][0]}</span>${locked?'<span class="veil">'+ic('lock')+'</span>':''}</div><span class="desc">${locked?'Pinned':toys[n][1]}</span></button>`
- }).join('')||(s.end?'':`<span class="nohand">${s.d[me].length?'Draw to refill your hand':'Hand empty'}</span>`);
+ }).join('')||(s.end?'':`<span class="nohand">Your rack is empty</span>`);
  $('reserve').innerHTML=`<button data-act="draw" class="draw ${hint?.t==='draw'?'hint':''} ${team(me)}" ${!ready||!num||t!=='main'?'disabled':''} title="Take up to two toys and finish your turn"><span class="pack"><span>${ic('wild')}</span><small>${s.d[me].length}</small></span><strong>${num?'Draw '+num:s.h[me].length>=8?'Full':'Empty'}</strong></button>`
 }
 function promptBar(){
@@ -201,7 +169,7 @@ function popup(mode,head,html,cls=''){
  $('sheet').focus({preventScroll:true});$('sheet').scrollTop=0
 }
 function closeModal(){
- $('popup').close();pModal='';schedule()
+ const first=pModal==='welcome';$('popup').close();pModal='';schedule();if(first)intro()
 }
 function welcome(){
  const row=(icon,name,text)=>`<li>${icon}<div><b>${name}</b><p>${text}</p></div></li>`;
@@ -222,7 +190,7 @@ function newMenu(init=true){
  let {m,me:color,level:lv,first}=setup;
  let b=maps[m];
  popup('new','New game',`<div class="inside">
- <div class="gallery">${maps.map((x,i)=>`<button data-map="${i}" class="${i===m?'on':''}" aria-pressed="${i===m}"><img alt="" src="${asset('map-'+i)}"><small>${coin}${x.goal}</small><span>${x.name}</span></button>`).join('')}</div>
+ <div class="gallery">${maps.map((x,i)=>`<button data-map="${i}" class="${i===m?'on':''}" aria-pressed="${i===m}"><img alt="" src="${asset('thumb-'+i)}"><small>${coin}${x.goal}</small><span>${x.name}</span></button>`).join('')}</div>
  ${terrainNote(b)}
  <div class="opts"><label>Your team</label>${picker('side',['Blue','Red'],color)}
  <label>Bolt’s skill</label>${picker('level',levels,lv)}
@@ -231,7 +199,7 @@ function newMenu(init=true){
 }
 function guide(tab='play'){
  let b=world();
- let info=tab==='play'?`<div class="banner" style="background-image:url(${asset('map-'+game.m)})">${pic('fort-'+me)}<strong>Capture one rival fort<br>or collect ${b.goal} medals.</strong>${coin}</div>
+ let info=tab==='play'?`<div class="banner" style="background-image:url(${asset('thumb-'+game.m)})">${pic('fort-'+game.m+'-'+(1-me))}<strong>Capture one rival fort<br>or collect ${b.goal} medals.</strong>${coin}</div>
  ${block('On your turn','Pick one toy, then tap a glowing space. Or tap Draw to take up to two toys and end your turn. Your hand holds eight.')}
  ${block('Build a route','Start at any of your forts and follow a path through spaces you hold. Place on a connected empty space or stack on a friendly toy. To cover a rival, play a higher number. Pip can cover anything and can be covered by anything.')}
  ${block('Claim a region','Hold all bases around its medals at the same time. Only the top toy counts. Forts do not count as bases. You keep medals even if you lose a space. Tap the coins to see the required bases.')}
@@ -250,7 +218,7 @@ function showHistory(){
 }
 function showMenu(){
  popup('menu','Toy Box',`<div class="inside">
- <div class="banner" style="background-image:url(${asset('map-'+game.m)})">${pic('face-'+(1-me))}<strong>${world().name}<br>Bolt · ${levels[level]}</strong></div>
+ <div class="banner" style="background-image:url(${asset('thumb-'+game.m)})">${pic('face-'+(1-me))}<strong>${world().name}<br>Bolt · ${levels[level]}</strong></div>
  <div class="menulist">${[['new','new','New game'],['terrain',world().icon,'Terrain details'],['help','help','How to play'],['history','journal','Match journal'],['audio',sound?'sound':'mute',sound?'Sound on':'Sound off'],['motion','jump',motion?'Animations on':'Animations off'],['speed','zap',speed===1?'Bot speed · Normal':'Bot speed · Fast']].map(([a,i,txt])=>`<button data-act="${a}">${ic(i)}${txt}${ic('arrow')}</button>`).join('')}
  <a href="../../">${ic('home')}All games${ic('arrow')}</a></div>
  </div>`)
@@ -258,9 +226,9 @@ function showMenu(){
 function inspect(i){
  let b=world(),v=game.st[i],p=b.home[i],spec=b.special.includes(i),text='';
  if(v.length)text+=v.slice().reverse().map((t,j)=>item(t&7,t>>3,'· '+side(t>>3)+(j===0?' · Top':''))).join('');
- else if(p>=0)text+=`<div class="banner" style="background-image:url(${asset('map-'+game.m)})">${pic('fort-'+p)}<strong>${p===me?'Protect this fort.':'Reach this fort to win.'}</strong></div>`;
+ else if(p>=0)text+=`<div class="banner" style="background-image:url(${asset('thumb-'+game.m)})">${pic('fort-'+game.m+'-'+p)}<strong>${p===me?'Protect this fort.':'Reach this fort to win.'}</strong></div>`;
  else if(!spec)text+=`<p>Connect to this base through your own toys to play here.</p>`;
- if(b.limit[i])text+=`<h3>Allowed ranks · ${b.limit[i].split('').join(', ')}</h3>`;
+ if(b.limit[i])text+=`<h3>Allowed here · ${ranks(b.limit[i])}</h3>`;
  if(spec||b.limit[i])text+=terrainNote(b);
  popup('inspect',`${p>=0?side(p)+' fort':spec?'Special base':'Base'} ${tag(i)}`,`<div class="inside prose">${text}</div>`)
 }
@@ -273,7 +241,7 @@ function offer(){
 }
 function showResult(){
  let {p,why,stuck}=game.end,win=p===me,turns=game.turn-(why==='stuck'?1:0);
- popup('end',win?'Victory!':'Bolt wins',`<div class="inside final"><div class="banner" style="background-image:url(${asset('map-'+game.m)})">${pic('face-'+p)}</div>
+ popup('end',win?'Victory!':'Bolt wins',`<div class="inside final"><div class="banner" style="background-image:url(${asset('thumb-'+game.m)})">${pic('face-'+p)}</div>
  <h2>${({fort:'Fort captured',medals:'Medal goal reached',stuck:'No moves left'})[why]}</h2>
  <p>${why==='fort'?names(p)+' captured '+(win?'Bolt’s':'your')+' headquarters.':why==='stuck'?names(stuck)+' could neither draw nor play. '+(game.score[0]===game.score[1]?'The tie goes to the last player to move.':'The higher score wins.'):names(p)+' collected '+game.score[p]+' medals.'}</p>
  <div class="results">${[me,1-me].map(i=>`<span>${names(i)} ${coin} ${game.score[i]}</span>`).join('')}</div>
@@ -281,22 +249,54 @@ function showResult(){
  <div class="dialogFoot">${cta('new','Change board','secondary')}${cta('again','Rematch')}</div>`)
 }
 
-let audioCtx;
+// Every sound is made on the spot: wooden knocks, card flicks, bells and zaps through one small room.
+let ctx,room,hiss;
+function openAudio(){
+ ctx=new (window.AudioContext||window.webkitAudioContext)();
+ const rate=ctx.sampleRate,noise=ctx.createBuffer(1,rate,rate),tail=ctx.createBuffer(2,rate*.9,rate);
+ for(let i=0,d=noise.getChannelData(0);i<d.length;i++)d[i]=Math.random()*2-1;
+ for(let c=0;c<2;c++)for(let i=0,d=tail.getChannelData(c);i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length)**3.4;
+ const out=ctx.createDynamicsCompressor(),wet=ctx.createGain(),echo=ctx.createConvolver();
+ room=ctx.createGain();hiss=noise;echo.buffer=tail;room.gain.value=.55;wet.gain.value=.2;
+ room.connect(out);room.connect(echo);echo.connect(wet);wet.connect(out);out.connect(ctx.destination)
+}
+function tone(f,at,len,{to=f,type='sine',vol=.25,attack=.004}={}){
+ const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+at;
+ o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+len);
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+attack);g.gain.exponentialRampToValueAtTime(.0001,t+len);
+ o.connect(g);g.connect(room);o.start(t);o.stop(t+len+.02)
+}
+function rush(at,len,from,to,{vol=.25,q=1,type='bandpass'}={}){
+ const n=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain(),t=ctx.currentTime+at;
+ n.buffer=hiss;f.type=type;f.Q.value=q;f.frequency.setValueAtTime(from,t);f.frequency.exponentialRampToValueAtTime(to,t+len);
+ g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+len);
+ n.connect(f);f.connect(g);g.connect(room);n.start(t,Math.random()*.5);n.stop(t+len)
+}
+const bell=(f,at,vol=.2)=>{tone(f,at,.7,{vol});tone(f*2.76,at,.28,{vol:vol*.35});tone(f*5.4,at,.1,{vol:vol*.2})};
+const knock=(at,f=190,vol=.5)=>{tone(f,at,.13,{to:f*.45,vol,type:'triangle'});rush(at,.05,1900,500,{vol:vol*.7,q:.8})};
+const flick=at=>{rush(at,.075,2600,6200,{vol:.2,q:.9});tone(520,at+.045,.045,{to:340,vol:.07,type:'triangle'})};
+const notes=(list,gap,vol=.17)=>list.forEach((f,i)=>{bell(f,i*gap,vol);tone(f/2,i*gap,.34,{type:'triangle',vol:vol*.6})});
+const sounds={
+ click:()=>{tone(900,0,.045,{to:620,vol:.12,type:'triangle'});rush(0,.02,4200,2600,{vol:.06})},
+ play:()=>{rush(0,.2,500,1700,{vol:.07});knock(.27)},
+ stomp:()=>{rush(0,.2,500,1700,{vol:.07});knock(.27,110,.8);tone(62,.27,.5,{to:34,vol:.7});rush(.28,.35,500,90,{vol:.4,type:'lowpass'})},
+ draw:()=>{flick(0);flick(.1)},
+ push:()=>{rush(0,.42,300,1500,{vol:.3});tone(120,0,.4,{to:260,vol:.2,type:'triangle'});knock(.3,150)},
+ recall:()=>{rush(0,.26,3200,700,{vol:.16});tone(700,0,.2,{to:380,vol:.12});flick(.24)},
+ revive:()=>notes([392,523,659],.075,.12),
+ pin:()=>{tone(1250,0,.06,{to:1200,vol:.15});tone(1250,.11,.06,{vol:.15});knock(.23,260,.35)},
+ hit:()=>{knock(0,150,.8);rush(0,.3,2600,220,{vol:.4,q:.6});tone(420,.05,.3,{to:90,vol:.18,type:'sawtooth'})},
+ zap:()=>{for(let i=0;i<4;i++)tone(1900-i*260,i*.045,.11,{to:240,vol:.12,type:'sawtooth'});rush(0,.26,6400,1100,{vol:.2,q:2})},
+ score:()=>notes([784,988,1319],.085,.19),
+ skip:()=>tone(420,0,.12,{to:300,vol:.12,type:'triangle'}),
+ turn:()=>{tone(660,0,.12,{vol:.09});tone(880,.09,.18,{vol:.09})},
+ win:()=>{notes([523,659,784,1047],.12,.2);for(const f of [523,659,784,1047])bell(f,.56,.13)},
+ lose:()=>[392,349,294].forEach((f,i)=>tone(f,i*.2,.45,{to:f*.97,vol:.18,type:'triangle'}))
+};
+sounds.refill=sounds.bonus=sounds.draw;
 function soundFX(type){
  if(!sound)return;
- try{
-  audioCtx??=new (window.AudioContext||window.webkitAudioContext)();
-  if(audioCtx.state!=='running')audioCtx.resume();
-  const ctx=audioCtx,at=ctx.currentTime;
-  let seq=({play:[440,220],draw:[400,540],zap:[740,186],hit:[240,100],win:[540,810,1080],lose:[280,210],score:[905,1358],skip:[310],click:[660]})[type]||[545,815];
-  seq.forEach((f,i)=>{
-   let o=ctx.createOscillator(),gain=ctx.createGain(),t=at+i*.085,d=type==='click'?.08:.2;
-   o.type=['hit','zap','play'].includes(type)?'triangle':'sine';
-   o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*(type==='play'?.36:1.07),t+d*.75);
-   gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(.084,t+.009);gain.gain.exponentialRampToValueAtTime(.0001,t+d);
-   o.connect(gain);gain.connect(ctx.destination);o.start(t);o.stop(t+d+.03)
-  })
- }catch{}
+ try{if(!ctx)openAudio();if(ctx.state!=='running')ctx.resume();sounds[type]?.()}catch{}
 }
 const dataKey='toy-box.v1';
 function save(){
@@ -307,7 +307,7 @@ function begin(m=0,p=0,skill=1,first=0){
  clearTimeout(aiTimer);clock++;
  me=p;level=skill;game=deal(m,first?first===1?p:1-p:undefined);
  log=[];last=-1;undo=null;resetSelect();$('toast').classList.remove('show');
- closeModal();render();save()
+ closeModal();render();save();intro()
 }
 // The bot works in a worker. Without one it thinks here, for less time.
 let worker,asked=0;
@@ -341,6 +341,38 @@ function fly(from,to,html,delay=0){
  let x=to.left+to.width/2-from.left-from.width/2,y=to.top+to.height/2-from.top-from.height/2;
  div.animate([{transform:'rotate(-9deg)'},{transform:`translate(${x*.5}px,${y*.5-42}px) scale(1.17) rotate(9deg)`},{transform:`translate(${x}px,${y}px) scale(${Math.min(1.1,to.width/size)})`,opacity:.85}],{duration:335,delay,fill:'both',easing:'ease-in-out'}).onfinish=()=>div.remove()
 }
+// Bits thrown out from the middle of a rect.
+function burst(rect,colors,{n=10,far=1,size=.13,delay=0,star=false}={}){
+ if(!motion||!rect||!document.body.animate)return;
+ const r=rect.width/2,x=rect.left+r,y=rect.top+rect.height/2;
+ for(let i=0;i<n;i++){
+  const d=document.createElement('i'),a=(i+Math.random()*.7)/n*Math.PI*2,go=r*far*(1+Math.random()*.55),w=rect.width*size*(.6+Math.random()*.8);
+  d.className='bit'+(star?' star':'');document.body.append(d);
+  d.style.cssText=`left:${x-w/2}px;top:${y-w/2}px;width:${w}px;height:${w}px;background:${colors[i%colors.length]}`;
+  d.animate([{transform:`translate(${Math.cos(a)*r*.6}px,${Math.sin(a)*r*.6}px) scale(.4)`,opacity:0},{opacity:1,offset:.12},{transform:`translate(${Math.cos(a)*go}px,${Math.sin(a)*go+r*.25}px) scale(1) rotate(${Math.random()*200}deg)`,opacity:0}],{duration:430+Math.random()*240,delay,fill:'both',easing:'cubic-bezier(.12,.7,.4,1)'}).onfinish=()=>d.remove()
+ }
+}
+const dust=['#fff4cf','#e6c990','#fffdf3'],sparks=['#fff','#ffe15a','#ff9d2e'];
+// A jagged bolt between two rects.
+function bolt(from,to){
+ if(!motion||!from||!to||!document.body.animate)return;
+ const [x,y,u,v]=[from.left+from.width/2,from.top+from.height/2,to.left+to.width/2,to.top+to.height/2],len=Math.hypot(u-x,v-y)||1;
+ const kink=Array.from({length:10},(_,i)=>i&&i<9?(i%2?1:-1)*(8+Math.random()*16):0);
+ const path=wide=>kink.map((k,i)=>{const t=i/9,j=k*wide;return `${x+(u-x)*t-(v-y)/len*j},${y+(v-y)*t+(u-x)/len*j}`}).join(' ');
+ const el=document.createElement('div');el.className='bolt';
+ el.innerHTML=`<svg width="100%" height="100%"><polyline points="${path(1.35)}" stroke="#7b5cff" stroke-width="11" opacity=".55"/><polyline points="${path(1.1)}" stroke="#5ff2ff" stroke-width="6"/><polyline points="${path(1)}" stroke="#fff" stroke-width="2.5"/></svg>`;
+ document.body.append(el);
+ el.animate([{opacity:0},{opacity:1},{opacity:.25},{opacity:1},{opacity:0}],{duration:400,delay:300,fill:'both'}).onfinish=()=>el.remove()
+}
+function shake(){
+ if(motion)$('frame').animate?.([0,-5,4,-3,2,0].map((v,i)=>({translate:`${i%2?v:-v*.4}px ${v}px`})),{duration:320,delay:270})
+}
+// The board's name and goal, for a moment, as a game starts.
+function intro(){
+ const b=world(),el=$('intro');
+ el.innerHTML=`<div class="plaque"><small>${b.name}</small><strong>Take a fort <em>or</em> ${coin}${b.goal}</strong><span>${names(game.p)==='You'?'You go':'Bolt goes'} first</span></div>`;
+ if(motion&&el.animate)el.animate([{opacity:0,transform:'scale(.86)'},{opacity:1,transform:'scale(1.03)',offset:.12},{opacity:1,transform:'scale(1)',offset:.18},{opacity:1,transform:'scale(1)',offset:.82},{opacity:0,transform:'scale(1.05)'}],{duration:2100,easing:'ease-out'})
+}
 function confetti(){
  if(!motion||!document.body.animate)return;
  for(let i=0;i<74;i++){
@@ -349,6 +381,8 @@ function confetti(){
   d.animate([{transform:'translateY(0)'},{transform:`translate(${Math.random()*300-150}px,110vh) rotate(${Math.random()*870}deg)`}],{duration:1300+Math.random()*1500,delay:Math.random()*550}).onfinish=()=>d.remove()
  }
 }
+// Bolt's hidden toys, or Bolt where there is no room to show them.
+const rivalRack=()=>{const r=box(document.querySelector('.rack i:last-child'));return r?.width?r:box(face(1-me))};
 const face=p=>$('seat'+(p===me?0:1)).querySelector('img');
 // Which card left the hand?
 const lost=(before,after)=>before.findIndex((n,i)=>n!==after[i]);
@@ -374,7 +408,7 @@ function act(a){
  if(['push','recall','hit'].includes(t))from=box(spot(a.j));
  const held=t==='zap'&&p!==me?[...document.querySelectorAll('[data-card]')].map(box):null;
  game=step(s,a);clock++;
- if(t==='zap')from=held?held[lost(s.h[me],game.h[me])]:box($('reserve'));
+ if(t==='zap')from=held?held[lost(s.h[me],game.h[me])]:rivalRack();
  let text=describe(s,a);log.push({turn,p,text});
  if(t==='play'||t==='push')last=idx;
  if((t==='recall'||t==='hit')&&last===idx)last=-1;
@@ -391,13 +425,17 @@ function act(a){
   let n=peek(game,idx)&7;
   landed=spot(idx).querySelector('.disc');
   fly(from,box(landed),pic('toy-'+n));
-  if(motion&&landed.animate)landed.animate([{opacity:0,transform:'scale(.45)'},{opacity:1,transform:'scale(1.18)'},{opacity:1,transform:'scale(1)'}],{duration:235,delay:268,fill:'backwards'})
+  if(motion&&landed.animate)landed.animate([{opacity:0,transform:'scale(1.5)'},{opacity:1,transform:'scale(1.22)',offset:.3},{transform:'scale(.93,.88)',offset:.62},{transform:'scale(1.04)',offset:.82},{opacity:1,transform:'scale(1)'}],{duration:330,delay:240,fill:'backwards'});
+  burst(box(landed),dust,{n:n===7?18:10,far:n===7?1.7:1.15,delay:330});
+  if(n===7)shake()
  }
  if(t==='recall'||t==='hit'){
   // Knocked out toys go to their owner's discards, recalled ones back to the hand they came from.
   const home=owner(s,a.j);
+  if(t==='hit')burst(from,sparks,{n:16,far:1.6,size:.2,star:true});
   fly(from,box(t==='recall'&&home===me?$('hand').lastElementChild:face(home)),pic('toy-'+(peek(s,a.j)&7)))
  }
+ if(t==='zap'){bolt(box(spot(s.q[0].i)),from);burst(from,['#fff','#7ff4ff','#a98bff'],{n:14,far:1.3,delay:420,star:true})}
  if(t==='zap')fly(from,box(face(1-p)),pic('toy-'+game.bin[1-p].at(-1)));
  if(p===me&&['draw','refill','bonus','revive'].includes(t))for(let k=s.h[p].length;k<game.h[p].length;k++)fly(box($('reserve')),box($('hand').children[k]),pic('toy-'+game.h[p][k]),(k-s.h[p].length)*90);
  if(gains.length){
@@ -405,18 +443,24 @@ function act(a){
   for(let q=0;q<2;q++)if(game.score[q]>s.score[q]){
    let count=game.score[q]-s.score[q];
    msg.push(names(q)+' +'+count+' medal'+(count===1?'':'s'));
+   gains.forEach((rect,i)=>burst(rect,sparks,{n:12,far:1.9,size:.28,delay:300,star:true}));
    gains.forEach((rect,i)=>fly(rect,box($('seat'+(q===me?0:1)).querySelector('.coin')),coin,230+i*80))
   }
   toast(msg.join(' · '));soundFX('score')
  }else{
-  soundFX(t);
+  soundFX(t==='play'&&(peek(game,idx)&7)===7?'stomp':t);
+  if(p!==me&&human())setTimeout(()=>human()&&soundFX('turn'),480);
   if((p!==me&&(game.p===me||t==='zap'||t==='pin'))||t==='zap'||t==='hit'||t==='push')toast(text)
  }
  if(game.end){
   let id=clock;
   if(game.end.p===me)confetti();
   setTimeout(()=>{if(clock===id&&!$('popup').open){soundFX(game.end.p===me?'win':'lose');showResult()}},motion?1020:150)
- }else if(human()&&['pin','revive'].includes(phase(game)))offer();
+ }else if(human()&&['pin','revive'].includes(phase(game))){
+  // Let the toy land and any medals fly before asking.
+  const id=clock,ask=()=>{if(clock===id&&!$('popup').open)offer()};
+  if(motion)setTimeout(ask,gains.length?1150:700);else ask()
+ }
  else schedule()
 }
 function chooseCard(k){
@@ -436,7 +480,7 @@ function clickBase(i){
  if(i===pushing){pushing=-1;render();return}
  if(select>=0){
   let b=world(),n=game.h[me][select];
-  toast(b.home[i]===me?'Protect your own fort.':b.limit[i]&&!b.limit[i].includes(n)?'Only ranks '+b.limit[i].split('').join(', ')+' can enter.':!connected(game,me)[i]&&!(n===4&&b.home[i]<0&&!shielded(game.m,i))?'Build a connected route to this space first.':'You need a higher rank or Pip.');
+  toast(b.home[i]===me?'Protect your own fort.':b.limit[i]&&!b.limit[i].includes(n)?'Only '+ranks(b.limit[i])+' can enter here.':!connected(game,me)[i]&&!(n===4&&b.home[i]<0&&!shielded(game.m,i))?'Build a connected route to this space first.':'You need a higher rank or Pip.');
   return
  }
  inspect(i)
@@ -460,7 +504,7 @@ async function suggest(){
 }
 function terrainModal(){
  let b=world();
- popup('info',b.name,`<div class="inside prose"><div class="banner" style="background-image:url(${asset('map-'+game.m)})">${pic('fort-'+me)}<strong>Capture one rival fort<br>or collect ${b.goal} medals.</strong>${coin}</div>${terrainNote(b)}<p>${b.special.length?'The highlighted gold spaces mark this terrain’s special bases. ':''}Tap any group of medals to see which bases you need.</p></div><div class="dialogFoot">${cta('new','Change board','secondary')}${cta('close','Got it')}</div>`)
+ popup('info',b.name,`<div class="inside prose"><div class="banner" style="background-image:url(${asset('thumb-'+game.m)})">${pic('fort-'+game.m+'-'+(1-me))}<strong>Capture one rival fort<br>or collect ${b.goal} medals.</strong>${coin}</div>${terrainNote(b)}<p>${b.special.length?'The highlighted gold spaces mark this terrain’s special bases. ':''}Tap any group of medals to see which bases you need.</p></div><div class="dialogFoot">${cta('new','Change board','secondary')}${cta('close','Got it')}</div>`)
 }
 function run(cmd){
  switch(cmd){
@@ -525,8 +569,8 @@ function boot(){
    if(validSave(mem.game)){({game,me,level,log,last,undo}=mem);render();schedule();return}
   }
  }catch{}
- begin(0,0,1,1);welcome()
+ begin(0,0,1,1);$('intro').getAnimations?.().forEach(a=>a.cancel());welcome()
 }
 boot();
 // Have the pictures ready before they are first needed.
-for(const name of [...toys.map((_,i)=>'toy-'+i),'fort-0','fort-1','face-0','face-1'])new Image().src=asset(name);
+for(const name of [...toys.map((_,i)=>'toy-'+i),'face-0','face-1'])new Image().src=asset(name);

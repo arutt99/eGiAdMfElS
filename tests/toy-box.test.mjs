@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { maps, tag, deal, options, step, legal, connected, phase, validSave } from '../games/toy-box/engine.mjs';
 import { choose, believed } from '../games/toy-box/bot.mjs';
 
@@ -32,6 +33,38 @@ test('every board is one connected map that is the same for both teams', () => {
     const regions = b.regions.map(key);
     for (const r of b.regions) assert.ok(regions.includes(key({ w: r.w, need: r.need.map(j => twin[j]) })));
   }
+});
+
+// Copied off the printed boards by hand, apart from the engine, so a slip in either one shows up.
+// paths, regions as medals:bases, special bases, blue and red headquarters, medal goal.
+const PRINTED = [
+  ['Willow Crossing', 'AH AF BF BC CF CG CD DG EG EJ FI GI HM KM KN KI KO NO IL LO LP OP LQ JQ', '1:BCF 1:CDG 3:AFIKM 2:CFGI 3:EGILQ 2:IKLO 1:KNO 1:LOP', 'BDNP', 'H', 'J', 7],
+  ['Ribbon Skies', 'AB BC CD DE AF AG BG BH CH CI DI DJ EJ EK FL GL GM HM HN IN IO JO JP KP LM MN NO OP', '1:ABG 1:BCH 1:CDI 1:DEJ 1:AGL 2:BGHM 2:CHIN 2:DIJO 1:EJP 1:GLM 1:HMN 1:INO 1:JOP', 'GHIJ', 'F', 'K', 8],
+  ['Ember Crater', 'AB BC CD DE AF BF CH DI EJ FG GH HI IJ FK GL HM JN JO KL LM MN NO', '3:BCFGH 2:CDHI 2:DEIJ 2:FGKL 2:GHLM 3:HIJMN', 'DL', 'A', 'O', 7],
+  ['Lantern Hollow', 'AB AD BD BG BE CD CF DF EG FG FH FI GI GJ HK IK IL JL KL KM KP LN LO MP NO NP NQ PQ', '1:CDF 2:BDFG 1:BEG 1:FGI 2:FHIK 2:GIJL 1:IKL 1:KMP 2:KLNP 1:LNO', 'CEMO', 'A', 'Q', 7],
+  ['Castaway Keys', 'AD AC DE CE CF EG GH GI IJ HJ IK KO JO FH JL FL FM BM MN LN', '1:CDE 3:CEFGH 2:GHIJ 1:IJK 2:FHJL 2:FLMN', '', 'AB', 'O', 5],
+  ['Tumbleweed Gulch', 'AB BC AD CF DE EF DG DH EH EI FI FJ GK HK HL IL IM JM KL LM KN MP NO OP', '3:ACDEF 1:DEH 1:EFI 2:DGHK 2:EHIL 2:FIJM 1:HKL 1:ILM 3:KLMNP', 'EGJL', 'B', 'O', 8],
+  ['Splash Lagoon', 'AG BG BH BC CD DE CI EI EJ FJ GH HI IJ JK HL HM IM IO MN NO OP JP KP KQ', '1:BGH 2:BCHI 2:CDEI 1:EIJ 1:HIM 2:IMNO 2:IJOP 1:JKP', 'BDINP', 'AL', 'FQ', 6],
+  ['Orbit Station', 'AB AC BE BF CE CD DE DG EF EG EH EI FI GH HI GJ GK HK IK IL JK KL JN KN KM LM MO NO', '1:BCE 1:CDE 1:BEF 1:DEG 1:EFI 1:EGH 1:EHI 1:GJK 1:GHK 1:HIK 1:IKL 1:JKN 1:KLM 1:KMN', 'GHI', 'A', 'O', 7],
+];
+test('every board matches the printed one', () => {
+  const sorted = s => [...s].sort().join('');
+  PRINTED.forEach(([name, paths, regions, special, blue, red, goal], i) => {
+    const b = maps[i], names = a => a.map(tag);
+    assert.equal(b.name, name);
+    assert.deepEqual(b.edges.map(e => sorted(names(e))).sort(), paths.split(' ').map(sorted).sort(), name + ' paths');
+    assert.deepEqual(b.regions.map(r => r.w + ':' + sorted(names(r.need))).sort(), regions.split(' ').map(r => r.slice(0, 2) + sorted(r.slice(2))).sort(), name + ' regions');
+    assert.equal(sorted(names(b.special)), special, name + ' special bases');
+    assert.deepEqual(b.hq.map(h => sorted(names(h))), [blue, red], name + ' forts');
+    assert.equal(b.goal, goal, name + ' goal');
+  });
+  assert.deepEqual(maps[6].limit.map((l, i) => l && tag(i) + l).filter(Boolean), ['B012', 'D0345', 'F067', 'I067', 'L067', 'N0345', 'P012']);
+  assert.ok(maps.every((b, i) => i === 6 || b.limit.every(l => !l)), 'only the pool has number gates');
+});
+
+test('every board has its pictures', () => {
+  const views = m => ['wide', 'tall', ...(m === 4 ? ['wideflip', 'tallflip'] : [])].map(v => `board-${m}-${v}`);
+  for (const n of maps.flatMap((_, m) => [...views(m), `thumb-${m}`, `fort-${m}-0`, `fort-${m}-1`])) assert.ok(existsSync(new URL(`../games/toy-box/assets/${n}.webp`, import.meta.url)), n);
 });
 
 test('the first player is dealt three toys and the second four', () => {
@@ -119,9 +152,14 @@ test('Ember Crater pushes a rival without setting off its power', () => {
   assert.deepEqual(s.st[id('J')], [RED + 1]); assert.equal(s.p, 1); assert.equal(phase(s), 'main');
 });
 
-test('Splash Lagoon gates admit only their own ranks', () => {
+test('Splash Lagoon gates admit only the ranks on their sign, and Pip is on every sign', () => {
   const s = scene(6, { hands: [[1, 0, 3], [1]], put: { G: [6] } });
-  assert.ok(targets(s, 0).includes('B')); assert.ok(!targets(s, 1).includes('B')); assert.ok(!targets(s, 2).includes('B'));
+  assert.ok(targets(s, 0).includes('B')); assert.ok(targets(s, 1).includes('B')); assert.ok(!targets(s, 2).includes('B'));
+  // The gated red fort is F, the open one Q.
+  const f = scene(6, { hands: [[0, 5, 6, 7], [1]], put: { G: [6], H: [6], I: [6], J: [6], K: [6] } });
+  assert.deepEqual([0, 1, 2, 3].map(k => /F/.test(targets(f, k))), [true, false, true, true]);
+  assert.deepEqual([0, 1, 2, 3].map(k => /Q/.test(targets(f, k))), [true, true, true, true]);
+  assert.equal(play(f, 0, 'F').end.why, 'fort');
 });
 
 test('Orbit Station shields cancel powers and Scout’s jump', () => {
