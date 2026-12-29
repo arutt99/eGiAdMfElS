@@ -62,7 +62,7 @@ const SIZES = { phone: [390, 844], small: [320, 568], landscape: [844, 390], tab
         assert.ok(await messageFits(t), 'toy text fits');
         await page.locator(`[data-i="${a.j}"]`).click();
       } else if (a.t === 'draw') await page.locator('.draw').click();
-      else if (a.t === 'skip') await page.locator('[data-act="skip"]').last().click();
+      else if (a.t === 'skip') await page.locator('[data-act="skip"]:visible').last().click();
       else if (a.t === 'pin' || a.t === 'revive') {
         if (!await page.locator('#popup[open]').count()) await page.locator('#bar [data-act="apply"]').click();
         const k = a.t === 'pin' ? a.k : game.bin[me].indexOf(game.bin[me][a.k]);

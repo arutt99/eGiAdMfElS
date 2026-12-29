@@ -32,7 +32,7 @@ function evaluate(s,p){
   }
   let threat=0;
   for(let h of b.hq[other]){
-   let d=dist[h],ready=!!usable&&(!b.limit[h]||!!(bits&192));
+   let d=dist[h],ready=!!usable&&(!b.limit[h]||[...b.limit[h]].some(n=>bits>>n&1));
    threat=Math.max(threat,d===1?(ready?(next?450:46):21):d===2?(bits&4&&usable>=2?18:8):d===3?4:d===4?1.8:0)
   }
   v+=threat;
