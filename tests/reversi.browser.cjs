@@ -61,16 +61,27 @@ const MIXED = [[[7, 1], [3, 1], [3, 2], [9, 1], [6, 2]], [[1, 2], [4, 1], [5, 9]
     }), [selector, min]);
     assert.deepEqual(bad, [], t.name);
   }
+  // Cards overlap, so find where each one shows. Every card needs enough on view to read and tap.
+  const spots = (page, selector) => page.evaluate(sel => [...document.querySelectorAll(sel)].map(el => {
+    const r = el.getBoundingClientRect(), seen = [], S = Math.max(4, Math.round(r.width / 22));
+    for (let x = r.x + 2; x < r.right; x += S) for (let y = r.y + 2; y < r.bottom; y += S) if (el.contains(document.elementFromPoint(x, y))) seen.push([x, y]);
+    const top = seen.filter(([, y]) => y < seen.reduce((m, p) => Math.min(m, p[1]), 1e9) + r.height * .3), mid = i => top.map(p => p[i]).sort((a, b) => a - b)[top.length >> 1];
+    let x = mid(0), y = mid(1); if (top.length) [x, y] = top.reduce((a, b) => Math.hypot(b[0] - x, b[1] - y) < Math.hypot(a[0] - x, a[1] - y) ? b : a);
+    return { x, y, wide: Math.max(0, ...top.map(p => p[0])) - Math.min(...top.map(p => p[0])) + S, area: seen.length * S * S, name: el.getAttribute('aria-label') };
+  }), selector);
+  const showing = async (t, selector, wide = 20, area = 700) => assert.deepEqual((await spots(t.page, selector)).filter(s => s.area < area || s.wide < wide).map(s => `${s.name}: ${s.wide}px wide, ${s.area} square px`), [], `${t.name} ${selector}`);
+  const tapCard = async (page, i, selector = '.hc') => { const s = (await spots(page, selector))[i]; await page.mouse.click(s.x, s.y); };
   const fits = async t => assert.deepEqual(await t.page.evaluate(() => { const d = document.scrollingElement; return [d.scrollHeight <= innerHeight + 1, d.scrollWidth <= innerWidth + 1]; }), [true, true], `${t.name} needs no scrolling`);
   // Pairs of things that must never overlap.
   async function apart(t, a, b) {
     const hits = await t.page.evaluate(([a, b]) => {
-      const box = s => [...document.querySelectorAll(s)].filter(e => e.getClientRects().length).map(e => { const g = document.createRange(); g.selectNodeContents(e); const r = e.matches('.prompt,.last,.setname,.turntitle') ? g.getBoundingClientRect() : e.getBoundingClientRect(); return [e.className + ' ' + e.textContent.trim().slice(0, 20), r]; }).filter(([, r]) => r.width);
+      const box = s => [...document.querySelectorAll(s)].filter(e => e.getClientRects().length).map(e => { const g = document.createRange(); g.selectNodeContents(e); const r = e.matches('.setname') ? g.getBoundingClientRect() : e.getBoundingClientRect(); return [e.className + ' ' + e.textContent.trim().slice(0, 20), r]; }).filter(([, r]) => r.width);
       return box(a).flatMap(([n, r]) => box(b).filter(([, q]) => r.left < q.right - 1 && q.left < r.right - 1 && r.top < q.bottom - 1 && q.top < r.bottom - 1).map(([m]) => `${n} over ${m}`));
     }, [a, b]);
     assert.deepEqual(hits, [], t.name);
   }
-  const table = async t => { await fits(t); await reachable(t, '.bar button,.actions button,.handtools button,.placeform button'); await reachable(t, '.hc'); await apart(t, '.hc', '.actions button,.prompt,.hint'); await apart(t, '.tablecard', '.turntitle,.setname,.last,.placeform,.seat'); await apart(t, '.prompt', '.hint,.stats,.who,.clear'); };
+  const table = async t => { await fits(t); await reachable(t, '.bar button,.actions button,.handtools button,.placeform button'); await showing(t, '.hc'); await showing(t, '.tablecard', 12, 440); await apart(t, '.hc', '.actions button,.hint,.setname,.seat'); await apart(t, '.tablecard', '.turntitle,.placeform button,.prompt,.seat,.owner .avatar,.bar button'); await apart(t, '.prompt', '.hint,.who,.clear,.placeform button,.setname'); await apart(t, '.spill', '.owner'); await apart(t, '.yourpile,.spill', '.placeform button,.hint,.actions button,.did'); await apart(t, '.did,.backs', '.turntitle,.bar button'); },
+    handName = async t => assert.ok(await t.page.evaluate(() => [...document.querySelectorAll('.hc')].every(el => { const r = el.getBoundingClientRect(); return r.x > -1 && r.right < innerWidth + 1 && r.y + r.height * .35 < innerHeight; })), `${t.name}: both values on every card are on screen`);
 
   const parts = {
     // From the shelf, through the menus, and back.
@@ -79,10 +90,10 @@ const MIXED = [[[7, 1], [3, 1], [3, 2], [9, 1], [6, 2]], [[1, 2], [4, 1], [5, 9]
       await page.goto(new URL('../../', base).href);
       await page.locator('.game[data-game="reversi"]').click();
       await page.locator('[data-a="start"]').waitFor();
-      await apart(t, '.poster', '.label,.choices,.start');
+      await apart(t, '.poster', '.label,.choices,.start,.titlebar button');
       await fits(t); await reachable(t, '.titlebar button,.titlebar a,.choices button,.start'); await t.shot('menu');
       for (const n of [2, 3, 5, 4]) { await t.act(`players${n - 2}`); assert.equal(await page.locator('.label span').first().innerText(), `You + ${n - 1} bot${n > 2 ? 's' : ''}`); }
-      await t.act('start'); await fits(t); await reachable(t, '.actions button,.hc,.alternative'); await t.shot('choose');
+      await t.act('start'); await fits(t); await reachable(t, '.actions button,.alternative'); await showing(t, '.hc'); await handName(t); await t.shot('choose');
       const before = (await t.read('match')).p[0].h; await t.act('rotate');
       assert.deepEqual((await t.read('match')).p[0].h, before.map(E.invert));
       await t.act('menu');
@@ -104,9 +115,9 @@ const MIXED = [[[7, 1], [3, 1], [3, 2], [9, 1], [6, 2]], [[1, 2], [4, 1], [5, 9]
       const board = [[3, 5], [4, 5], [5, 6], [6, 7], [7, 8], [8, 9], [9, 3]];
       for (const [k, hands] of [['five', [BIG, [[9, 4]], [[9, 5]], [[9, 6]], [[9, 7]]]], ['duel', [BIG.slice(0, 14), [[9, 4]]]]]) {
         const t = await open(name, { game: scene(E, { hands, board, chips: k === 'duel' ? 3 : 0 }) });
-        await t.act('resume'); await table(t); await t.shot(`crowded-${k}`); await reachable(t, '.tablecard');
-        await t.act('end6'); await table(t); await t.shot(`crowded-${k}-place`);
-        await t.act('cancel'); await t.page.locator('.hc').nth(1).click(); await t.page.locator('.hc').nth(4).click(); await table(t); await t.shot(`crowded-${k}-select`);
+        await t.act('resume'); await table(t); await handName(t); await t.shot(`crowded-${k}`);
+        await tapCard(t.page, 6, '.tablecard'); await table(t); await t.shot(`crowded-${k}-place`);
+        await t.act('cancel'); await tapCard(t.page, 1); await tapCard(t.page, 4); await table(t); await t.shot(`crowded-${k}-select`);
         await t.done();
       }
     },
@@ -126,9 +137,9 @@ const MIXED = [[[7, 1], [3, 1], [3, 2], [9, 1], [6, 2]], [[1, 2], [4, 1], [5, 9]
           await t.act('next'); continue;
         }
         await table(t);
-        const m = choose(g, 1), tap = i => page.locator('.hc').nth(i).click();
+        const m = choose(g, 1), tap = i => tapCard(page, i);
         if (m.t) {
-          await t.act('end' + m.t.end);
+          await tapCard(page, m.t.end, '.tablecard');
           if (await page.locator('.hc.inserted').getAttribute('data-idx') !== String(m.t.pos)) await tap(m.t.pos);
           const seen = await page.locator('.hc.inserted').getAttribute('aria-label'), c = g.board[m.t.end], want = E.rank(m.t.flip ? E.invert(c) : c);
           if (!seen.includes(`, ${want} over`)) await t.act('flip');
@@ -156,13 +167,13 @@ const MIXED = [[[7, 1], [3, 1], [3, 2], [9, 1], [6, 2]], [[1, 2], [4, 1], [5, 9]
       for (const [game, opts] of [['{"n":4}', '{"n":9,"level":7,"speed":"x"}'], ['nonsense', '[]'], ['7', 'null']]) {
         const t = await open('phone', { game, opts });
         assert.equal(await t.page.locator('[data-a="resume"]').count(), 0);
-        await t.act('start'); assert.equal(await t.page.locator('.seat').count(), 3);
+        await t.act('start'); assert.equal(await t.page.locator('.seat').count(), 4);
         await t.done();
       }
     },
     async 'moving the card you are placing leaves the table alone'() {
       const t = await open('phone', { motion: true, game: scene(E, { hands: MIXED, board: [[9, 2], [10, 2]] }) });
-      await t.act('resume'); await t.page.waitForTimeout(700); await t.act('end1'); await t.page.waitForTimeout(500);
+      await t.act('resume'); await t.page.waitForTimeout(700); await tapCard(t.page, 1, '.tablecard'); await t.page.waitForTimeout(500);
       await t.act(await t.page.locator('[data-a="right"]:disabled').count() ? 'left' : 'right');
       const moved = await t.page.evaluate(() => document.getAnimations().filter(a => a.effect.getKeyframes()[0].transform).map(a => a.effect.target.closest('.tablecard') ? 'table' : a.effect.target.closest('.inserted') ? 'placed' : 'other'));
       assert.ok(!moved.includes('table'), 'nothing flies to the table'); assert.ok(moved.includes('placed'), 'the card slides in the hand');
@@ -187,7 +198,7 @@ const MIXED = [[[7, 1], [3, 1], [3, 2], [9, 1], [6, 2]], [[1, 2], [4, 1], [5, 9]
     async 'the last play stays on the table before the result, with or without motion'() {
       for (const motion of [false, true]) {
         const t = await open('phone', { motion, game: scene(E, { hands: [[[7, 1], [7, 2]], ...MIXED.slice(1, 3)].map((h, i) => i ? h.map(c => c[0] === 6 ? [6, 5] : c[1] === 9 ? [5, 3] : c) : h), board: [[4, 3]] }) }), { page } = t;
-        await t.act('resume'); await page.locator('.hc').nth(0).click(); await page.locator('.hc').nth(1).click(); await t.act('play');
+        await t.act('resume'); await tapCard(page, 0); await tapCard(page, 1); await t.act('play');
         assert.match(await page.locator('#turntitle').innerText(), /You went out/); assert.equal(await page.locator('.tablecard').count(), 2);
         await page.locator('.resultactions').waitFor(); assert.match(await page.locator('.sub').innerText(), /last card in your hand/);
         await t.done();
@@ -196,7 +207,7 @@ const MIXED = [[[7, 1], [3, 1], [3, 2], [9, 1], [6, 2]], [[1, 2], [4, 1], [5, 9]
     async 'a hand can be picked by dragging, by mouse and by touch'() {
       const t = await open('phone', { touch: true, game: scene(E, { hands: MIXED, board: [[9, 2]] }) }), { page } = t;
       await t.act('resume');
-      const mid = async i => { const b = await page.locator('.hc').nth(i).boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
+      const mid = async i => { const { x, y } = (await spots(page, '.hc'))[i]; return { x, y }; };
       const a = await mid(1), b = await mid(2);
       await page.mouse.move(a.x, a.y); await page.mouse.down(); await page.mouse.move(b.x, b.y, { steps: 5 }); await page.mouse.up();
       assert.equal(await page.locator('.hc.selected').count(), 2); await t.act('cancel');
@@ -230,7 +241,7 @@ const MIXED = [[[7, 1], [3, 1], [3, 2], [9, 1], [6, 2]], [[1, 2], [4, 1], [5, 9]
     },
     async 'moves are announced, bots wait behind a dialog, and a queued tap is kept'() {
       const t = await open('phone', { motion: true, game: scene(E, { hands: MIXED, board: [[9, 2]] }), opts: { n: 4, level: 0, speed: 2, sound: false } }), { page } = t;
-      await t.act('resume'); await page.locator('.hc').nth(1).click(); await page.locator('.hc').nth(2).click(); await t.act('play');
+      await t.act('resume'); await tapCard(page, 1); await tapCard(page, 2); await t.act('play');
       assert.equal(await page.locator('#announce').textContent(), 'You played a pair of 3s, 3 3. Mira’s turn');
       await t.act('menu'); const n = (await t.read('match')).log.length; await page.waitForTimeout(900); assert.equal((await t.read('match')).log.length, n);
       await t.act('close'); await page.waitForFunction(([k, n]) => JSON.parse(localStorage.getItem(k)).log.length > n, [K + 'match', n]);

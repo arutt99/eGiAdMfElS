@@ -27,10 +27,12 @@ A card game for you and one to four bots. Every card has two values, and your ha
 - `bot.mjs`: the three skill levels. **Casual** and **Smart** weigh up the hand each move leaves, with more or less
   guesswork. **Expert** also deals the unseen cards at random and plays its best moves on to the end of the round, for
   up to 60 ms a turn. With two players it looks a few turns ahead instead. Bots know only what a player could. Hints use Expert.
-- `cards.mjs`: the card art, drawn as SVG. The box cover and icons use it too.
-- `app.mjs`: drawing, card animations, sound, dialogs, the turn loop and saves. `fit` sizes the cards to the space.
-- `style.css`: layout for phones, tablets and computers, in portrait and landscape.
-- `assets/night.webp`: the background. `assets/fonts/`: DM Sans and Space Grotesk (see `OFL.txt`).
+- `cards.mjs`: the card faces, card back and player portraits, drawn as SVG. The box cover and icons use the faces too.
+- `app.mjs`: drawing, card animations, sound, dialogs, the turn loop and saves. `fit` sizes the
+  overlapping hand and set to the space, and keeps a readable strip of every card in view.
+- `style.css`: the table and its layouts. Wide screens list the players down the side and run the hand off the bottom
+  edge; tall ones stack them. The set lies on a tray that leans away from you.
+- `assets/table.svg`: the table top. `assets/fonts/`: DM Sans and Space Grotesk (see `OFL.txt`).
 
 ## Saved data
 

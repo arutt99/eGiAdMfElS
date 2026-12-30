@@ -57,12 +57,12 @@ body{margin:0;display:flex;flex-wrap:wrap;gap:20px;background:#333}
 #the-line .card svg{position:absolute;right:20px;top:24px;width:42px;height:42px;opacity:.69}
 #the-line .card.r svg{right:auto;left:20px}
 
-#reversi{background:radial-gradient(circle at 50% 62%,#7a62c8 0,#3b2f74 42%,#1a1539 82%)}
-#reversi .t{top:58px;font:700 168px/1 DMBold;letter-spacing:-15px;text-indent:-15px;color:#fffcf3}
+#reversi{background:url(../../games/reversi/assets/table.svg) 63% 50%/auto 116%}
+#reversi .t{top:58px;font:700 168px/1 DMBold;letter-spacing:-15px;text-indent:-15px;color:#fffcf3;text-shadow:0 7px 0 #7a350d,0 16px 26px #5b260780}
 #reversi .t span{position:relative}
-#reversi .t span:after{content:"";position:absolute;width:.18em;height:.18em;left:.065em;top:.245em;border-radius:50%;background:#c3afff;box-shadow:0 0 0 4px #211b47}
-#reversi .card{color:#17142f;width:236px;height:354px;left:202px;top:322px;border-radius:21px;overflow:hidden;transform-origin:50% 118%;box-shadow:inset 0 0 0 2px #fff8,0 3px 0 #837978,-8px 14px 26px #0b0820a8}
-#reversi .card svg{position:absolute;inset:0;width:100%;height:100%}
+#reversi .t span:after{content:"";position:absolute;width:.18em;height:.18em;left:.065em;top:.245em;border-radius:50%;background:#ffe14a;box-shadow:0 0 0 4px #d98425}
+#reversi .card{color:#17142f;width:236px;height:354px;left:202px;top:322px;border-radius:21px;overflow:hidden;background:#fffaf0;transform-origin:50% 118%;box-shadow:0 3px 0 #cbb48d,-9px 16px 26px #3b1805a0}
+#reversi .card svg{position:absolute;left:3.5%;top:2.35%;width:93%;height:95.3%;border-radius:12px}
 
 .grain{inset:0;mix-blend-mode:overlay;opacity:.5}
 </style>
@@ -70,7 +70,6 @@ body{margin:0;display:flex;flex-wrap:wrap;gap:20px;background:#333}
 <filter id="paper"><feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="3"/><feColorMatrix type="saturate" values="0"/></filter></svg>
 
 <div class="c" id="reversi">
- <svg class="fill" id="rv-orbits" viewBox="0 0 640 800" fill="none" stroke="#d3c4ff"></svg>
  <h1 class="t">Revers<span>i</span></h1><div id="rv-cards"></div>
  <svg class="fill grain" style="opacity:.3"><rect width="100%" height="100%" filter="url(#paper)"/></svg></div>
 
@@ -234,7 +233,5 @@ const $=id=>document.getElementById(id);
 <script type="module">
 // Reversi: the game draws its own cards.
 import {face} from '../../games/reversi/cards.mjs';
-const by=id=>document.getElementById(id);
-by('rv-orbits').innerHTML=Array.from({length:11},(_,i)=>`<ellipse cx="320" cy="520" rx="${330+16*i}" ry="${190+13*i}" transform="rotate(${-28+i*1.4} 320 520)" opacity="${.42-i*.034}" stroke-width="1.6"/>`).join('');
-by('rv-cards').innerHTML=[[4,1,-34],[9,10,-17],[7,5,0],[2,4,17],[8,1,34]].map(([a,b,r])=>`<div class="card" style="position:absolute;rotate:${r}deg">${face(a*16+b)}</div>`).join('');
+document.getElementById('rv-cards').innerHTML=[[4,1,-34],[9,10,-17],[7,5,0],[2,4,17],[8,1,34]].map(([a,b,r])=>`<div class="card" style="position:absolute;rotate:${r}deg">${face(a*16+b)}</div>`).join('');
 </script>

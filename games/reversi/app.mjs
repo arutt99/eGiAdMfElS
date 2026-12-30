@@ -1,6 +1,6 @@
 // The table: drawing, dialogs, sound, animation, the turn loop and saves.
 import {range,rank,other,invert,ident,values,strength,describe,plays,ends,preview,canTake,valid,create,nextRound,totals,start,move,intact} from './engine.mjs';
-import {fill,seq,draw,glyph,face,backArt} from './cards.mjs';
+import {fill,seq,draw,face,backArt,portrait} from './cards.mjs';
 import {preferOther,options,evaluate,choose} from './bot.mjs';
 
 const NAMES=['You','Mira','Theo','Jules','Nico'],LEVELS=['Casual','Smart','Expert'];
@@ -29,12 +29,9 @@ const icons={
 };
 const icon=(name,size=20)=>`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${icons[name]}</svg>`;
 const logo=`<svg class="logo" aria-hidden="true" viewBox="0 0 60 51" fill="currentColor"><g transform="skewX(-14) translate(12 1)"><path d="M0 0h25a12 12 0 0 1 0 24H0zm8 5v14h16a7 7 0 0 0 0-14z" fill-rule="evenodd"/><path d="M12 9h12a3 3 0 0 1 0 6H12z"/><g transform="rotate(180 23 24.7)"><path d="M0 0h25a12 12 0 0 1 0 24H0zm8 5v14h16a7 7 0 0 0 0-14z" fill-rule="evenodd"/><path d="M12 9h12a3 3 0 0 1 0 6H12z"/></g></g></svg>`;
-function orbit(){
- return `<svg class="orbits" viewBox="0 0 900 780" fill="none" aria-hidden="true">${seq(12,i=>`<ellipse cx="460" cy="409" rx="${344+13*i}" ry="${170+10*i}" transform="rotate(${-26+i*1.35} 460 409)" stroke="#b499ff" opacity="${.44-i*.03}" stroke-width="1.2"/>`)}</svg>`
-}
 function hero(){
  const cards=[[4,1,-23,-60,16],[9,10,-10,-31,-2],[7,5,3,0,-10],[2,4,16,30,-6],[8,1,29,58,10]];
- return `<div class="illustration" aria-hidden="true">${orbit()}<div class="fan">${cards.map(([a,b,ang,x,y],i)=>`<div class="poster" style="--r:${ang}deg;--x:${x}%;--y:${y}%;--i:${i}"><div class="paper">${face(16*a+b)}</div></div>`).join('')}</div>${[[5,23,4],[76,5,6],[82,8,2],[37,94,5],[95,69,2.6]].map(([x,y,r])=>`<svg style="left:${x}%;top:${y}%;width:${r}%;" class="star" viewBox="0 0 40 40">${draw('M20 0Q20 20 40 20Q20 20 20 40Q20 20 0 20Q20 20 20 0')}</svg>`).join('')}</div>`
+ return `<div class="illustration" aria-hidden="true"><div class="fan">${cards.map(([a,b,ang,x,y],i)=>`<div class="poster" style="--r:${ang}deg;--x:${x}%;--y:${y}%;--i:${i}"><div class="paper">${face(16*a+b)}</div></div>`).join('')}</div>${[[5,23,4],[76,5,6],[82,8,2],[37,94,5],[95,69,2.6]].map(([x,y,r])=>`<svg style="left:${x}%;top:${y}%;width:${r}%;" class="star" viewBox="0 0 40 40">${draw('M20 0Q20 20 40 20Q20 20 20 40Q20 20 0 20Q20 20 20 0')}</svg>`).join('')}</div>`
 }
 
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
@@ -66,9 +63,9 @@ function lobby(){
  const end=g&&g.phase==='result'&&g.round===g.n;
  const resume=g&&!end;
  return `<main class="lobby">
- <header class="titlebar"><div class="brand">${shelf()}${logo}</div><nav>${helpBtn()}${aud()}${ib('settings','settings','Settings')}</nav></header>
+ <header class="titlebar"><div class="brand">${shelf()}</div><nav>${helpBtn()}${aud()}${ib('settings','settings','Settings')}</nav></header>
  <div class="welcome"><h1>Revers<span>i</span></h1>${hero()}
- <div class="setup">
+ <div class="setup sheet">
  <div class="options">${resume?`<div class="saved"><div class="saved-meta"><span class="kicker">In progress</span><b>Round ${g.round} of ${g.n}</b></div>
  <p>${g.n} players &nbsp; · &nbsp; ${LEVELS[g.level]} bots</p></div>
  ${button('resume',icon('play')+'Resume game','primary start')}
@@ -132,57 +129,50 @@ const phrase=h=>(rank(h[0])===rank(h[1])&&h.length>2?'':'a ')+describe(h).toLowe
 const mini=(n,cl='')=>`<span class="mini ${cl}" style="--c:${fill[n]}">${n}</span>`;
 const series=h=>`<span class="series">${h.map(c=>mini(rank(c))).join('')}</span>`;
 const artCard=c=>`<span class="paper">${face(c)}</span>`;
-const stats=(pl)=>`<span class="bank" title="Captured cards">${icon('stack',17)}${pl.won.length}</span><span class="bank" title="Chips">${icon('chip',17)}${pl.chips}</span>${g.n>2?`<span class="bank power ${!pl.combo?'spent':''}" title="Take + Play ${pl.combo?'available':'used'}">${icon('bolt',15)}</span>`:''}`;
+const avatar=i=>`<span class="avatar">${portrait(i)}</span>`;
+const backCard=(n,style)=>`<span class="paper" style="${style}"><svg class="face" viewBox="0 0 120 180"><use href="#back"/></svg></span>`;
 function bar(){
- return `<header class="bar"><div class="brand">${logo}<span>Reversi</span></div>
- ${button('scores',`<span>Round <b>${g.round}</b><span class="dim"> / ${g.n}</span></span><span class="progress">${seq(g.n,i=>`<i class="${i<g.round?'on':''}"></i>`)}</span>`,'round','Round '+g.round+' of '+g.n+' · Scores')}
- <nav>${ib('scores','cup','Scores')}${ib('log','clock','Turn history')}${ib('help','help','How to play','hideXS')}${aud()}${ib('menu','menu','Game menu')}</nav></header>`
+ return `<header class="bar">${button('scores',`<b>${g.round}</b><span>/${g.n}</span>`,'round','Round '+g.round+' of '+g.n+' · Scores')}
+ <nav>${ib('help','help','How to play')}${ib('log','clock','Turn history')}${aud()}${ib('menu','menu','Game menu')}</nav></header>`
 }
-function fan(pl,i){
- const active=g.phase==='play'&&g.turn===i,count=pl.h.length,len=Math.min(12,count),pts=totals(g)[i];
- return `<button class="seat ${active?'thinking':''}" id="seat${i}" data-a="scores" aria-label="${nameOf(i)}, ${count} cards, ${pts} points, ${pl.chips} chip${pl.chips===1?'':'s'}. See scores">
- <span class="backs" aria-hidden="true">${seq(len,j=>{
- const z=(j-(len-1)/2)/5.5;
- return `<i style="--a:${z*19}deg;--d:${z*87}%;--y:${z*z*10}%"><svg class="face" viewBox="0 0 120 180"><use href="#back"/></svg></i>`
- })}<span class="number">${count}</span></span>
- <span class="who"><span class="avatar a${i}">${emblem(i)}</span>${nameOf(i)}<b>${num(pts)}</b></span>
- <span class="seatstats">${stats(pl)}</span>
+// What each player last did, for moves made since your own last turn.
+function lastDid(i){
+ const e=g.log.slice(g.n===2?-4:1-g.n).filter(e=>e.who===i).pop();
+ if(!e||g.phase==='orient')return '';
+ const text=e.set.length?(e.taken?'Take + Play':'Play'):'Take '+rank(e.taken)+'/'+other(e.taken);
+ return `<span class="did ${e===g.log[g.log.length-1]?'now':''}">${text}</span>`
+}
+function seat(pl,i){
+ const active=g.phase==='play'&&g.turn===i,count=pl.h.length,pts=totals(g)[i];
+ return `<button class="seat ${active?'thinking':''} ${i?'':'you'}" id="seat${i}" data-a="scores" aria-label="${nameOf(i)}, ${count} card${count===1?'':'s'}, ${pl.won.length} captured, ${pl.chips} chip${pl.chips===1?'':'s'}, ${pts} points. See scores">
+ ${avatar(i)}<span class="who"><span class="tally"><span title="Captured cards">${icon('stack',14)}${pl.won.length}</span><span title="Chips">${icon('chip',14)}${pl.chips}</span><b title="Points">${num(pts)}</b></span><span class="name">${nameOf(i)}</span></span>
+ ${g.n>2?`<span class="power ${pl.combo?'':'spent'}" title="Take + Play ${pl.combo?'available':'used'}">${icon('bolt',14)}</span>`:''}
+ ${i?`<span class="backs" aria-hidden="true" style="--n:${count}">${seq(Math.min(16,count),j=>backCard(j,'--j:'+j))}<span class="number">${count}</span></span>`:''}${lastDid(i)}
  </button>`
 }
-function emblem(i){return `<svg viewBox="-14 -14 28 28" aria-hidden="true">${glyph([1,5,9,2,3][i])}</svg>`}
-function lastText(e){
- if(!e)return '';
- const taken=e.taken?'took '+rank(e.taken)+'/'+other(e.taken):'';
- return `<b>${nameOf(e.who)}</b> ${taken}${e.set.length?(taken?' and ':'')+'played '+values(e.set).join(' · '):''}`
-}
+// Loose things on the table: spare chips, and the cards you have captured.
+const spill=[[8,10,-14],[46,2,20],[70,30,8],[24,40,35],[58,58,-22],[88,8,50],[2,66,10]];
+const loose=()=>`<div class="spill" aria-hidden="true">${spill.map(([x,y,r])=>`<i style="left:${x}%;top:${y}%;--r:${r}deg">${icon('chip',30)}</i>`).join('')}</div>`;
+const pile=()=>`<div class="yourpile" aria-hidden="true">${seq(Math.min(7,g.p[0].won.length),i=>backCard(i,`--r:${[-9,6,-3,12,-13,3,9][i]}deg;--x:${[0,5,-4,3,-2,6,-5][i]}%;--y:${-i*1.5}%`))}</div>`;
 function center(){
  if(g.phase==='orient'){
   let a=g.p[0].h.map(invert);
-  return `<section class="middle opening"><div class="kicker">${g.starter?nameOf(g.starter)+' starts':'You start'}</div>
-  <h2>Choose your hand</h2>
-  <p>Play the top values or flip every card together.<br> The order stays fixed.</p>
+  return `<section class="middle opening">${loose()}<h2>Choose your hand</h2>
+  <p>Play the big numbers, or flip every card at once. The order stays fixed.</p>
   ${button('rotate',`<span>${icon('flip',15)} If flipped</span>${series(a)}`,'alternative')}</section>`
  }
  const {b,c}=preview(g,{t:draft}),board=combo?b:g.board,allow=mine()&&!combo&&canTake(g);
- let header=combo?'Take + Play':arranging()?'Place your card':mine()?'Your turn':own(g.turn)+' turn';
- let msg='';
- if(arranging()){
-  msg=`<div class="placeform">${button('left',icon('back'),'ib','Move left',!draft.pos)}
-  ${button('flip',icon('flip',18)+'Flip to '+other(c),'flipcard')}
-  ${button('right',icon('next'),'ib','Move right',draft.pos===g.p[0].h.length)}</div>`
- }else{
-  const e=g.log[g.log.length-1];
-  msg=combo?`<span>Taking <b>${rank(c)}</b> · Select a set to play</span>`:e?lastText(e):'Lead with any single, match or run.';
- }
- return `<section class="middle">
+ const header=combo?'Take '+rank(c)+' + Play':arranging()?'Place your card':mine()?'Your turn':own(g.turn)+' turn';
+ return `<section class="middle">${loose()}${pile()}
  <div class="turntitle" id="turntitle">${header}${g.turn?'<span class="dots"><i></i><i></i><i></i></span>':''}</div>
- <div class="tablecards" id="active">${board.length?board.map((v,i)=>{
+ <div class="setrow"><div class="tablecards" id="active" style="--turn:${([-5,7,-7,4,-3][g.owner]??0)*Math.min(1,2/board.length)}deg">${board.length?board.map((v,i)=>{
   const able=allow&&ends(board).includes(i),taken=draft&&!combo&&draft.end===i;
   return button('end'+i,artCard(v)+(taken?`<span class="checked">${icon('check')}</span>`:''),
-   'tablecard '+(able?'available ':'')+(taken?'isTaken':''),rank(v)+' over '+other(v)+(able?' · Take this card':''),!able,'data-id="'+ident(v)+'"')
- }).join(''):`<div class="openmark">${logo}<b>Open table</b></div>`}</div>
- ${board.length?`<div class="setname">${own(g.owner)} ${describe(board).toLowerCase()}${g.n>2&&g.takes===g.n-2&&!combo?' · Last chance':''}</div>`:''}
- <div class="last">${msg}</div></section>`
+   'tablecard '+(able?'available ':'')+(taken?'isTaken':''),rank(v)+' over '+other(v)+(able?' · Take this card':''),!able,'data-id="'+ident(v)+'" style="--i:'+i+';--r:'+(ident(v)%7-3)*.8+'deg"')
+ }).join(''):`<div class="openmark">${logo}<b>Open table</b></div>`}</div>${board.length?`<div class="owner">${avatar(g.owner)}<span>${icon('chip',14)}${g.p[g.owner].chips}</span></div>`:''}</div>
+ ${arranging()?`<div class="placeform">${button('left',icon('back'),'ib','Move left',!draft.pos)}
+  ${button('flip',icon('flip',18)+'Flip to '+other(c),'flipcard')}
+  ${button('right',icon('next'),'ib','Move right',draft.pos===g.p[0].h.length)}</div>`:board.length?`<div class="setname">${own(g.owner)} ${describe(board).toLowerCase()}${g.n>2&&g.takes===g.n-2&&!combo?' · Last chance':''}</div>`:''}</section>`
 }
 function prompt(v,possible){
  if(g.phase==='orient'||g.phase==='ending')return '';
@@ -220,10 +210,8 @@ function bottom(){
  const select=mine()&&!arranging();
  const remove=(combo&&selection)||(!arranging()&&(selection||draft));
  return `<section class="bottom">
- <div class="yourbar"><div class="row">
- ${button('scores',`<span class="avatar a0">${emblem(0)}</span>You <b>${num(totals(g)[0])}</b>`,'who','Your scores')}
- <span class="stats"><span class="bank handcount" title="Your hand">${icon('card',17)}${pl.h.length}</span>${stats(pl)}</span></div>
- <span class="prompt ${selection&&!valid(g,moveNow())?'warn':''}">${text}</span>
+ <div class="yourbar">
+ <span class="prompt ${selection&&!valid(g,moveNow())?'warn':''}">${text||(g.phase==='orient'?(g.starter?nameOf(g.starter)+' starts':'You start'):'')}</span>
  <div class="handtools">${remove?button(combo&&selection?'clearset':'cancel',icon('close',16)+(draft&&!(combo&&selection)?'Cancel':'Clear'),'clear'):''}${(!g.turn||g.phase==='orient')?button('hint',icon('hint',17)+'Hint','hint'):''}</div>
  </div>
  <div id="hand" class="hand">${v.h.map((c,i)=>{
@@ -237,28 +225,35 @@ function bottom(){
 function gameScreen(){
  if(g.phase==='result')return results();
  return `<svg aria-hidden="true" style="position:absolute;height:0;width:0"><defs><g id="back">${backArt}</g></defs></svg>
- <main class="game">${bar()}<div class="seats">${g.p.slice(1).map((pl,j)=>fan(pl,j+1)).join('')}</div>
+ <main class="game" style="--seats:${g.n}">${bar()}<div class="seats">${[...g.p.keys()].slice(1).concat(0).map(i=>seat(g.p[i],i)).join('')}</div>
  ${center()}${bottom()}</main>`
 }
+// Size the hand and the set to the space. Cards overlap, but each keeps a strip wide
+// enough to read and tap; a hand too big for one row that way gets two.
 function fit(){
- const h=$('#hand'),a=$('#active');if(!h)return;
- const {width:w,height:H}=h.getBoundingClientRect(),k=h.children.length;
- const gap=w<700?5:9;
- const width=r=>Math.min(129,(H-(r-1)*14)/r/1.5,(w-(Math.ceil(k/r)-1)*gap)/Math.ceil(k/r));
- const rows=width(1)<59&&width(2)>width(1)+6?2:1;
- const cw=Math.max(30,Math.floor(width(rows)));
- let cols=Math.ceil(k/rows);
- h.style.setProperty('--cw',cw+'px');h.style.setProperty('--space',Math.min(cw+gap,(w-cw)/Math.max(1,cols-1))+'px');
- h.classList.toggle('dense',cw<57);
+ const h=$('#hand'),t=$('#active');if(!h)return;
+ h.style.height='';
+ const {width:w,height:H}=h.getBoundingClientRect(),k=h.children.length,css=getComputedStyle(h);
+ const shown=+css.getPropertyValue('--shown'),lift=parseFloat(css.getPropertyValue('--raise')),room=H-lift;
+ const lay=rows=>{
+  const cols=Math.ceil(k/rows),cw=Math.min(168,room/(1.5*shown+(rows-1)*.62),w/(1+.35*(cols-1)));
+  return {rows,cols,cw,step:cols>1?Math.min(cw*.66,(w-cw)/(cols-1)):0}
+ };
+ const one=lay(1),{rows,cols,cw,step}=k<8||one.step>=25?one:lay(2);
+ h.style.setProperty('--cw',cw+'px');
+ // With the whole hand on show, give any height it doesn't need back to the table.
+ if(shown===1)h.style.height=lift+cw*(1.58+(rows-1)*.62)+'px';
  Array.from(h.children).forEach((el,i)=>{
-  const row=i<cols?0:1,items=row?k-cols:cols,dx=(i%cols)-(items-1)/2;
-  el.style.setProperty('--dx',dx);el.style.setProperty('--dy',rows===1?0:row?1:-1);
-  el.style.setProperty('--arc',rows===1&&w>650?(dx/Math.max(1,cols/2))**2*9+'px':'0px');
-  el.style.setProperty('--tilt',rows===1&&w>650?dx*.72+'deg':'0deg')
+  const row=i<cols?0:1,items=row?k-cols:cols,dx=(i%cols)-(items-1)/2,f=dx/Math.max(1,cols/2);
+  el.style.setProperty('--x',w/2+dx*step-cw/2+'px');
+  el.style.setProperty('--y',lift+row*.62*cw+(rows>1?0:f*f*cw*.07)+'px');
+  el.style.setProperty('--tilt',rows>1?'0deg':f*3.2+'deg')
  });
- if(a){
-  const r=a.getBoundingClientRect(),cnt=Math.max(1,a.children.length);
-  a.style.setProperty('--tw',Math.floor(Math.min(139,r.height/1.5,(r.width-(cnt-1)*7)/cnt))+'px')
+ const n=t?.querySelectorAll('.tablecard').length;
+ if(n){
+  // The tray leans away, so cards look a little shorter than they are.
+  const row=t.parentElement,r=row.getBoundingClientRect(),space=r.width*.93-66-Math.min(158,r.height/1.52)*.13,cw=Math.min(158,r.height/1.52,space/(1+.36*(n-1)));
+  row.style.setProperty('--tw',cw+'px');row.style.setProperty('--step',n>1?Math.min(cw*(cw<60?.85:.62),(space-cw)/(n-1))+'px':'0px')
  }
 }
 window.addEventListener('resize',fit);
@@ -288,7 +283,7 @@ function travel(before,who=0,won=false){
   tween(el.querySelector('.paper'),[{transform:`translate(${x}px,${y}px) rotate(${x>0?5:-5}deg) scale(${box?from.width/to.width:.44})`,opacity:box?1:.3},{transform:'none',opacity:1}],box?310:[640,475,300][config.speed]);
  }
  if(inPlay)for(const {box,el} of Object.values(before)){
-  const target=who?$('#seat'+who):$('.yourbar .who');if(!target)continue;
+  const target=who?$('#seat'+who+' .avatar'):[...$$('.yourpile')].find(x=>x.offsetWidth)||$('#seat0 .avatar');if(!target)continue;
   const to=target.getBoundingClientRect(),item=el.querySelector('.paper').cloneNode(true);
   Object.assign(item.style,{position:'fixed',pointerEvents:'none',top:box.top+'px',left:box.left+'px',width:box.width+'px',zIndex:5});
   document.body.append(item);
@@ -299,7 +294,7 @@ function travel(before,who=0,won=false){
 
 function tableOfScores(r,detail=false){
  const t=totals(g),stats=r?r.stats:g.p.map(p=>({won:p.won.length,chips:p.chips,left:p.h.length}));
- return `<div class="gridscore"><div class="srow head"><span>Player</span><span>Won</span><span>Chips</span><span>${r?'Penalty':'Hand'}</span><span>${r?'Net':'Power'}</span><span>Total</span></div>${stats.map((p,i)=>`<div class="srow ${r&&r.win===i?'best':''}"><span><span class="avatar a${i}">${emblem(i)}</span>${nameOf(i)}</span><span>${p.won}</span><span>${p.chips}</span><span>${r?(r.win===i&&p.left?'0*':num(-p.left)):p.left}</span><span>${r?num(p.net,true):g.p[i].combo?icon('bolt',15):'–'}</span><b>${num(t[i])}</b></div>`).join('')}</div>`
+ return `<div class="gridscore"><div class="srow head"><span>Player</span><span>Won</span><span>Chips</span><span>${r?'Penalty':'Hand'}</span><span>${r?'Net':'Power'}</span><span>Total</span></div>${stats.map((p,i)=>`<div class="srow ${r&&r.win===i?'best':''}"><span>${avatar(i)}${nameOf(i)}</span><span>${p.won}</span><span>${p.chips}</span><span>${r?(r.win===i&&p.left?'0*':num(-p.left)):p.left}</span><span>${r?num(p.net,true):g.p[i].combo?icon('bolt',15):'–'}</span><b>${num(t[i])}</b></div>`).join('')}</div>`
 }
 function roundGrid(){
  const sums=totals(g);
@@ -315,7 +310,7 @@ function results(){
  const reason=r.why==='out'?person+' played the last card in '+(r.win?'their':'your')+' hand.':r.why==='held'?'Every opponent took a card from '+(r.win?own(r.win):'your')+' set.':nameOf(1-r.win)+' could neither play nor take.';
  const sums=totals(g),top=Math.max(...sums),names=range(g.n).filter(i=>sums[i]===top).map(nameOf);
  return `<main class="scorepage">${bar()}<div class="resultbody">
- <div class="resultinner">${end?`<div class="trophy">${icon('cup',43)}</div>`:''}
+ <div class="resultinner sheet">${end?`<div class="trophy">${icon('cup',43)}</div>`:''}
  <div class="kicker">${end?'Game complete':'Round '+g.round+' complete'}</div>
  <h2 class="headline">${end?winTitle():r.why==='out'?person+' went out':person+' held the table'}</h2>
  <p class="sub">${end?names.join(' &amp; ')+' · '+num(top)+(top===1?' point':' points'):reason}</p>
@@ -327,7 +322,7 @@ function how(){
  const cards=`<div class="guideart">${[0x74,0x86,0x92].map(artCard).join('')}</div>`;
  const ex=(a,b)=>`<div class="example">${series(a.map(x=>x*16))} beats ${series(b.map(x=>x*16))}</div>`;
  const pages=[
- `${cards}<h3>Make the strongest set</h3><p>Use the upright number on each card. Before the first turn, you can flip your whole hand. Once you keep it, the cards stay in order and you can’t flip them.</p>
+ `${cards}<h3>Make the strongest set</h3><p>Use the big number on each card. The small one under it is what you get if the card is flipped. Before the first turn, you can flip your whole hand. Once you keep it, the cards stay in order and you can’t flip them.</p>
  <p>Lead with a single, a group of equal numbers, or a run that steps up or down by one. Use neighboring cards only. Tap the first and last card of a set, or drag across them.</p>
  <h3>What beats what?</h3>
  <p>More cards always win. At the same length, a match beats a run. For the same type and length, the higher lowest number wins. Ties don’t beat the table.</p>
@@ -339,7 +334,7 @@ function how(){
  <h3>With two players</h3><p>Each player starts every round with three chips. Pay one to take, then go again. Your opponent gets no chip. Keep playing or taking until you play a set or have no legal move. There is no separate Take + Play action.</p>`,
  `<h3>Ending a round</h3><p>A round ends when someone plays their last card, or when everyone else takes in succession after a play. In a two-player game, the round ends when a player can neither play nor take. Their opponent skips the hand penalty.</p>
  <h3>Counting points</h3><p>Each captured card and each chip is worth one point. Subtract one for each card still in hand. If your set held the table, you skip that penalty. Cards still on the table and unused special actions score nothing.</p>
- <p>The number beside each name is the total from completed rounds. Open Scores for the current counts. Highest total wins after everyone has started once. Tied leaders share the win.</p>
+ <p>The last number by each name is the total from completed rounds. Open Scores for the current counts. Highest total wins after everyone has started once. Tied leaders share the win.</p>
  <h3>The deck</h3><p>Every pair of different values from 1 through 10 appears once. Five players get 9 cards each. With three, remove the 10s and deal 12 each. With two or four, remove the 9/10 and deal 11 each. With two, the other 22 cards are saved for round two.</p>`
  ];
  return groups('tab',['Cards','Turns','Scoring'],tab)+`<div class="reading">${pages[tab]}</div>`+button(tab===2?'close':'tab'+(tab+1),['Taking turns','See scoring','Got it'][tab],'primary wide')
@@ -375,7 +370,7 @@ function panel(){
  if(modal==='hint')return hintPanel();
  if(modal==='new')return `<p class="plain">This will end your current match in round ${g.round} and clear its scores.</p><div class="resultactions">${button('close','Cancel','secondary')}${button('discard','End game','primary')}</div>`;
  if(modal==='scores')return `<div class="kicker">Round ${g.round} of ${g.n} · ${LEVELS[g.level]} bots</div>${tableOfScores(g.phase==='result'?g.rounds[g.round-1]:null)}<p class="small">${g.phase==='result'?'* A player whose set held the table has no hand penalty.':`Won cards and chips score one each. ${g.n===2?'Each take costs a chip.':'The lightning bolt means Take + Play is available.'} Totals update after the round.`}</p>${roundGrid()}${button('close','Done','primary wide')}`;
- if(modal==='log')return `<div class="kicker">Round ${g.round} · ${g.log.length} moves</div>${g.log.length?`<div class="log">${g.log.slice().reverse().map((e,i)=>`<div class="entry"><span class="avatar a${e.who}">${emblem(e.who)}</span><div><strong>${nameOf(e.who)}</strong>${e.taken?`<p>Took ${mini(rank(e.taken))} / ${mini(other(e.taken))} from ${e.from?nameOf(e.from):'you'}</p>`:''}${e.set.length?`<p>Played ${series(e.set)}</p>`:''}</div><span>${e.won?'+'+e.won+' won':e.taken?g.n===2?'−1 chip':nameOf(e.from)+' +1':'Lead'}</span></div>`).join('')}</div>`:'<p class="plain">The first move will appear here.</p>'}`
+ if(modal==='log')return `<div class="kicker">Round ${g.round} · ${g.log.length} moves</div>${g.log.length?`<div class="log">${g.log.slice().reverse().map((e,i)=>`<div class="entry">${avatar(e.who)}<div><strong>${nameOf(e.who)}</strong>${e.taken?`<p>Took ${mini(rank(e.taken))} / ${mini(other(e.taken))} from ${e.from?nameOf(e.from):'you'}</p>`:''}${e.set.length?`<p>Played ${series(e.set)}</p>`:''}</div><span>${e.won?'+'+e.won+' won':e.taken?g.n===2?'−1 chip':nameOf(e.from)+' +1':'Lead'}</span></div>`).join('')}</div>`:'<p class="plain">The first move will appear here.</p>'}`
 }
 function show(key){
  clearTimeout(timer);
@@ -439,8 +434,8 @@ function bubble(label,target,ms=880){
  let r=target.getBoundingClientRect(),tag=document.createElement('div');
  tag.className='flytag';tag.textContent=label;document.body.append(tag);
  const w=tag.getBoundingClientRect().width/2;
- const y=target.classList.contains('seat')?r.top+r.height*.63:r.top-9;
- tag.style.left=Math.min(innerWidth-w-6,Math.max(w+6,r.left+r.width/2))+'px';tag.style.top=y+'px';
+ const y=r.top+r.height/2;
+ tag.style.left=Math.min(innerWidth-w-6,Math.max(w+6,r.left+Math.min(r.width/2,210)))+'px';tag.style.top=y+'px';
  tween(tag,[{opacity:0,translate:'0 8px'},{opacity:1,translate:'0 0',offset:.14},{opacity:1,offset:.8},{opacity:0,translate:'0 -6px'}],ms);setTimeout(()=>tag.remove(),ms)
 }
 async function pickup(m){
@@ -451,7 +446,7 @@ async function pickup(m){
  const ms=[1580,1050,480][config.speed],tilt=dx>0?12:-12;
  seat.classList.add('receiving');
  $('#turntitle').innerHTML=`${nameOf(who)} takes ${rank(c)} / ${other(c)}`;
- const title=$('.last');title.innerHTML=`${g.board.length>1?e?'Right end':'Left end':'Only card'} · ${g.n===2?'−1 chip':nameOf(g.owner)+' +1 chip'}`;
+ const title=$('.setname');title.innerHTML=`${g.board.length>1?e?'Right end':'Left end':'Only card'} · ${g.n===2?'−1 chip':nameOf(g.owner)+' +1 chip'}`;
  const el=document.createElement('div');el.className='flight';el.innerHTML=artCard(c);
  Object.assign(el.style,{top:r.top+'px',left:r.left+'px',width:r.width+'px'});document.body.append(el);card.style.visibility='hidden';
  el.firstElementChild.style.boxShadow='0 0 0 3px #ffdf87,0 12px 26px #08041877';
@@ -483,8 +478,7 @@ async function perform(m){
   if(m.k){
    const v=preview(g,m),real=g;
    g={...g,board:v.b,p:g.p.map((p,i)=>i===who?{...p,h:v.h,combo:false}:p)};
-   render();travel(old,who);$('#turntitle').textContent=nameOf(who)+' plays next';
-   $('.last').textContent='Take + Play';g=real;
+   render();travel(old,who);$('#turntitle').textContent=nameOf(who)+' plays next';g=real;
    await wait([790,505,220][config.speed]);old=capture()
   }
  }
@@ -504,8 +498,8 @@ async function perform(m){
  if(g.phase==='play'){
   travel(old,who);
   const last=g.log[g.log.length-1];
-  if(last.won)bubble('+'+last.won+' captured',who?$('#seat'+who):$('.yourbar .who'),[1150,840,390][config.speed]);
-  if(m.t&&g.n>2)bubble('+1 chip',owner?$('#seat'+owner):$('.yourbar .who'),[1280,930,430][config.speed]);
+  if(last.won)bubble('+'+last.won+' captured',$('#seat'+who),[1150,840,390][config.speed]);
+  if(m.t&&g.n>2)bubble('+1 chip',$('#seat'+owner),[1280,930,430][config.speed]);
   if(m.k||!who)ping(m.k?'deal':'take');
   if(!g.turn&&who)ping('ready')
  }else ping('ready');
