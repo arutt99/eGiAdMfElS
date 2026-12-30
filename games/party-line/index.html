@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b1723">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Party Line: a card game for you and one to four bots. Swap a card into the line and collect everything it links to.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Party Line">
+<title>Party Line</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%232c2143'/%3E%3Cg fill='%232c2143' stroke='%23e5eeac' stroke-width='2.4'%3E%3Crect x='8' y='10' width='13' height='20' rx='3' transform='rotate(-14 14 20)'/%3E%3Crect x='19' y='10' width='13' height='20' rx='3' transform='rotate(10 25 20)'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="assets/fonts/dm-sans-bold.woff" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="assets/fonts/dm-sans-regular.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="card.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar">
+  <a class="tool" id="shelf" href="../../" aria-label="Back to game shelf" title="Back to game shelf"><svg viewBox="0 0 24 24"><path d="m14 5-7 7 7 7"/></svg></a>
+  <h1>Party Line</h1>
+  <div class="status">
+    <span class="deal"><span id="deal-label"></span><span class="pills" id="deal-pills" aria-hidden="true"></span></span>
+    <span class="turn"><i id="turn-light" aria-hidden="true"></i><span id="turn-label"></span></span>
+  </div>
+  <nav aria-label="Game controls">
+    <button class="tool" id="scores" type="button" aria-label="Scores" title="Scores"><svg viewBox="0 0 24 24"><path d="M5 20v-7m7 7V4m7 16V9"/></svg></button>
+    <button class="tool" id="help" type="button" aria-label="How to play" title="How to play"><svg viewBox="0 0 24 24"><path d="M9 9a3 3 0 1 1 4.5 2.6Q12 12.5 12 14m0 3.5v.1"/><circle cx="12" cy="12" r="9.5"/></svg></button>
+    <button class="tool" id="settings" type="button" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24"><path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/></svg></button>
+    <button class="button" id="setup" type="button" aria-label="New match">New<span class="wide"> match</span></button>
+  </nav>
+</header>
+<main>
+  <section class="game" aria-label="Game table">
+    <section class="cloth" aria-label="Shared table">
+      <div class="opponents" id="opponents" role="group" aria-label="Opponents"></div>
+      <div class="zone-head">
+        <div><h2>The line</h2><p>Replace a card and collect the neighbors it links to.</p></div>
+        <div class="supply"><span class="deck back" id="deck" aria-hidden="true"></span><span id="supply-label"></span></div>
+      </div>
+      <div id="line" class="line" role="group" aria-label="Cards in the line"></div>
+      <p class="link-rule">Links share a suit or are within one rank.</p>
+    </section>
+    <section class="hand-panel" aria-labelledby="hand-title">
+      <div class="hand-head">
+        <div><h2 id="hand-title">Your hand</h2><p id="hand-caption"></p></div>
+        <div class="hand-tools">
+          <button class="button quiet" type="button" id="hint">Hint</button>
+          <button class="button" type="button" id="your-pile"></button>
+        </div>
+      </div>
+      <div class="hand" id="hand" role="group" aria-label="Cards in your hand"></div>
+      <div class="move-bar">
+        <div class="message"><strong id="move-title"></strong><p id="move-detail"></p></div>
+        <div class="move-buttons">
+          <button class="button quiet" id="clear" type="button" hidden>Clear</button>
+          <button class="button primary" id="play" type="button">Play card</button>
+        </div>
+      </div>
+    </section>
+    <p class="keys"><span><kbd>1</kbd>–<kbd>4</kbd> Choose card</span><span><kbd>←</kbd> <kbd>→</kbd> Choose slot</span><span><kbd>Enter</kbd> Play</span></p>
+  </section>
+  <aside aria-label="Match information">
+    <section class="box score-box" aria-labelledby="score-title">
+      <div class="box-title"><h2 id="score-title">Scoreboard</h2><span class="micro" id="level-label"></span></div>
+      <div id="scoreboard"></div>
+    </section>
+    <section class="box log-box" aria-labelledby="activity-title">
+      <div class="box-title"><h2 id="activity-title">Activity</h2></div>
+      <ol id="activity" class="activity" tabindex="0" aria-labelledby="activity-title"></ol>
+    </section>
+  </aside>
+</main>
+<div id="announcement" class="sr" role="status" aria-live="polite"></div>
+<dialog id="modal" aria-labelledby="modal-title"><div class="shell" id="modal-content"></div></dialog>
+<noscript>Enable JavaScript in your browser to play Party Line.</noscript>
+<script type="module" src="app.mjs"></script>
+</body>
+</html>

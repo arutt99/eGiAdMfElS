@@ -1,0 +1,16 @@
+/* One card. The game, the box cover and the icons all use this. */
+.pcard {
+  display: block; position: relative; width: 100%; aspect-ratio: .705; overflow: hidden; isolation: isolate; container-type: inline-size;
+  color: var(--ink); border-radius: 9px; border: 1px solid color-mix(in srgb, var(--ink), transparent 50%);
+  background: linear-gradient(150deg, var(--wash), color-mix(in srgb, var(--wash), #17131f 74%) 96%);
+  box-shadow: 0 4px 7px #06040b66, inset 0 1px #ffffff26;
+}
+.pcard::before { content: ''; position: absolute; inset: 3.2cqw; border-radius: 6cqw; border: 1px solid color-mix(in srgb, var(--ink), transparent 82%); }
+.pcard::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(118deg, #ffffff1f, transparent 46%, #0003); }
+.pcard .art { position: absolute; inset: 24% 9% 14%; background: var(--art) center / contain no-repeat; }
+.pcard .rank {
+  position: absolute; top: 5.5%; left: 10%; color: #fffaff; font-size: 29cqw; line-height: 1; font-weight: 700;
+  letter-spacing: -.065em; font-variant-numeric: tabular-nums;
+}
+.pcard .suit { position: absolute; inset: auto 0 6%; font-size: 10cqw; font-weight: 700; letter-spacing: .13em; text-indent: .13em; text-transform: uppercase; text-align: center; }
+.pcard .edge { position: absolute; right: 11.5%; top: 8.5%; width: 11%; aspect-ratio: 1; border: 1.4px solid; background: color-mix(in srgb, currentColor, transparent 72%); rotate: 45deg; }
