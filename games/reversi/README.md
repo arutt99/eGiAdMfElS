@@ -30,6 +30,8 @@ A card game for you and one to four bots. Every card has two values, and your ha
 - `cards.mjs`: the card faces, card back and player portraits, drawn as SVG. The box cover and icons use the faces too.
 - `app.mjs`: drawing, card animations, sound, dialogs, the turn loop and saves. `fit` sizes the
   overlapping hand and set to the space, and keeps a readable strip of every card in view.
+- `motion.mjs`: where a card sits on the screen, tilt included, so it can move between your hand, the tray and the other
+  players without jumping. `travel` in `app.mjs` uses it for every move.
 - `style.css`: the table and its layouts. Wide screens list the players down the side and run the hand off the bottom
   edge; tall ones stack them. The set lies on a tray that leans away from you.
 - `assets/table.svg`: the table top. `assets/fonts/`: DM Sans and Space Grotesk (see `OFL.txt`).

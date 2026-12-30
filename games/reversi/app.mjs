@@ -1,6 +1,7 @@
 // The table: drawing, dialogs, sound, animation, the turn loop and saves.
 import {range,rank,other,invert,ident,values,strength,describe,plays,ends,preview,canTake,valid,create,nextRound,totals,start,move,intact} from './engine.mjs';
 import {fill,seq,draw,face,backArt,portrait} from './cards.mjs';
+import {place,onto,between,apart} from './motion.mjs';
 import {preferOther,options,evaluate,choose} from './bot.mjs';
 
 const NAMES=['You','Mira','Theo','Jules','Nico'],LEVELS=['Casual','Smart','Expert'];
@@ -77,6 +78,8 @@ function lobby(){
 function render(){
  clearTimeout(timer);savePrefs();
  if(!atHome&&!g)atHome=true;
+ if(atHome)sky.replaceChildren();
+ land();
  const at=focused();
  app.innerHTML=atHome?lobby():gameScreen();
  if(!atHome){
@@ -217,7 +220,7 @@ function bottom(){
  <div id="hand" class="hand">${v.h.map((c,i)=>{
  const chosen=selection&&i>=selection.i&&i<selection.i+selection.k,added=draft&&i===draft.pos;
  const cl='hc'+(chosen?' selected':'')+(added?' inserted':'');
- return button('card'+i,artCard(c)+(added?`<span class="badge">${icon('take',14)}</span>`:''),
+ return button('card'+i,`<span class="slip">${artCard(c)}${added?`<span class="badge">${icon('take',14)}</span>`:''}</span>`,
  cl,`Card ${i+1}, ${rank(c)} over ${other(c)}${added?', incoming':''}`,!mine(),`data-id="${ident(c)}" data-idx="${i}" ${select?'aria-pressed="'+!!chosen+'"':''}`)
  }).join('')}</div>
  <div class="actions">${actionBar(v,possible)}</div></section>`
@@ -256,39 +259,75 @@ function fit(){
   row.style.setProperty('--tw',cw+'px');row.style.setProperty('--step',n>1?Math.min(cw*(cw<60?.85:.62),(space-cw)/(n-1))+'px':'0px')
  }
 }
-window.addEventListener('resize',fit);
+window.addEventListener('resize',()=>{land();fit()});
 function tween(el,arr,opt=300){
- if(moving()&&el&&el.animate)return el.animate(arr,{duration:typeof opt==='number'?opt:320,easing:'cubic-bezier(.2,.76,.27,1)',...(typeof opt==='object'?opt:{})})
+ if(moving()&&el&&el.animate)return el.animate(arr,{duration:typeof opt==='number'?opt:320,fill:'backwards',easing:'cubic-bezier(.2,.76,.27,1)',...(typeof opt==='object'?opt:{})})
 }
 function dealIn(){
  $$('.hc').forEach((el,i)=>tween(el.querySelector('.paper'),[{transform:'translateY(-60%) rotate(15deg) scale(.6)',opacity:0},{opacity:1,transform:'none'}],{duration:370,delay:35*i,fill:'backwards'}))
 }
+// Cards in the air are copies on a layer above everything. The real card waits, unseen, where its copy will land.
+const sky=document.createElement('div'),flying=new Map();
+sky.id='sky';sky.setAttribute('aria-hidden','true');document.body.append(sky);
+const glide='cubic-bezier(.3,.15,.2,1)',drop=el=>()=>el.remove();
+function land(root=app){
+ for(const [id,{el,copy}] of flying)if(root.contains(el)){copy.remove();el.style.opacity='';flying.delete(id)}
+}
+// Send a copy of a card along a path of matrices, with a small lift on the way.
+function launch(paper,w,frames,{lift=1.06,...opt}){
+ const copy=document.createElement('div'),inner=paper.cloneNode(true);
+ copy.className='flight';copy.style.width=w+'px';copy.append(inner);sky.append(copy);
+ const run=tween(copy,frames.map(({m,...f})=>({transform:m.toString(),...f})),{easing:glide,...opt,fill:'both'});
+ tween(inner,[{transform:'none',easing:'ease-out'},{transform:`scale(${lift})`,easing:'ease-in-out',offset:.35},{transform:'none'}],{duration:opt.duration,delay:opt.delay||0,easing:'linear'});
+ return {copy,run}
+}
 // While a card is being placed it shows on the table and in the hand. Only the hand's copy moves.
 const ghost=el=>el.classList.contains('isTaken');
+const zone=el=>el.classList.contains('hc')?'hand':'table';
 function capture(){
- const positions={};
- $$('[data-id]').forEach(el=>{if(!ghost(el))positions[el.dataset.id]={box:el.getBoundingClientRect(),el}});
- return positions
-}
-function travel(before,who=0,won=false){
- if(!moving())return;
- const inPlay=g.phase==='play'||g.phase==='ending';
- for(let el of $$('[data-id]')){
-  if(ghost(el))continue;
-  const {box}=before[el.dataset.id]||{},to=el.getBoundingClientRect(),from=box||(who&&$('#seat'+who+' .backs')?.getBoundingClientRect());
-  delete before[el.dataset.id];
-  if(!from)continue;
-  const x=from.left+from.width/2-to.left-to.width/2,y=from.top+from.height/2-to.top-to.height/2;
-  if(Math.abs(x)+Math.abs(y)<1)continue;
-  tween(el.querySelector('.paper'),[{transform:`translate(${x}px,${y}px) rotate(${x>0?5:-5}deg) scale(${box?from.width/to.width:.44})`,opacity:box?1:.3},{transform:'none',opacity:1}],box?310:[640,475,300][config.speed]);
+ const old={};
+ if(moving())for(const el of $$('[data-id]'))if(!ghost(el)){
+  const id=el.dataset.id,air=flying.get(id),paper=(air?.el===el?air.copy:el).querySelector('.paper');
+  old[id]={...place(paper),paper,zone:air?.el===el?'sky':zone(el)}
  }
- if(inPlay)for(const {box,el} of Object.values(before)){
-  const target=who?$('#seat'+who+' .avatar'):[...$$('.yourpile')].find(x=>x.offsetWidth)||$('#seat0 .avatar');if(!target)continue;
-  const to=target.getBoundingClientRect(),item=el.querySelector('.paper').cloneNode(true);
-  Object.assign(item.style,{position:'fixed',pointerEvents:'none',top:box.top+'px',left:box.left+'px',width:box.width+'px',zIndex:5});
-  document.body.append(item);
-  const dx=to.left+to.width/2-box.left-box.width/2,dy=to.top+to.height/2-box.top-box.height/2;
-  tween(item,[{transform:'none'},{opacity:0,transform:`translate(${dx}px,${dy}px) scale(.2) rotate(30deg)`}],330);setTimeout(()=>item.remove(),350)
+ return old
+}
+const cardsOf=i=>[...$$('#seat'+i+' .backs .paper')].pop()||$('#seat'+i+' .avatar');
+// Move every card from where it was. New cards come from a bot's hand; cards no longer shown go to whoever won them.
+function travel(before,who=0,{ms,fade=false}={}){
+ if(!moving())return;
+ const moves=[];
+ for(const el of $$('[data-id]')){
+  if(ghost(el))continue;
+  const id=el.dataset.id,old=before[id],body=el.firstElementChild;delete before[id];
+  if(!old&&!who)continue;
+  body.getAnimations().forEach(a=>a.cancel());
+  const to=place(body),air=flying.get(id);
+  // A redraw of the hand alone leaves flights to the table be, unless the table moved.
+  if(air){if(!between(air.to,to))continue;land(el)}
+  moves.push({id,el,old,to})
+ }
+ if(g.phase==='play'||g.phase==='ending'){
+  const spot=place(who?$('#seat'+who+' .avatar'):[...$$('.yourpile .paper')].filter(x=>x.offsetWidth).pop()||$('#seat0 .avatar'));
+  Object.values(before).forEach(({m,w,paper},i)=>{
+   const end=fade?m:onto(spot,w),{copy,run}=launch(paper,w,[{m,opacity:1,easing:glide},{m:end,opacity:1,offset:fade?.1:.8},{m:end,opacity:0}],{duration:fade?220:500,delay:fade?0:i*25,easing:'linear',lift:1});
+   run.onfinish=drop(copy)
+  })
+ }
+ // Cards bound for your hand move inside it, so they slide in under their neighbors.
+ const arrivals=moves.filter(({el,old})=>zone(el)==='table'&&old?.zone!=='table'),from=who&&place(cardsOf(who));
+ for(const {id,el,old,to} of moves){
+  const i=arrivals.findIndex(m=>m.el===el);
+  if(i<0){
+   const t=old&&between(old,to);
+   if(t)tween(el.firstElementChild,[{transform:t},{transform:'none'}],apart(old,to)<160?ms||310:{duration:430,easing:glide});
+   continue
+  }
+  const duration=old?430:[640,475,360][config.speed],delay=i*Math.min(40,160/arrivals.length);
+  const {copy,run}=launch(el.querySelector('.paper'),to.w,[{m:onto(old||from,to.w)},{m:to.m}],{duration,delay});
+  if(!old)tween(copy,[{opacity:0},{opacity:1}],{duration:duration*.25,delay});
+  el.style.opacity=0;flying.set(id,{el,copy,to});
+  run.onfinish=()=>{if(flying.get(id)?.copy===copy)land(el)}
  }
 }
 
@@ -391,23 +430,27 @@ function hide(){
 let busy=false,queued='',ignoreClick=false;
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 function reset(){selection=draft=drag=null;combo=false}
-function refresh(animate=true){
- let old=animate?capture():null;render();if(old)travel(old)
-}
+function refresh(){const old=capture();render();travel(old)}
 function redrawHand(){
  const container=$('.bottom'),at=focused();
  if(!container)return;
- container.outerHTML=bottom();fit();refocus(at)
+ const old=capture();
+ container.outerHTML=bottom();fit();refocus(at);
+ travel(old,0,{ms:140})
 }
 function flipHand(){
  g.p[0].h=g.p[0].h.map(invert);g.flipped=!g.flipped;save();render();
  $$('.hc .paper').forEach((el,i)=>tween(el,[{transform:'rotate(180deg)'},{transform:'rotate(0deg)'}],{duration:400,delay:i*22,fill:'backwards'}));ping('deal')
 }
+function flipDraft(){
+ draft.flip=!draft.flip;refresh();
+ tween($('.inserted .paper'),[{transform:'rotate(180deg)'},{transform:'rotate(0deg)'}],340)
+}
 function chooseCard(i){
  if(!mine())return;
  if(arranging()){
-  if(i===draft.pos){draft.flip=!draft.flip;ping('take')}else draft.pos=i;
-  refresh();return
+  if(i===draft.pos){ping('take');flipDraft()}else{draft.pos=i;refresh()}
+  return
  }
  if(!selection)selection={i,k:1};
  else{
@@ -427,40 +470,33 @@ function begin(e,wantCombo=false){
  let best=list.reduce((a,v)=>evaluate(g,v)>evaluate(g,a)?v:a);
  draft={...best.t};selection=null;combo=wantCombo;
  if(wantCombo)selection={i:best.i,k:best.k};
- render();ping('take')
+ refresh();ping('take')
 }
 function bubble(label,target,ms=880){
  if(!target||!moving())return;
  let r=target.getBoundingClientRect(),tag=document.createElement('div');
- tag.className='flytag';tag.textContent=label;document.body.append(tag);
+ tag.className='flytag';tag.textContent=label;sky.append(tag);
  const w=tag.getBoundingClientRect().width/2;
  const y=r.top+r.height/2;
  tag.style.left=Math.min(innerWidth-w-6,Math.max(w+6,r.left+Math.min(r.width/2,210)))+'px';tag.style.top=y+'px';
- tween(tag,[{opacity:0,translate:'0 8px'},{opacity:1,translate:'0 0',offset:.14},{opacity:1,offset:.8},{opacity:0,translate:'0 -6px'}],ms);setTimeout(()=>tag.remove(),ms)
+ tween(tag,[{opacity:0,translate:'0 8px'},{opacity:1,translate:'0 0',offset:.14},{opacity:1,offset:.8},{opacity:0,translate:'0 -6px'}],{duration:ms,fill:'both'}).onfinish=drop(tag)
 }
 async function pickup(m){
- const who=g.turn,e=m.t.end,c=g.board[e],card=$('[data-a="end'+e+'"]'),seat=$('#seat'+who),dest=seat.querySelector('.backs');
+ const who=g.turn,e=m.t.end,c=g.board[e],card=$('[data-a="end'+e+'"]'),seat=$('#seat'+who);
  if(!card||!seat)return;
- const r=card.getBoundingClientRect(),f=dest.getBoundingClientRect();
- const dx=f.left+f.width/2-r.left-r.width/2,dy=f.top+f.height/2-r.top-r.height/2;
- const ms=[1580,1050,480][config.speed],tilt=dx>0?12:-12;
+ land();
+ const paper=card.querySelector('.paper'),from=place(paper),to={m:onto(place(cardsOf(who)),from.w)},ms=[1580,1050,480][config.speed];
  seat.classList.add('receiving');
  $('#turntitle').innerHTML=`${nameOf(who)} takes ${rank(c)} / ${other(c)}`;
  const title=$('.setname');title.innerHTML=`${g.board.length>1?e?'Right end':'Left end':'Only card'} · ${g.n===2?'−1 chip':nameOf(g.owner)+' +1 chip'}`;
- const el=document.createElement('div');el.className='flight';el.innerHTML=artCard(c);
- Object.assign(el.style,{top:r.top+'px',left:r.left+'px',width:r.width+'px'});document.body.append(el);card.style.visibility='hidden';
- el.firstElementChild.style.boxShadow='0 0 0 3px #ffdf87,0 12px 26px #08041877';
+ const ease='cubic-bezier(.45,.05,.25,1)';
+ const {copy}=launch(paper,from.w,[{...from,easing:ease},{...from,offset:.14,easing:ease},{...to,offset:.8},{...to}].map(({m,offset,easing})=>({m,...(offset&&{offset}),...(easing&&{easing})})),{duration:ms,easing:'linear',lift:1.14});
+ copy.classList.add('picked');card.style.visibility='hidden';
+ tween(copy,[{opacity:1},{opacity:0}],{duration:ms*.18,delay:ms*.8,fill:'forwards'});
  ping('take');
- const trans=(x,y,a,s)=>`translate(${x}px,${y}px) rotate(${a}deg) scale(${s})`;
- tween(el,[
- {transform:'none'},
- {transform:trans(0,-7,tilt*.42,1.12),offset:.22},
- {transform:trans(dx*.5,dy*.51-12,tilt,1.02),offset:.49},
- {transform:trans(dx,dy,0,Math.max(.47,f.width/r.width)),offset:.79,opacity:1},
- {transform:trans(dx,dy,0,.32),opacity:0}],{duration:ms,easing:'ease-in-out',fill:'forwards'});
  await wait(ms*.74);
  bubble(nameOf(who)+' took '+rank(c)+' / '+other(c),seat,[1380,900,430][config.speed]);
- ping('deal');await wait(ms*.26);el.remove()
+ ping('deal');await wait(ms*.26);copy.remove()
 }
 function schedule(){
  clearTimeout(timer);
@@ -473,7 +509,7 @@ async function perform(m){
  const who=g.turn,owner=g.owner;
  let old=capture();
  if(who&&m.t&&moving()){
-  await pickup(m);
+  await pickup(m);old=capture();
   delete old[ident(g.board[m.t.end])];
   if(m.k){
    const v=preview(g,m),real=g;
@@ -509,8 +545,9 @@ async function perform(m){
 }
 function skip(){
  if(!g.turn)return;clearTimeout(timer);
+ const old=capture();
  while(g.phase==='play'&&g.turn)move(g,choose(g));
- reset();save();render();ping('ready')
+ reset();save();render();travel(old,Math.max(0,g.owner),{fade:true});ping('ready')
 }
 function actSetting(a){
  if(a==='sound')config.sound=!config.sound;
@@ -533,7 +570,7 @@ function action(a){
  }
  if(a==='usehint'){
   hide();if(g.phase==='orient'){if(tip.flip)flipHand();return}
-  draft=tip.t||null;combo=!!(draft&&tip.k);selection=tip.k?{i:tip.i,k:tip.k}:null;render();return
+  draft=tip.t||null;combo=!!(draft&&tip.k);selection=tip.k?{i:tip.i,k:tip.k}:null;refresh();return
  }
  if(a.startsWith('players')||a.startsWith('level')){
   if(a.startsWith('players'))config.n=2+Number(a.slice(7));else config.level=+a.slice(5);
@@ -545,8 +582,8 @@ function action(a){
   if(a!=='resume')g=a==='next'?nextRound(g):a==='again'?create(g.n,g.level):create(config.n,config.level);
   atHome=false;roundView=0;reset();save();render();dealIn();ping('deal');return
  }
- if(a.startsWith('view')){roundView=+a.slice(4);render();return}
- if(a==='speed'){config.speed=(config.speed+1)%3;render();return}
+ if(a.startsWith('view')){roundView=+a.slice(4);render();$('.resultinner').classList.add('settled');return}
+ if(a==='speed'){config.speed=(config.speed+1)%3;refresh();return}
  if(a==='skip'){skip();return}
  if(a==='rotate'){flipHand();return}
  if(a==='keep'){start(g,range(g.n).filter(i=>i&&preferOther(g.p[i].h,g.level)));save();render();return}
@@ -556,12 +593,12 @@ function action(a){
  switch(a){
   case 'begin':begin();break;
   case 'begincombo':begin(undefined,true);break;
-  case 'combo':combo=true;selection=null;render();break;
+  case 'combo':combo=true;selection=null;refresh();break;
   case 'clearset':selection=null;redrawHand();break;
-  case 'cancel':reset();render();break;
-  case 'edit':combo=false;selection=null;render();break;
+  case 'cancel':reset();refresh();break;
+  case 'edit':combo=false;selection=null;refresh();break;
   case 'left':case 'right':draft.pos+=a==='left'?-1:1;refresh();break;
-  case 'flip':draft.flip=!draft.flip;render();tween($('.inserted .paper'),[{transform:'rotate(180deg)'},{transform:'none'}],340);break;
+  case 'flip':flipDraft();break;
   case 'play':case 'take':perform(moveNow());break
  }
 }
