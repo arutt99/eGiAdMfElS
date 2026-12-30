@@ -179,6 +179,32 @@ const MIXED = [[[7, 1], [3, 1], [3, 2], [9, 1], [6, 2]], [[1, 2], [4, 1], [5, 9]
       assert.ok(!moved.includes('table'), 'nothing flies to the table'); assert.ok(moved.includes('placed'), 'the card slides in the hand');
       await t.done();
     },
+    async 'cards leave from where they were and land where they rest'() {
+      for (const name of Object.keys(SIZES)) {
+        const t = await open(name, { motion: true, game: scene(E, { hands: MIXED, board: [[9, 2], [10, 2]] }), opts: { n: 4, level: 0, speed: 0, sound: false } }), { page } = t;
+        await t.act('resume'); await page.mouse.move(1, 1); await page.waitForTimeout(700);
+        // Every card face on show, in the hand, on the table or in the air.
+        await page.evaluate(() => {
+          window.faces = () => new Map([...document.querySelectorAll('.hc .paper,.tablecard:not(.isTaken) .paper,#sky .paper')].filter(p => (p.closest('[data-id]')?.style.opacity || 1) !== '0').map(p => { const r = p.getBoundingClientRect(); return [p.innerHTML, [r.x, r.y, r.right, r.bottom]]; }));
+          window.jumps = (a, b) => [...a].filter(([k]) => b.has(k)).flatMap(([k, r]) => { const d = Math.max(...r.map((v, i) => Math.abs(v - b.get(k)[i]))); return d > 1.5 ? [Math.round(d)] : []; });
+          window.cardMoves = () => document.getAnimations().filter(a => !(a instanceof CSSAnimation) && a.effect.target.closest('.paper,.slip,.flight'));
+        });
+        // Tap a control with the clock stopped, then run the move to `until` or to the end.
+        const go = async (id, until) => assert.deepEqual(await page.evaluate(([id, until]) => {
+          const was = faces(); document.querySelector(`[data-a="${id}"]`).click();
+          const all = cardMoves(); all.forEach(a => a.pause());
+          const start = jumps(was, faces());
+          if (until) { all.forEach(a => a.currentTime = until); return { start, moves: all.length > 0, end: [], left: 0 }; }
+          all.forEach(a => a.currentTime = a.effect.getComputedTiming().endTime - .01);
+          const last = faces(); all.forEach(a => a.finish());
+          return new Promise(done => setTimeout(() => done({ start, moves: all.length > 0, end: jumps(last, faces()), left: document.querySelectorAll('.flight').length + document.querySelectorAll('[data-id][style*="opacity"]').length }), 60));
+        }, [id, until]), { start: [], moves: true, end: [], left: 0 }, `${name} ${id}`);
+        await go('end1'); await go('right'); await go('cancel');
+        await go('end0', 150); await go('right', 80); await go('flip', 120); await go('flip', 200); await go('cancel', 200); await go('end1', 90); await go('cancel');
+        await go('card1'); await go('card2', 60); await go('play');
+        await t.done();
+      }
+    },
     async 'changing a setting keeps the dialog still and the focus in place'() {
       const t = await open('phone'), { page } = t, at = () => page.evaluate(() => document.activeElement.dataset.a);
       await t.act('settings'); await page.locator('[data-a="pace0"]').focus(); await page.keyboard.press('Enter');
