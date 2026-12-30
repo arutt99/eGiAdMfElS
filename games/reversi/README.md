@@ -26,12 +26,13 @@ A card game for you and one to four bots. Every card has two values, and your ha
   upright value times 16 plus its other value.
 - `bot.mjs`: the three skill levels. **Casual** and **Smart** weigh up the hand each move leaves, with more or less
   guesswork. **Expert** also deals the unseen cards at random and plays its best moves on to the end of the round, for
-  up to 60 ms a turn. With two players it looks a few turns ahead instead. Bots know only what a player could. Hints use Expert.
+  up to 60 ms a turn. With two players it looks a few turns ahead instead. Bots know only what a player could.
 - `cards.mjs`: the card faces, card back and player portraits, drawn as SVG. The box cover and icons use the faces too.
 - `app.mjs`: drawing, card animations, sound, dialogs, the turn loop and saves. `fit` sizes the
   overlapping hand and set to the space, and keeps a readable strip of every card in view.
 - `motion.mjs`: where a card sits on the screen, tilt included, so it can move between your hand, the tray and the other
-  players without jumping. `travel` in `app.mjs` uses it for every move.
+  players without jumping. `travel` in `app.mjs` uses it for every move, and
+  `sweep` for captured cards on their way to a score pile.
 - `style.css`: the table and its layouts. Wide screens list the players down the side and run the hand off the bottom
   edge; tall ones stack them. The set lies on a tray that leans away from you.
 - `assets/table.svg`: the table top. `assets/fonts/`: DM Sans and Space Grotesk (see `OFL.txt`).
@@ -45,5 +46,5 @@ A card game for you and one to four bots. Every card has two values, and your ha
 ```sh
 node --test tests/reversi.test.mjs
 python3 -m http.server 4173 &   # from the repository root
-node tests/reversi.browser.cjs   # or just one part: tour, crowded, match, checks
+node tests/reversi.browser.cjs   # or one part: tour, crowded, match, checks; then a screen size or part of a check's name
 ```

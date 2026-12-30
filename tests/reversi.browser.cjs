@@ -80,7 +80,7 @@ const MIXED = [[[7, 1], [3, 1], [3, 2], [9, 1], [6, 2]], [[1, 2], [4, 1], [5, 9]
     }, [a, b]);
     assert.deepEqual(hits, [], t.name);
   }
-  const table = async t => { await fits(t); await reachable(t, '.bar button,.actions button,.handtools button,.placeform button'); await showing(t, '.hc'); await showing(t, '.tablecard', 12, 440); await apart(t, '.hc', '.actions button,.hint,.setname,.seat'); await apart(t, '.tablecard', '.turntitle,.placeform button,.prompt,.seat,.owner .avatar,.bar button'); await apart(t, '.prompt', '.hint,.who,.clear,.placeform button,.setname'); await apart(t, '.spill', '.owner'); await apart(t, '.yourpile,.spill', '.placeform button,.hint,.actions button,.did'); await apart(t, '.did,.backs', '.turntitle,.bar button'); },
+  const table = async t => { await fits(t); await reachable(t, '.bar button,.actions button,.handtools button,.placeform button'); await showing(t, '.hc'); await showing(t, '.tablecard', 12, 440); await apart(t, '.hc', '.actions button,.setname,.seat'); await apart(t, '.tablecard', '.turntitle,.placeform button,.prompt,.seat,.owner .avatar,.bar button'); await apart(t, '.prompt', '.who,.clear,.placeform button,.setname'); await apart(t, '.spill', '.owner'); await apart(t, '.yourpile,.spill', '.placeform button,.actions button,.did'); await apart(t, '.did,.backs', '.turntitle,.bar button'); },
     handName = async t => assert.ok(await t.page.evaluate(() => [...document.querySelectorAll('.hc')].every(el => { const r = el.getBoundingClientRect(); return r.x > -1 && r.right < innerWidth + 1 && r.y + r.height * .35 < innerHeight; })), `${t.name}: both values on every card are on screen`);
 
   const parts = {
@@ -259,10 +259,47 @@ const MIXED = [[[7, 1], [3, 1], [3, 2], [9, 1], [6, 2]], [[1, 2], [4, 1], [5, 9]
       }
       await t.done();
     },
-    async 'hints read clearly and set up the move'() {
-      const t = await open('phone', { game: scene(E, { hands: MIXED, board: [[9, 2]] }) }), { page } = t;
-      await t.act('resume'); await t.act('hint'); await t.shot('hint'); assert.match(await page.locator('.advice').innerText(), /Play|Take/); assert.doesNotMatch(await page.locator('.advice').innerText(), /\ba 8\b|×/);
-      await t.act('usehint'); assert.ok(await page.locator('.hc.selected,.hc.inserted').count());
+    async 'the game never suggests a move, and pace is only in settings'() {
+      const t = await open('phone', { game: scene(E, { hands: MIXED, board: [[9, 2], [10, 2]] }) }), { page } = t;
+      await t.act('resume');
+      assert.deepEqual(await page.locator('.actions button').allInnerTexts(), ['Take', 'Play']);
+      for (const end of [1, 0]) {
+        await tapCard(page, end, '.tablecard'); assert.match(await page.locator('.hc.inserted').getAttribute('aria-label'), new RegExp(`^Card 3, ${end ? 10 : 9} over 2`));
+        assert.equal(await page.locator('.hc.selected').count(), 0);
+      }
+      await t.act('cancel'); assert.doesNotMatch(await page.locator('body').innerText(), /hint/i); await t.done();
+      const w = await open('phone', { game: scene(E, { hands: MIXED, board: [[9, 2]], turn: 1 }), opts: { n: 4, level: 0, speed: 0, sound: false } });
+      await w.act('resume'); assert.deepEqual(await w.page.locator('.actions button').allInnerTexts(), ['Skip to my turn']);
+      await w.done();
+    },
+    async 'captured cards travel to the score pile of whoever won them'() {
+      // Sample the flight, frame by frame, from the tap to the last card landing.
+      const watch = (page, who) => page.evaluate(who => new Promise(done => {
+        const seen = [], start = Number(document.querySelector(`#seat${who} .won i`).textContent), from = performance.now();
+        let first = 0;
+        const step = () => {
+          const cards = [...document.querySelectorAll('.swept')], n = Number(document.querySelector(`#seat${who} .won i`).textContent);
+          if (cards.length) { first ||= performance.now(); seen.push({ at: performance.now() - first, n: n - start, cards: cards.length }); }
+          if (first && !cards.length) return done({ seen, took: performance.now() - first, gained: n - start });
+          if (performance.now() - from > 8000) return done({ seen, took: -1 });
+          requestAnimationFrame(step);
+        };
+        step();
+      }), who);
+      for (const name of ['phone', 'small', 'desktop']) {
+        const t = await open(name, { motion: true, game: scene(E, { hands: MIXED, board: [[2, 5], [2, 7]] }), opts: { n: 4, level: 0, speed: 1, sound: false } }), { page } = t;
+        await t.act('resume'); await tapCard(page, 1); await tapCard(page, 2);
+        const watching = watch(page, 0); await t.act('play');
+        const { seen, took, gained } = await watching;
+        assert.equal(gained, 2); assert.ok(took > 700 && took < 2000, `${name} took ${took}ms`);
+        assert.ok(seen.every(f => f.n + f.cards === 2), 'the count goes up as each card lands');
+        assert.equal((await t.read('match')).log.length, 1, 'the next player waits for the cards to land');
+        assert.equal(await page.locator('.yourpile .paper:not(.due)').count(), 2);
+        await t.done();
+      }
+      // A bot's capture lands by its own name.
+      const t = await open('phone', { motion: true, game: scene(E, { hands: [MIXED[0], [[8, 1], [8, 2]], MIXED[2].slice(0, 1), MIXED[3].slice(0, 1)], board: [[1, 5]], turn: 1 }) }), { page } = t;
+      await t.act('resume'); assert.equal((await watch(page, 1)).gained, 1);
       await t.done();
     },
     async 'moves are announced, bots wait behind a dialog, and a queued tap is kept'() {
@@ -286,8 +323,8 @@ const MIXED = [[[7, 1], [3, 1], [3, 2], [9, 1], [6, 2]], [[1, 2], [4, 1], [5, 9]
   };
 
   const only = process.argv[2], names = Object.keys(SIZES), jobs = [];
-  for (const [part, run] of Object.entries(parts)) if (!only || only === part) for (const name of names) jobs.push([`${part} ${name}`, () => run(name)]);
-  if (!only || only === 'checks') jobs.push(...Object.entries(checks));
+  for (const [part, run] of Object.entries(parts)) if (!only || only === part) for (const name of names) if (!process.argv[3] || process.argv[3] === name) jobs.push([`${part} ${name}`, () => run(name)]);
+  if (!only || only === 'checks') jobs.push(...Object.entries(checks).filter(([name]) => name.includes(process.argv[3] || '')));
   let failed = 0;
   await Promise.all(Array.from({ length: 4 }, async () => {
     for (let job; job = jobs.shift();) {

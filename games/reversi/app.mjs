@@ -2,7 +2,7 @@
 import {range,rank,other,invert,ident,values,strength,describe,plays,ends,preview,canTake,valid,create,nextRound,totals,start,move,intact} from './engine.mjs';
 import {fill,seq,draw,face,backArt,portrait} from './cards.mjs';
 import {place,onto,between,apart} from './motion.mjs';
-import {preferOther,options,evaluate,choose} from './bot.mjs';
+import {preferOther,choose} from './bot.mjs';
 
 const NAMES=['You','Mira','Theo','Jules','Nico'],LEVELS=['Casual','Smart','Expert'];
 const icons={
@@ -12,7 +12,6 @@ const icons={
  quiet:'<path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m0-6-6 6"/>',
  settings:'<path d="m9.5 4 .7-2h3.6l.7 2 2 .9 2.2-.9 2.5 2.7-1 2.1.8 1.9 2 .7v3.4l-2 .8-.9 1.7.7 2.2-2.6 2.3-2.1-.9-1.9.7-.7 2H10l-.9-2-1.9-.9-2.2.7L2.6 19l1-2.1-.9-2-2-.7v-3.5l2.1-.8.9-1.8-.8-2.2 2.5-2.3 2.2.9Z" transform="translate(1.4 .5) scale(.9)"/><circle cx="12" cy="12" r="3.5"/>',
  help:'<circle cx="12" cy="12" r="9.7"/><path d="M9 9a3 3 0 1 1 4.5 2.6Q12 12.5 12 14M12 17.35v.1"/>',
- hint:'<path d="M9 18h6m-5 3h4m-5-6c0-2-3.5-3-3.5-7a6.5 6.5 0 0 1 13 0c0 4-3.5 5-3.5 7Z"/>',
  cup:'<path d="M6 3h12v6a6 6 0 0 1-12 0zM6 5H2q0 7 5 7M18 5h4q0 7-5 7m-5 3v5m-4 1h8"/>',
  clock:'<path d="M2.5 5v5h5M3 10a9 9 0 1 1 1 7M12 7v5l3 2"/>',
  card:'<rect x="9" y="4" height="16" width="11" rx="2" transform="rotate(12 14 12)"/><path d="m6 5-2 .6Q2 6 2.5 8l2.1 11q.3 1.6 2 1.2l1-.2"/>',
@@ -49,7 +48,7 @@ const moving=()=>config.motion??!calm.matches;
 calm.addEventListener('change',()=>savePrefs());
 let storeOK=write('settings',config),g=get('match',null);
 if(!intact(g))g=null;
-let atHome=true,modal='',tab=0,timer,tip=null,selection=null,draft=null,combo=false,drag=null,lastFocus=null,roundView=0;
+let atHome=true,modal='',tab=0,timer,selection=null,draft=null,combo=false,drag=null,lastFocus=null,roundView=0;
 const save=()=>{storeOK=write('match',g)};
 const savePrefs=()=>{write('settings',config);document.body.classList.toggle('still',!moving())};
 const button=(a,html,cl='',label='',off=false,extra='')=>`<button type="button" data-a="${a}" class="${cl}" ${label?'aria-label="'+label+'" title="'+label+'"':''} ${off?'disabled':''} ${extra}>${html}</button>`;
@@ -78,7 +77,7 @@ function lobby(){
 function render(){
  clearTimeout(timer);savePrefs();
  if(!atHome&&!g)atHome=true;
- if(atHome)sky.replaceChildren();
+ if(atHome)stopSweep(),sky.replaceChildren();
  land();
  const at=focused();
  app.innerHTML=atHome?lobby():gameScreen();
@@ -124,6 +123,8 @@ function ping(type='tap'){
  }catch{}
 }
 
+const later=(type,ms)=>ms?setTimeout(ping,ms,type):ping(type);
+
 const mine=()=>g.phase==='play'&&g.turn===0;
 const arranging=()=>!!draft&&!combo;
 const moveNow=()=>({...((combo||!draft)&&selection?selection:{}),t:draft});
@@ -133,7 +134,7 @@ const mini=(n,cl='')=>`<span class="mini ${cl}" style="--c:${fill[n]}">${n}</spa
 const series=h=>`<span class="series">${h.map(c=>mini(rank(c))).join('')}</span>`;
 const artCard=c=>`<span class="paper">${face(c)}</span>`;
 const avatar=i=>`<span class="avatar">${portrait(i)}</span>`;
-const backCard=(n,style)=>`<span class="paper" style="${style}"><svg class="face" viewBox="0 0 120 180"><use href="#back"/></svg></span>`;
+const backCard=(n,style,cl='')=>`<span class="paper ${cl}" style="${style}"><svg class="face" viewBox="0 0 120 180"><use href="#back"/></svg></span>`;
 function bar(){
  return `<header class="bar">${button('scores',`<b>${g.round}</b><span>/${g.n}</span>`,'round','Round '+g.round+' of '+g.n+' · Scores')}
  <nav>${ib('help','help','How to play')}${ib('log','clock','Turn history')}${aud()}${ib('menu','menu','Game menu')}</nav></header>`
@@ -148,7 +149,7 @@ function lastDid(i){
 function seat(pl,i){
  const active=g.phase==='play'&&g.turn===i,count=pl.h.length,pts=totals(g)[i];
  return `<button class="seat ${active?'thinking':''} ${i?'':'you'}" id="seat${i}" data-a="scores" aria-label="${nameOf(i)}, ${count} card${count===1?'':'s'}, ${pl.won.length} captured, ${pl.chips} chip${pl.chips===1?'':'s'}, ${pts} points. See scores">
- ${avatar(i)}<span class="who"><span class="tally"><span title="Captured cards">${icon('stack',14)}${pl.won.length}</span><span title="Chips">${icon('chip',14)}${pl.chips}</span><b title="Points">${num(pts)}</b></span><span class="name">${nameOf(i)}</span></span>
+ ${avatar(i)}<span class="who"><span class="tally"><span class="won" title="Captured cards">${icon('stack',14)}<i>${pl.won.length-owed[i]}</i></span><span title="Chips">${icon('chip',14)}${pl.chips}</span><b title="Points">${num(pts)}</b></span><span class="name">${nameOf(i)}</span></span>
  ${g.n>2?`<span class="power ${pl.combo?'':'spent'}" title="Take + Play ${pl.combo?'available':'used'}">${icon('bolt',14)}</span>`:''}
  ${i?`<span class="backs" aria-hidden="true" style="--n:${count}">${seq(Math.min(16,count),j=>backCard(j,'--j:'+j))}<span class="number">${count}</span></span>`:''}${lastDid(i)}
  </button>`
@@ -156,7 +157,7 @@ function seat(pl,i){
 // Loose things on the table: spare chips, and the cards you have captured.
 const spill=[[8,10,-14],[46,2,20],[70,30,8],[24,40,35],[58,58,-22],[88,8,50],[2,66,10]];
 const loose=()=>`<div class="spill" aria-hidden="true">${spill.map(([x,y,r])=>`<i style="left:${x}%;top:${y}%;--r:${r}deg">${icon('chip',30)}</i>`).join('')}</div>`;
-const pile=()=>`<div class="yourpile" aria-hidden="true">${seq(Math.min(7,g.p[0].won.length),i=>backCard(i,`--r:${[-9,6,-3,12,-13,3,9][i]}deg;--x:${[0,5,-4,3,-2,6,-5][i]}%;--y:${-i*1.5}%`))}</div>`;
+const pile=()=>`<div class="yourpile" aria-hidden="true">${seq(Math.min(7,g.p[0].won.length),i=>backCard(i,`--r:${[-9,6,-3,12,-13,3,9][i]}deg;--x:${[0,5,-4,3,-2,6,-5][i]}%;--y:${-i*1.5}%`,i<g.p[0].won.length-owed[0]?'':'due'))}</div>`;
 function center(){
  if(g.phase==='orient'){
   let a=g.p[0].h.map(invert);
@@ -177,7 +178,7 @@ function center(){
   ${button('flip',icon('flip',18)+'Flip to '+other(c),'flipcard')}
   ${button('right',icon('next'),'ib','Move right',draft.pos===g.p[0].h.length)}</div>`:board.length?`<div class="setname">${own(g.owner)} ${describe(board).toLowerCase()}${g.n>2&&g.takes===g.n-2&&!combo?' · Last chance':''}</div>`:''}</section>`
 }
-function prompt(v,possible){
+function prompt(v){
  if(g.phase==='orient'||g.phase==='ending')return '';
  if(g.turn)return '';
  if(arranging()){
@@ -190,14 +191,13 @@ function prompt(v,possible){
   if(strength(v.set)<=strength(v.b))return 'Select a stronger set to beat the table.';
   return `${describe(v.set)}${v.b.length?'  ·  Capture '+v.b.length:''}${!v.rest.length?'  ·  Go out':''}`
  }
- if(!possible.length)return combo?'No play here. Change the card or its position.':'No stronger set. Take an end card.';
  if(!v.b.length)return 'Select a card or both ends of a set.';
  return combo?'Choose a set that beats the cards left.':canTake(g)?'Select a stronger set or take an end card.':'Out of chips. Select a stronger set.'
 }
-function actionBar(v,possible){
+function actionBar(v){
  const pl=g.p[0],ok=selection&&valid(g,moveNow());
  if(g.phase==='orient')return button('rotate',icon('flip')+'Flip hand','secondary')+button('keep',icon('check')+'Keep hand','primary');
- if(g.turn)return `<div class="waiting">${button('speed',icon('clock',17)+['Relaxed','Normal','Fast'][config.speed]+' pace','secondary')}${button('skip','Skip to my turn','secondary')}</div>`;
+ if(g.turn)return `<div class="waiting">${button('skip','Skip to my turn','secondary')}</div>`;
  const play=button('play',icon(combo?'bolt':'play',18)+(combo?'Take + Play':selection?'Play '+v.set.length:'Play'),'primary','',!ok);
  if(combo)return button('edit','Edit take','secondary')+play;
  if(arranging()){
@@ -206,16 +206,16 @@ function actionBar(v,possible){
    (pl.combo?button('combo',icon('bolt',16)+'Take + Play','special','',!able):'')
  }
  return (v.b.length?button('begin',icon('take',19)+(g.n===2?'Take · 1 chip':'Take'),'secondary','',!canTake(g)):'')+
- (v.b.length&&pl.combo?button('begincombo',icon('bolt',16)+'Take + Play','special','',!options(g).some(m=>m.t&&m.k)):'')+play
+ play
 }
 function bottom(){
- const pl=g.p[0],v=mine()?preview(g,moveNow()):{h:pl.h,b:g.board,set:[],rest:pl.h},possible=plays(v.h,v.b),text=prompt(v,possible);
+ const pl=g.p[0],v=mine()?preview(g,moveNow()):{h:pl.h,b:g.board,set:[],rest:pl.h},text=prompt(v);
  const select=mine()&&!arranging();
  const remove=(combo&&selection)||(!arranging()&&(selection||draft));
  return `<section class="bottom">
  <div class="yourbar">
  <span class="prompt ${selection&&!valid(g,moveNow())?'warn':''}">${text||(g.phase==='orient'?(g.starter?nameOf(g.starter)+' starts':'You start'):'')}</span>
- <div class="handtools">${remove?button(combo&&selection?'clearset':'cancel',icon('close',16)+(draft&&!(combo&&selection)?'Cancel':'Clear'),'clear'):''}${(!g.turn||g.phase==='orient')?button('hint',icon('hint',17)+'Hint','hint'):''}</div>
+ <div class="handtools">${remove?button(combo&&selection?'clearset':'cancel',icon('close',16)+(draft&&!(combo&&selection)?'Cancel':'Clear'),'clear'):''}</div>
  </div>
  <div id="hand" class="hand">${v.h.map((c,i)=>{
  const chosen=selection&&i>=selection.i&&i<selection.i+selection.k,added=draft&&i===draft.pos;
@@ -223,7 +223,7 @@ function bottom(){
  return button('card'+i,`<span class="slip">${artCard(c)}${added?`<span class="badge">${icon('take',14)}</span>`:''}</span>`,
  cl,`Card ${i+1}, ${rank(c)} over ${other(c)}${added?', incoming':''}`,!mine(),`data-id="${ident(c)}" data-idx="${i}" ${select?'aria-pressed="'+!!chosen+'"':''}`)
  }).join('')}</div>
- <div class="actions">${actionBar(v,possible)}</div></section>`
+ <div class="actions">${actionBar(v)}</div></section>`
 }
 function gameScreen(){
  if(g.phase==='result')return results();
@@ -269,7 +269,7 @@ function dealIn(){
 // Cards in the air are copies on a layer above everything. The real card waits, unseen, where its copy will land.
 const sky=document.createElement('div'),flying=new Map();
 sky.id='sky';sky.setAttribute('aria-hidden','true');document.body.append(sky);
-const glide='cubic-bezier(.3,.15,.2,1)',drop=el=>()=>el.remove();
+const glide='cubic-bezier(.3,.15,.2,1)',drop=el=>el.remove();
 function land(root=app){
  for(const [id,{el,copy}] of flying)if(root.contains(el)){copy.remove();el.style.opacity='';flying.delete(id)}
 }
@@ -288,15 +288,50 @@ function capture(){
  const old={};
  if(moving())for(const el of $$('[data-id]'))if(!ghost(el)){
   const id=el.dataset.id,air=flying.get(id),paper=(air?.el===el?air.copy:el).querySelector('.paper');
-  old[id]={...place(paper),paper,zone:air?.el===el?'sky':zone(el)}
+  old[id]={...place(paper),paper,order:Object.keys(old).length,zone:air?.el===el?'sky':zone(el)}
  }
  return old
 }
 const cardsOf=i=>[...$$('#seat'+i+' .backs .paper')].pop()||$('#seat'+i+' .avatar');
+// Captured cards still on their way to each player's score pile, and when the last one gets there.
+const owed=[0,0,0,0,0];
+let landed=0;
+const inAir=()=>Math.max(0,landed-performance.now());
+function stopSweep(){$$('.swept').forEach(drop);owed.fill(0);landed=0}
+function countUp(who){
+ const n=g.p[who].won.length-owed[who],el=$('#seat'+who+' .won i');
+ if(el)el.textContent=n;
+ if(!who)$$('.yourpile .paper').forEach((p,i)=>p.classList.toggle('due',i>=n))
+}
+// Beaten cards go to the winner's score pile one by one, top card first, turning face down on the way.
+// Your pile lies on the table. The others, and yours on small screens, are the count by the name.
+// Returns how long the cards that beat them should wait.
+function sweep(cards,who){
+ const n=cards.length,ms=[1000,780,520][config.speed],gap=Math.min([170,130,80][config.speed],720/n),had=g.p[who].won.length-n;
+ owed[who]+=n;countUp(who);landed=Math.max(landed,performance.now()+ms+gap*(n-1));
+ const lying=who?[]:$$('.yourpile .paper').filter(p=>p.offsetWidth),count=$('#seat'+who+' .won');
+ cards.forEach(({m,w,paper},i)=>{
+  const nth=n-1-i,opt={duration:ms,delay:nth*gap,easing:'linear',fill:'both'},rest=lying[Math.min(had+nth,lying.length-1)];
+  const end=onto(place(rest||count),w),up=new DOMMatrix().translate(0,-w*.12).multiply(m);
+  const copy=document.createElement('div'),front=paper.cloneNode(true),still=.3,turned=.75;
+  copy.className='flight swept';copy.style.width=w+'px';copy.innerHTML=backCard(0,'');copy.prepend(front);sky.append(copy);
+  const turn=(el,a,b)=>tween(el,[{transform:a},{transform:a,offset:still,easing:'ease-in-out'},{transform:b,offset:turned},{transform:b}],opt);
+  turn(front,'rotateY(0deg)','rotateY(180deg)');turn(copy.lastElementChild,'rotateY(-180deg)','rotateY(0deg)');
+  if(!rest)tween(copy,[{opacity:1},{opacity:1,offset:.88},{opacity:0}],opt);
+  tween(copy,[{transform:m.toString(),easing:'ease-out'},{transform:up.toString(),offset:.2,easing:'cubic-bezier(.45,.05,.3,1)'},{transform:end.toString()}],opt).onfinish=()=>{
+   if(!copy.isConnected)return;
+   copy.remove();owed[who]--;countUp(who);ping();
+   tween($('#seat'+who+' .won'),[{scale:1},{scale:1.4,color:'#ffe14a',offset:.35},{scale:1}],280)
+  }
+ });
+ return gap*(n-1)+ms*.4
+}
 // Move every card from where it was. New cards come from a bot's hand; cards no longer shown go to whoever won them.
+// Returns how long the cards wait before they move.
 function travel(before,who=0,{ms,fade=false}={}){
- if(!moving())return;
+ if(!moving())return 0;
  const moves=[];
+ let lead=0;
  for(const el of $$('[data-id]')){
   if(ghost(el))continue;
   const id=el.dataset.id,old=before[id],body=el.firstElementChild;delete before[id];
@@ -308,10 +343,11 @@ function travel(before,who=0,{ms,fade=false}={}){
   moves.push({id,el,old,to})
  }
  if(g.phase==='play'||g.phase==='ending'){
-  const spot=place(who?$('#seat'+who+' .avatar'):[...$$('.yourpile .paper')].filter(x=>x.offsetWidth).pop()||$('#seat0 .avatar'));
-  Object.values(before).forEach(({m,w,paper},i)=>{
-   const end=fade?m:onto(spot,w),{copy,run}=launch(paper,w,[{m,opacity:1,easing:glide},{m:end,opacity:1,offset:fade?.1:.8},{m:end,opacity:0}],{duration:fade?220:500,delay:fade?0:i*25,easing:'linear',lift:1});
-   run.onfinish=drop(copy)
+  const gone=Object.values(before).sort((a,b)=>a.order-b.order);
+  if(gone.length&&!fade)lead=sweep(gone,who);
+  else gone.forEach(({m,w,paper})=>{
+   const {copy,run}=launch(paper,w,[{m,opacity:1},{m,opacity:0}],{duration:220,easing:'linear',lift:1});
+   run.onfinish=()=>drop(copy)
   })
  }
  // Cards bound for your hand move inside it, so they slide in under their neighbors.
@@ -320,15 +356,16 @@ function travel(before,who=0,{ms,fade=false}={}){
   const i=arrivals.findIndex(m=>m.el===el);
   if(i<0){
    const t=old&&between(old,to);
-   if(t)tween(el.firstElementChild,[{transform:t},{transform:'none'}],apart(old,to)<160?ms||310:{duration:430,easing:glide});
+   if(t)tween(el.firstElementChild,[{transform:t},{transform:'none'}],apart(old,to)<160?{duration:ms||310,delay:lead}:{duration:430,delay:lead,easing:glide});
    continue
   }
-  const duration=old?430:[640,475,360][config.speed],delay=i*Math.min(40,160/arrivals.length);
+  const duration=old?430:[640,475,360][config.speed],delay=lead+i*Math.min(40,160/arrivals.length);
   const {copy,run}=launch(el.querySelector('.paper'),to.w,[{m:onto(old||from,to.w)},{m:to.m}],{duration,delay});
   if(!old)tween(copy,[{opacity:0},{opacity:1}],{duration:duration*.25,delay});
   el.style.opacity=0;flying.set(id,{el,copy,to});
   run.onfinish=()=>{if(flying.get(id)?.copy===copy)land(el)}
  }
+ return lead
 }
 
 function tableOfScores(r,detail=false){
@@ -368,8 +405,8 @@ function how(){
  ${ex([3,2,1],[9,9])}${ex([2,2],[7,8])}${ex([6,5],[4,5])}`,
  `<h3>Play</h3><p>Beat the set on the table to collect those cards as points. Your cards become the new set. The remaining cards in your hand slide together.</p>
  <h3>Take</h3><p>Tap either end card on the table, even if you could play. Use either number and place it anywhere in your hand. Tap a position or use the controls to move it. Confirm with Take.</p>
- <p>You can also use Take + Play from the table to preview a possible combination. Use Edit take to choose a different card or position.</p><p>With three or more players, the owner of the set earns one chip. The next player faces the remaining cards. An empty table allows any lead.</p>
- <h3>Take + Play</h3><p>Once per round with three or more players, take a card and immediately play against what remains. You can use the new card or save it. You can change your mind until you confirm.</p>
+ <p>With three or more players, the owner of the set earns one chip. The next player faces the remaining cards. An empty table allows any lead.</p>
+ <h3>Take + Play</h3><p>Once per round with three or more players, take a card and immediately play against what remains. Tap an end card, place it, then choose Take + Play. Use Edit take to go back and change the card or its position. You can use the new card or save it. You can change your mind until you confirm.</p>
  <h3>With two players</h3><p>Each player starts every round with three chips. Pay one to take, then go again. Your opponent gets no chip. Keep playing or taking until you play a set or have no legal move. There is no separate Take + Play action.</p>`,
  `<h3>Ending a round</h3><p>A round ends when someone plays their last card, or when everyone else takes in succession after a play. In a two-player game, the round ends when a player can neither play nor take. Their opponent skips the hand penalty.</p>
  <h3>Counting points</h3><p>Each captured card and each chip is worth one point. Subtract one for each card still in hand. If your set held the table, you skip that penalty. Cards still on the table and unused special actions score nothing.</p>
@@ -378,35 +415,12 @@ function how(){
  ];
  return groups('tab',['Cards','Turns','Scoring'],tab)+`<div class="reading">${pages[tab]}</div>`+button(tab===2?'close':'tab'+(tab+1),['Taking turns','See scoring','Got it'][tab],'primary wide')
 }
-function hintPanel(){
- let msg,example='',desc='';
- if(g.phase==='orient'){
-  tip={flip:preferOther(g.p[0].h,2)};
-  const h=tip.flip?g.p[0].h.map(invert):g.p[0].h;
-  msg=tip.flip?'Flip your hand':'Keep this side';
-  const best=plays(h,[]).sort((a,b)=>b.k-a.k||rank(h[b.i])-rank(h[a.i]))[0];
-  example=series(h.slice(best.i,best.i+best.k));
-  desc=best.k>1?'This side gives you a ready-made group. You can also play a card between two values to join them.':'Look for high singles and cards you can remove to connect neighboring values.'
- }else{
-  const m=choose(g,2);tip=m;const v=preview(g,m);
-  msg=m.t?m.k?'Take + Play':'Take a card':'Play '+phrase(v.set);
-  if(m.t){
-   desc='Take the '+(g.board.length===1?'only':m.t.end?'right':'left')+' card as '+a(rank(v.c))+' and put it '+(m.t.pos===0?'first':m.t.pos===v.h.length-1?'last':'in position '+(m.t.pos+1))+'. ';
-  }
-  if(m.k){
-   example=series(v.set);
-   desc+=(m.t?'Then play ':'Play ')+values(v.set).join(' · ')+(v.rest.length?v.b.length?' to capture '+v.b.length+' card'+(v.b.length===1?'':'s')+'.':' to set the pace.':' to go out.')
-  }else example=series([v.c]);
- }
- return `<div class="advice"><h3>${msg}</h3>${example}<p>${desc}</p><p class="small">You can review the selection before you commit.</p></div>${button('usehint','Preview move','primary wide')}`
-}
 function panel(){
  const toggle=(a,v)=>button(a,`<i></i>`,'toggle '+(v?'yes':''),a==='sound'?'Sound effects':'Animations',false,'role="switch" aria-checked="'+v+'"');
  const menuBtn=(a,k,l)=>button(a,icon(k)+l,'menuitem');
  if(modal==='menu')return menuBtn('help','help','How to play')+menuBtn('scores','cup','Scores')+menuBtn('log','clock','Turn history')+menuBtn('settings','settings','Settings')+menuBtn('home','menu','Main menu')+`<a class="menuitem" href="../../">${icon('shelf')}All games</a>`+`<p class="small">${storeOK?'Your game is saved in this browser.':'Saving is unavailable. Keep this tab open to resume.'}</p>`+button('close','Back to game','primary wide');
  if(modal==='settings')return `<div class="setting">Sound effects ${toggle('sound',config.sound)}</div><div class="setting">Animations ${toggle('motion',moving())}</div><div class="pace">Bot pace</div>${groups('pace',['Relaxed','Normal','Fast'],config.speed)}<p class="small">${!atHome?LEVELS[g.level]+' bots · ':''}${['More time to follow each pickup and play.','Watch each bot take its turn.','Short pauses between turns.'][config.speed]}</p>${button('close','Done','primary wide')}`;
  if(modal==='help')return how();
- if(modal==='hint')return hintPanel();
  if(modal==='new')return `<p class="plain">This will end your current match in round ${g.round} and clear its scores.</p><div class="resultactions">${button('close','Cancel','secondary')}${button('discard','End game','primary')}</div>`;
  if(modal==='scores')return `<div class="kicker">Round ${g.round} of ${g.n} · ${LEVELS[g.level]} bots</div>${tableOfScores(g.phase==='result'?g.rounds[g.round-1]:null)}<p class="small">${g.phase==='result'?'* A player whose set held the table has no hand penalty.':`Won cards and chips score one each. ${g.n===2?'Each take costs a chip.':'The lightning bolt means Take + Play is available.'} Totals update after the round.`}</p>${roundGrid()}${button('close','Done','primary wide')}`;
  if(modal==='log')return `<div class="kicker">Round ${g.round} · ${g.log.length} moves</div>${g.log.length?`<div class="log">${g.log.slice().reverse().map((e,i)=>`<div class="entry">${avatar(e.who)}<div><strong>${nameOf(e.who)}</strong>${e.taken?`<p>Took ${mini(rank(e.taken))} / ${mini(other(e.taken))} from ${e.from?nameOf(e.from):'you'}</p>`:''}${e.set.length?`<p>Played ${series(e.set)}</p>`:''}</div><span>${e.won?'+'+e.won+' won':e.taken?g.n===2?'−1 chip':nameOf(e.from)+' +1':'Lead'}</span></div>`).join('')}</div>`:'<p class="plain">The first move will appear here.</p>'}`
@@ -416,7 +430,7 @@ function show(key){
  const same=modal===key,at=same&&document.activeElement?.dataset?.a,top=same&&key!=='help'?$('.panel').scrollTop:0,open=!!modal;
  if(!modal)lastFocus=document.activeElement?.dataset?.a;
  modal=key;app.inert=true;
- const title={menu:'Game menu',settings:'Settings',log:'Turn history',help:'How to play',hint:'Suggested move',new:'Start over?',scores:'Scores'}[key];
+ const title={menu:'Game menu',settings:'Settings',log:'Turn history',help:'How to play',new:'Start over?',scores:'Scores'}[key];
  overlay.innerHTML=`<div class="veil"><section class="panel modal-${key}${open?' settled':''}" role="dialog" aria-modal="true" aria-label="${title}"><header><h2>${title}</h2>${ib('close','close','Close')}</header>${panel()}</section></div>`;
  $('.panel').scrollTop=top;
  ((at&&overlay.querySelector('[data-a="'+at+'"]'))||overlay.querySelector('button')).focus({preventScroll:true})
@@ -464,12 +478,10 @@ function chooseCard(i){
  }
  redrawHand()
 }
-function begin(e,wantCombo=false){
- let list=options(g,e).filter(m=>m.t&&(!wantCombo||m.k));
- if(!list.length)return;
- let best=list.reduce((a,v)=>evaluate(g,v)>evaluate(g,a)?v:a);
- draft={...best.t};selection=null;combo=wantCombo;
- if(wantCombo)selection={i:best.i,k:best.k};
+// The card always starts upright in the middle of the hand, so its place gives nothing away.
+function begin(end=0){
+ if(!canTake(g))return;
+ draft={end,pos:draft?draft.pos:g.p[0].h.length>>1,flip:false};selection=null;combo=false;
  refresh();ping('take')
 }
 function bubble(label,target,ms=880){
@@ -479,7 +491,7 @@ function bubble(label,target,ms=880){
  const w=tag.getBoundingClientRect().width/2;
  const y=r.top+r.height/2;
  tag.style.left=Math.min(innerWidth-w-6,Math.max(w+6,r.left+Math.min(r.width/2,210)))+'px';tag.style.top=y+'px';
- tween(tag,[{opacity:0,translate:'0 8px'},{opacity:1,translate:'0 0',offset:.14},{opacity:1,offset:.8},{opacity:0,translate:'0 -6px'}],{duration:ms,fill:'both'}).onfinish=drop(tag)
+ tween(tag,[{opacity:0,translate:'0 8px'},{opacity:1,translate:'0 0',offset:.14},{opacity:1,offset:.8},{opacity:0,translate:'0 -6px'}],{duration:ms,fill:'both'}).onfinish=()=>drop(tag)
 }
 async function pickup(m){
  const who=g.turn,e=m.t.end,c=g.board[e],card=$('[data-a="end'+e+'"]'),seat=$('#seat'+who);
@@ -501,7 +513,7 @@ async function pickup(m){
 function schedule(){
  clearTimeout(timer);
  if(atHome||modal||busy||!g||g.phase!=='play'||!g.turn||document.hidden)return;
- timer=setTimeout(()=>perform(choose(g)),[2200,1270,550][config.speed])
+ timer=setTimeout(()=>perform(choose(g)),Math.max([2200,1270,550][config.speed],inAir()+250))
 }
 async function perform(m){
  if(!m||busy||!valid(g,m))return;
@@ -522,21 +534,19 @@ async function perform(m){
  if(g.phase==='result'){
   const real=g,r=g.rounds[g.round-1];
   g={...g,rounds:g.rounds.slice(0,-1),phase:'ending'};
-  render();travel(old,who);
+  render();const lead=travel(old,who);
   $('#turntitle').textContent=r.why==='out'?nameOf(who)+' went out':nameOf(r.win)+' held the table';
   $('.actions').innerHTML='<span class="kicker">Round complete</span>';
   $('.prompt').textContent='';
-  if(m.k)ping('deal');
-  await wait([2100,1420,750][config.speed]);
+  if(m.k)later('deal',lead);
+  await wait(Math.max([2100,1420,750][config.speed],inAir()+450));
   g=real
  }
  render();
  if(g.phase==='play'){
-  travel(old,who);
-  const last=g.log[g.log.length-1];
-  if(last.won)bubble('+'+last.won+' captured',$('#seat'+who),[1150,840,390][config.speed]);
+  const lead=travel(old,who);
   if(m.t&&g.n>2)bubble('+1 chip',$('#seat'+owner),[1280,930,430][config.speed]);
-  if(m.k||!who)ping(m.k?'deal':'take');
+  if(m.k||!who)later(m.k?'deal':'take',lead);
   if(!g.turn&&who)ping('ready')
  }else ping('ready');
  busy=false;
@@ -546,6 +556,7 @@ async function perform(m){
 function skip(){
  if(!g.turn)return;clearTimeout(timer);
  const old=capture();
+ stopSweep();
  while(g.phase==='play'&&g.turn)move(g,choose(g));
  reset();save();render();travel(old,Math.max(0,g.owner),{fade:true});ping('ready')
 }
@@ -559,18 +570,14 @@ function actSetting(a){
 }
 function action(a){
  if(!a)return;
- if(busy){if(['skip','menu','sound','log','scores','speed','help'].includes(a))queued=a;return}
+ if(busy){if(['skip','menu','sound','log','scores','help'].includes(a))queued=a;return}
  if(a!=='sound')ping();
- if(['menu','help','hint','scores','log','new','settings'].includes(a)){tab=0;show(a);return}
+ if(['menu','help','scores','log','new','settings'].includes(a)){tab=0;show(a);return}
  if(a==='close'){hide();return}
  if(a.startsWith('tab')){tab=+a.slice(3);show('help');return}
  if(a==='sound'||a==='motion'||a.startsWith('pace')){actSetting(a);return}
  if(a==='discard'||a==='home'){
   hide();atHome=true;reset();if(a==='discard'){g=null;save()}render();return
- }
- if(a==='usehint'){
-  hide();if(g.phase==='orient'){if(tip.flip)flipHand();return}
-  draft=tip.t||null;combo=!!(draft&&tip.k);selection=tip.k?{i:tip.i,k:tip.k}:null;refresh();return
  }
  if(a.startsWith('players')||a.startsWith('level')){
   if(a.startsWith('players'))config.n=2+Number(a.slice(7));else config.level=+a.slice(5);
@@ -583,7 +590,6 @@ function action(a){
   atHome=false;roundView=0;reset();save();render();dealIn();ping('deal');return
  }
  if(a.startsWith('view')){roundView=+a.slice(4);render();$('.resultinner').classList.add('settled');return}
- if(a==='speed'){config.speed=(config.speed+1)%3;refresh();return}
  if(a==='skip'){skip();return}
  if(a==='rotate'){flipHand();return}
  if(a==='keep'){start(g,range(g.n).filter(i=>i&&preferOther(g.p[i].h,g.level)));save();render();return}
@@ -592,7 +598,6 @@ function action(a){
  if(a.startsWith('end')){begin(+a.slice(3));return}
  switch(a){
   case 'begin':begin();break;
-  case 'begincombo':begin(undefined,true);break;
   case 'combo':combo=true;selection=null;refresh();break;
   case 'clearset':selection=null;redrawHand();break;
   case 'cancel':reset();refresh();break;
