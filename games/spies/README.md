@@ -32,7 +32,7 @@ Three optional rules can be turned on in the menu:
   of the unseen cards. **Expert** plays many such deals to the end of the round for its bids and its plays, for up to
   60 ms a turn. Bots see only what `view` gives them.
 - `cards.mjs`: the card faces and back, drawn as SVG, and the portraits. The box cover and icons use the faces too.
-- `app.mjs`: drawing, card animations, sound, dialogs, the turn loop and saves. `fit` sizes the hand and the trick to
+- `app.mjs`: drawing, card animations, dialogs, the turn loop and saves. `fit` sizes the hand and the trick to
   the space. `travel` moves cards between the hand, the table and the other players, and `gather` turns a won trick
   over onto the bid it covers.
 - `motion.mjs`: where a card sits on the screen, tilt included, so it can move without jumping.

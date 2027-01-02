@@ -122,7 +122,7 @@ a.ib{display:grid;place-items:center}
 
 .mine{grid-area:mine;z-index:3;padding:3px 12px 5px}
 .mine .seat{flex-direction:row;justify-content:center;gap:14px}.mine .person{flex:none}.mine .bids{min-width:0}.mine .bid{flex:0 1 var(--mw);min-width:0}.fits::after{content:"";position:absolute;inset:-9px -3px}
-.mine .bid{--mw:clamp(30px,8.6vw,46px)}.mine .bids{min-height:0;gap:clamp(7px,1vw,12px)}
+.mine .bids{--mw:clamp(30px,8.6vw,46px)}.mine .bids{gap:clamp(7px,1vw,12px)}
 .yourbar{grid-area:yourbar;z-index:4;display:flex;align-items:center;justify-content:center;min-height:36px;padding:3px 12px}
 .prompt{padding:7px 14px;border-radius:20px;background:var(--pill);font-size:clamp(12.5px,1.8vh,15px);font-weight:700;line-height:1.2;text-align:center;text-wrap:balance}.prompt:empty{visibility:hidden}
 .hand{--shown:1;--raise:16px;grid-area:hand;height:clamp(136px,27vh,340px);position:relative;margin:0 12px;z-index:3}
@@ -147,14 +147,14 @@ a.ib{display:grid;place-items:center}
  .mine .seat{gap:10px}.mine .person{--av:38px}
 }
 @media(max-width:600px) and (min-height:740px){.bar{padding-bottom:14px}}
-@media(max-width:359px){.p4{--av:28px;--mw:20px}.p5{--av:24px;--mw:19px}.p4 .name{font-size:12px}.p4 .tally{font-size:11px;gap:4px}.p4 .tally svg{width:10px;height:10px}.p5 .name{font-size:11px}.p4 .seats .avatar{box-shadow:0 0 0 2px #fff6df}.p4 .bids,.p5 .bids{gap:2px}.hand{margin:0 8px}.trump{font-size:13px}.mine .bid{--mw:27px}}
+@media(max-width:359px){.p4{--av:28px;--mw:20px}.p5{--av:24px;--mw:19px}.p4 .name{font-size:12px}.p4 .tally{font-size:11px;gap:4px}.p4 .tally svg{width:10px;height:10px}.p5 .name{font-size:11px}.p4 .seats .avatar{box-shadow:0 0 0 2px #fff6df}.p4 .bids,.p5 .bids{gap:2px}.hand{margin:0 8px}.trump{font-size:13px}.mine .bids{--mw:27px}}
 /* Short phones */
 @media(max-aspect-ratio:1/1) and (max-height:700px){
  .game{padding-bottom:max(4px,env(safe-area-inset-bottom))}.bar{padding-bottom:4px}.round{height:36px}.round b{font-size:21px}.trump{height:36px}.bar .ib{width:34px;height:34px}.bar nav{padding-top:3px}
- .middle{padding-top:8px;gap:3px}.seat{gap:5px}.turntitle{padding:5px 13px;font-size:15px}.caption{font-size:12.5px}.mine{padding-block:0 2px}.mine .person{--av:30px}.mine .bid{--mw:25px}
+ .middle{padding-top:8px;gap:3px}.seat{gap:5px}.turntitle{padding:5px 13px;font-size:15px}.caption{font-size:12.5px}.mine{padding-block:0 2px}.mine .person{--av:30px}.mine .bids{--mw:25px}
  .yourbar{min-height:30px;padding-block:1px}.prompt{padding:5px 11px;font-size:12px}.hand{--raise:13px;height:27vh}.actions{padding:5px 8px 2px;min-height:48px}.actions button{height:41px}
 }
-@media(min-width:601px) and (max-aspect-ratio:1/1){.game{--av:56px;--mw:40px}.mine .bid{--mw:58px}.tray{max-height:330px}.hand{height:30vh}.prompt{font-size:16px}}
+@media(min-width:601px) and (max-aspect-ratio:1/1){.game{--av:56px;--mw:40px}.mine .bids{--mw:58px}.tray{max-height:330px}.hand{height:30vh}.prompt{font-size:16px}}
 /* Wide screens: everyone across the top, and the hand running off the bottom edge. */
 @media(min-aspect-ratio:1/1){
  .game{padding-bottom:0;--mw:clamp(26px,4.7vh,40px);grid-template:"seats seats seats" auto "middle middle middle" minmax(0,1fr) ". yourbar ." auto "mine actions ." auto "hand hand hand" clamp(98px,31vh,300px)/minmax(0,1fr) auto minmax(0,1fr)}
@@ -164,19 +164,19 @@ a.ib{display:grid;place-items:center}
  .middle{padding-top:clamp(6px,1.6vh,18px)}
  .hand{--shown:.7;--raise:20px;height:auto;margin:0 clamp(12px,5vw,90px)}
  .yourbar{min-height:38px}.actions{padding:4px 16px 10px;min-height:64px;min-width:260px}
- .mine{padding:0 0 4px 18px;align-self:end;grid-row:3/5}.mine .seat{justify-content:flex-end;height:100%;align-items:center}.mine .bid{--mw:clamp(28px,6.6vh,56px)}
+ .mine{padding:0 0 4px 18px;align-self:end;grid-row:3/5}.mine .seat{justify-content:flex-end;height:100%;align-items:center}.mine .bids{--mw:clamp(28px,6.6vh,56px)}
  .mine .bids:empty{display:none}
 }
 @media(min-aspect-ratio:1/1) and (min-width:1000px) and (min-height:560px){.backs{display:block}}
 @media(min-aspect-ratio:1/1) and (min-height:800px){.tray{max-height:330px}}
-@media(min-aspect-ratio:1/1) and (max-width:1360px){.p2 .mine .seat,.p3 .mine .seat{gap:8px}.p2 .mine .bids,.p3 .mine .bids{gap:6px}.p2 .mine .bid,.p3 .mine .bid{--mw:clamp(24px,min(6.6vh,2.9vw),50px)}}
+@media(min-aspect-ratio:1/1) and (max-width:1360px){.p2 .mine .seat,.p3 .mine .seat{gap:8px}.p2 .mine .bids,.p3 .mine .bids{gap:6px}.p2 .mine .bid,.p3 .mine .bids{--mw:clamp(24px,min(6.6vh,2.9vw),50px)}}
 @media(min-aspect-ratio:1/1) and (max-height:520px){
  .game{--av:30px;--mw:20px;min-height:310px}.seats{padding:5px 158px 0 62px}.p2 .seats{padding-inline:110px}.seat{gap:4px}.seat .avatar{box-shadow:0 0 0 2px #fff6df}.bids{gap:3px}.seats .extra{min-width:18px;height:18px;padding:0 3px;font-size:11px}.zero{padding:4px 8px;font-size:11px}.passed{display:none}
  .who{padding:3px 8px 4px 17px;gap:1px}.name{font-size:11.5px}.tally{font-size:11px;gap:5px}.tally svg{width:10px;height:10px}
- .round{height:34px;padding:0 13px;font-size:13px}.round b{font-size:19px}.trump{height:22px;font-size:11px;padding-left:9px;gap:3px}.bar .ib{width:32px;height:32px}.bar nav{padding-top:4px;gap:5px}.game .bar .audio{display:none}
+ .round{height:34px;padding:0 13px;font-size:13px}.round b{font-size:19px}.trump{height:22px;font-size:11px;padding-left:9px;gap:3px}.bar .ib{width:32px;height:32px}.bar nav{padding-top:4px;gap:5px}
  .middle{flex-direction:row;gap:12px;padding:3px 10px 0}.turntitle{padding:5px 12px;font-size:13px}.tray{flex:0 1 auto;width:auto;min-width:48%;height:100%}.caption{font-size:12px;width:118px}.caption:empty{display:block}.turntitle{width:118px;white-space:normal;text-align:center}.turntitle .dots{display:none}
  .yourbar{min-height:28px;padding-block:1px}.prompt{padding:5px 11px;font-size:12px}
- .mine .seat{gap:7px}.game .mine .bid{--mw:26px}.mine .bids{gap:5px}.p2 .mine .who,.p3 .mine .who{display:none}.mine{padding-left:10px}.actions{padding:1px 10px 5px;min-height:40px;min-width:150px;gap:7px}.actions button{height:34px;font-size:13.5px;padding:0 13px;border-radius:11px}.actions .primary{min-width:96px}
+ .mine .seat{gap:7px}.game .mine .bids{--mw:26px}.mine .bids{gap:5px}.p2 .mine .who,.p3 .mine .who{display:none}.mine{padding-left:10px}.actions{padding:1px 10px 5px;min-height:40px;min-width:150px;gap:7px}.actions button{height:34px;font-size:13.5px;padding:0 13px;border-radius:11px}.actions .primary{min-width:96px}
  .hand{--raise:12px;--shown:.74}.hc.selected{--lift:-9px}.by{bottom:-9px}.by .avatar{width:19px;height:19px}.felt{--by:9}
 }
 
@@ -223,6 +223,8 @@ a.ib{display:grid;place-items:center}
 #sky{position:fixed;inset:0;z-index:20;overflow:hidden;pointer-events:none}
 .flight{position:absolute;top:0;left:0;transform-origin:0 0}
 .flight .paper{box-shadow:0 1px 0 #efe5cb,0 2px 0 #d8ccae,-4px 10px 14px var(--shade)}
+.arc{display:block;position:relative}.arc>.paper{box-shadow:0 1px 0 #efe5cb,0 2px 0 #d8ccae,-8px 20px 26px var(--shade)}
+.turning .paper{backface-visibility:hidden;-webkit-backface-visibility:hidden}.turning .paper+.paper{position:absolute;inset:0}
 .swept .paper{backface-visibility:hidden;-webkit-backface-visibility:hidden}.swept .paper+.paper{position:absolute;inset:0}
 .spark{position:absolute;top:0;width:7px;border-radius:2px}
 

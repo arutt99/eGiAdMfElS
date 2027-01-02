@@ -44,7 +44,7 @@ const any = a => a[Math.floor(Math.random() * a.length)];
       localStorage.clear();
       if (opts !== null) localStorage.setItem(K + 'settings', typeof opts === 'string' ? opts : JSON.stringify(opts));
       if (game) localStorage.setItem(K + 'match', typeof game === 'string' ? game : JSON.stringify(game));
-    }, [K, game, opts === undefined ? { n: 4, level: 0, speed: 2, sound: false } : opts]);
+    }, [K, game, opts === undefined ? { n: 4, level: 0, speed: 2 } : opts]);
     await page.reload();
     await page.evaluate(() => document.fonts.ready);
     return {
@@ -139,7 +139,7 @@ const any = a => a[Math.floor(Math.random() * a.length)];
     // A whole match by tapping, with a bot choosing for the player.
     async match(name) {
       const n = { phone: 3, small: 5, landscape: 4, short: 5, tablet: 2, desktop: 4 }[name], escape = n !== 4;
-      const t = await open(name, { opts: { n, level: 1, speed: 2, sound: false, escape, cross: true, simple: n === 5 } }), { page } = t;
+      const t = await open(name, { opts: { n, level: 1, speed: 2, escape, cross: true, simple: n === 5 } }), { page } = t;
       await t.act('start');
       for (let i = 0; ; i++) {
         assert.ok(i < 90, 'the match never ended');
@@ -167,7 +167,7 @@ const any = a => a[Math.floor(Math.random() * a.length)];
     },
   };
 
-  const calm = { n: 4, level: 0, speed: 0, sound: false };
+  const calm = { n: 4, level: 0, speed: 0 };
   const checks = {
     async 'a damaged save or odd settings start fresh'() {
       const s = scene({}, g => yours(g, 'play')), swapped = structuredClone(s); swapped.moves[0].push(swapped.moves[0][0]);
@@ -217,6 +217,23 @@ const any = a => a[Math.floor(Math.random() * a.length)];
         assert.deepEqual(r, { start: [], moves: true, end: [], left: 0 }, `${name} ${phase}`);
         await t.done();
       }
+    },
+    async 'cards stay the same size as the hand empties'() {
+      for (const name of Object.keys(SIZES)) for (const n of [2, 4, 5]) {
+        const seen = new Set();
+        for (const left of [8, 6, 3, 1]) {
+          const t = await open(name, { game: scene({ n }, g => yours(g, 'play') && g.p[0].hand.length === left && !g.table.length, bidAll), opts: calm });
+          await t.act('resume'); await table(t);
+          seen.add(await t.page.evaluate(() => ['.hc', '.slot'].map(s => Math.round(document.querySelector(s).offsetWidth)).join()));
+          await t.done();
+        }
+        assert.equal(seen.size, 1, `${name} ${n}: ${[...seen].join(' / ')}`);
+      }
+    },
+    async 'a bot’s card turns face up on its way to the table'() {
+      const t = await open('phone', { motion: true, game: scene({}, g => g.phase === 'play' && g.turn === 1 && g.table.length === 1), opts: calm });
+      await t.act('resume'); await t.page.waitForFunction(() => document.querySelector('.turning')); await t.page.waitForFunction(() => !document.querySelector('.flight'));
+      assert.ok(await t.page.locator('.played').count() >= 2); await t.done();
     },
     async 'a won trick turns over onto the bid it covers, and nothing is left behind'() {
       for (const good of [true, false]) {
