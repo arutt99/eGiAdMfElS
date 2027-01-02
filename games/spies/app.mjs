@@ -1,4 +1,4 @@
-// The table: drawing, dialogs, sound, animation, the turn loop and saves.
+// The table: drawing, dialogs, animation, the turn loop and saves.
 import {range,suit,rank,wild,PASS,ZERO,ROUNDS,SIZE,create,nextRound,options,move,lead,winner,eligible,canCross,champs,over,pack,unpack,covers} from './engine.mjs';
 import {SUITS,title,seq,draw,face,mini,pip,backArt,portrait,ink} from './cards.mjs';
 import {place,onto,between,apart} from './motion.mjs';
@@ -9,8 +9,6 @@ const RULES={cross:['Double-cross','The first to pass may take back every bid an
 const icons={
  shelf:'<path d="M3 10.5 12 3l9 7.5M5 9v11h5v-6h4v6h5V9"/>',
  play:'<path d="M6 4q0-2 2-1l13 8q1.6 1 0 2L8 21q-2 1-2-1Z" fill="currentColor" stroke="none"/>',
- audio:'<path d="M3 9h4l5-4v14l-5-4H3zM16 9q3 3 0 6M19 5.5q6 6.5 0 13"/>',
- quiet:'<path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m0-6-6 6"/>',
  settings:'<path d="m9.5 4 .7-2h3.6l.7 2 2 .9 2.2-.9 2.5 2.7-1 2.1.8 1.9 2 .7v3.4l-2 .8-.9 1.7.7 2.2-2.6 2.3-2.1-.9-1.9.7-.7 2H10l-.9-2-1.9-.9-2.2.7L2.6 19l1-2.1-.9-2-2-.7v-3.5l2.1-.8.9-1.8-.8-2.2 2.5-2.3 2.2.9Z" transform="translate(1.4 .5) scale(.9)"/><circle cx="12" cy="12" r="3.5"/>',
  help:'<circle cx="12" cy="12" r="9.7"/><path d="M9 9a3 3 0 1 1 4.5 2.6Q12 12.5 12 14M12 17.35v.1"/>',
  cup:'<path d="M6 3h12v6a6 6 0 0 1-12 0zM6 5H2q0 7 5 7M18 5h4q0 7-5 7m-5 3v5m-4 1h8"/>',
@@ -37,7 +35,7 @@ const write=(k,o)=>{try{localStorage.setItem('spies.v1:'+k,JSON.stringify(o));re
 const calm=matchMedia('(prefers-reduced-motion: reduce)');
 const config=(()=>{
  const s=get('settings',{})||{},int=(v,lo,hi,d)=>Number.isInteger(v)&&v>=lo&&v<=hi?v:d;
- return {n:int(s.n,2,5,4),level:int(s.level,0,2,1),speed:int(s.speed,0,2,1),sound:s.sound!==false,tap:s.tap===true,motion:typeof s.motion==='boolean'?s.motion:null,cross:s.cross===true,escape:s.escape===true,simple:s.simple===true}
+ return {n:int(s.n,2,5,4),level:int(s.level,0,2,1),speed:int(s.speed,0,2,1),tap:s.tap===true,motion:typeof s.motion==='boolean'?s.motion:null,cross:s.cross===true,escape:s.escape===true,simple:s.simple===true}
 })();
 const moving=()=>config.motion??!calm.matches;
 calm.addEventListener('change',()=>savePrefs());
@@ -50,7 +48,6 @@ const ib=(a,key,desc,cl='')=>button(a,icon(key),'ib '+cl,desc);
 const num=(n,signed=false)=>n<0?'−'+(-n):(n>0&&signed?'+':'')+n;
 const plural=(n,s)=>n+' '+s+(n===1?'':'s');
 const own=i=>i?NAMES[i]+'’s':'Your',verb=(i,a,b)=>NAMES[i]+' '+(i?a:b);
-const aud=()=>ib('sound',config.sound?'audio':'quiet',config.sound?'Mute sound':'Enable sound','audio');
 const shelf=()=>`<a class="ib shelf" href="../../" aria-label="Back to game shelf" title="Back to game shelf">${icon('shelf')}</a>`;
 const groups=(a,list,k)=>`<div class="choices" role="group">${list.map((x,i)=>button(a+i,x,i===k?'picked':'','',false,'aria-pressed="'+(k===i)+'"')).join('')}</div>`;
 const rulesOn=o=>Object.keys(RULES).filter(k=>o[k]).map(k=>RULES[k][0]);
@@ -58,7 +55,7 @@ const note=()=>ruleNote?`${RULES[ruleNote][0]} ${config[ruleNote]?'on':'off'}. $
 function lobby(){
  const resume=g&&!over(g);
  return `<main class="lobby">
- <header class="titlebar">${shelf()}<nav>${button('help',icon('help')+'<span>How to play</span>','how','How to play')}${aud()}${ib('settings','settings','Settings')}</nav></header>
+ <header class="titlebar">${shelf()}<nav>${button('help',icon('help')+'<span>How to play</span>','how','How to play')}${ib('settings','settings','Settings')}</nav></header>
  <div class="welcome"><h1 aria-label="Spies">Sp<span class="eyed">i<svg viewBox="0 0 60 36" aria-hidden="true"><path d="M1 18Q30-16 59 18 30 52 1 18Z" fill="#ffcf5c"/><circle cx="30" cy="18" r="11" fill="#0a2a2c"/><circle cx="30" cy="18" r="4.600" fill="#fff6df"/></svg></span>es</h1>${hero()}
  <div class="setup sheet">${resume?`<div class="saved"><div class="saved-meta"><span class="kicker">In progress</span><b>Round ${g.round} of ${ROUNDS}</b></div>
  <p>${g.n} players · ${LEVELS[g.opt.level]} bots${rulesOn(g.opt).map(r=>' · '+r).join('')}</p></div>
@@ -96,31 +93,6 @@ function spoken(){
  return last+$('#turntitle').textContent.trim()+'. '+($('.caption')?.textContent||'')+' '+$('.prompt').textContent
 }
 const called=({i,c,n})=>NAMES[i]+(c===ZERO?' double-crossed and bid zero':c===PASS?n?' passed with '+plural(n,'bid'):' bid zero':' bid '+title(c));
-function ping(type='tap'){
- if(!config.sound)return;
- try{
-  const a=ping.a||(ping.a=new (window.AudioContext||window.webkitAudioContext)());
-  if(a.state==='suspended')a.resume();
-  const wave=(f,length,amp,offset=0,slide=.72)=>{
-   const o=a.createOscillator(),v=a.createGain(),t=a.currentTime+offset;
-   o.type='sine';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*slide,t+length);
-   v.gain.setValueAtTime(.001,t);v.gain.linearRampToValueAtTime(amp,t+.005);v.gain.exponentialRampToValueAtTime(.0001,t+length);
-   o.connect(v);v.connect(a.destination);o.start(t);o.stop(t+length+.02)
-  };
-  if(type==='tap')wave(560,.07,.05);
-  else if(type==='ready')wave(850,.31,.045);
-  else if(type==='cover'){wave(620,.16,.05,0,1);wave(930,.28,.045,.09,1)}
-  else if(type==='extra')wave(210,.26,.09,0,.6);
-  else if(type==='win')[523,659,784,1047].forEach((f,i)=>wave(f,.42,.05,i*.11,1));
-  else{
-   const b=a.createBuffer(1,Math.floor(a.sampleRate*.128),a.sampleRate),arr=b.getChannelData(0);
-   for(let i=0;i<arr.length;i++)arr[i]=(2*Math.random()-1)*Math.min(1,i/150)*Math.pow(1-i/arr.length,3);
-   const noise=a.createBufferSource(),v=a.createGain(),f=a.createBiquadFilter();
-   noise.buffer=b;v.gain.value=.12;f.type='bandpass';f.frequency.value=type==='sweep'?2500:1400;
-   noise.connect(f);f.connect(v);v.connect(a.destination);noise.start();wave(type==='sweep'?320:185,.115,.1,.025)
-  }
- }catch{}
-}
 
 // Whether the next step is yours. Covering is automatic unless more than one of your bids fits.
 const mine=()=>!!g&&g.turn===0&&(g.phase==='cover'?eligible(g).length>1:g.phase!=='score');
@@ -131,7 +103,7 @@ const tag=c=>`<span class="tag" style="--c:${ink[suit(c)][0]};--t:${ink[suit(c)]
 const suitName=s=>`<span class="suitname" style="--c:${['#7fc4ff','#ff9a86','#ffcf5c','#bcdcd4'][s]}">${pip(s,13)}${SUITS[s]}</span>`;
 function bar(){
  return `<header class="bar"><div class="marks">${button('scores',`<b>${g.round}</b><span>/${ROUNDS}</span>`,'round','Round '+g.round+' of '+ROUNDS+' · Scores')}<span class="trump" title="Blue is trump">${pip(0,13)}Trump</span></div>
- <nav>${ib('help','help','How to play')}${ib('log','clock','Round history')}${aud()}${ib('menu','menu','Game menu')}</nav></header>`
+ <nav>${ib('help','help','How to play')}${ib('log','clock','Round history')}${ib('menu','menu','Game menu')}</nav></header>`
 }
 // Bids lie face up. A covered one has the trick face down on top of it.
 function bidCard(b,i){
@@ -207,24 +179,25 @@ function table(){
  <div id="hand" class="hand">${handCards()}</div><div class="actions">${actions()}</div></main>`
 }
 // Size the hand and the trick to the space. Cards overlap, but each keeps a strip wide
-// enough to read and tap; a hand too big for one row that way gets two.
+// enough to read and tap; a hand too big for one row that way gets two. The full deal sets the
+// card size and the hand's height, so nothing grows as cards are played.
 function fit(){
  const h=$('#hand'),t=$('#felt');if(!h)return;
  h.style.height='';
  const {width:w,height:H}=h.getBoundingClientRect(),k=h.children.length,css=getComputedStyle(h);
  const shown=+css.getPropertyValue('--shown'),lift=parseFloat(css.getPropertyValue('--raise')),room=H-lift;
- const lay=rows=>{
-  const cols=Math.ceil(k/rows),cw=Math.min(168,room/(1.5*shown+(rows-1)*.62),w/(1+.35*(cols-1)));
-  return {rows,cols,cw,step:cols>1?Math.min(cw*.66,(w-cw)/(cols-1)):0}
- };
- const one=lay(1),{rows,cols,cw,step}=k<7||one.step>=27?one:lay(2);
+ const full=SIZE[g.n],size=rows=>Math.min(168,room/(1.5*shown+(rows-1)*.62),w/(1+.35*(Math.ceil(full/rows)-1)));
+ const spread=(cw,cols)=>cols>1?Math.min(cw*.66,(w-cw)/(cols-1)):0;
+ const deep=spread(size(1),full)>=27?1:2,cw=size(deep);
+ // A hand dealt in two rows closes up into one once its cards have room there.
+ const rows=deep>1&&k>1&&spread(cw,k)<cw*.4?2:1,cols=Math.ceil(k/rows),step=spread(cw,cols),spare=(deep-rows)*.31*cw;
  h.style.setProperty('--cw',cw+'px');
  // With the whole hand on show, give any height it doesn't need back to the table.
- if(shown===1)h.style.height=lift+cw*(1.58+(rows-1)*.62)+'px';
+ if(shown===1)h.style.height=lift+cw*(1.58+(deep-1)*.62)+'px';
  Array.from(h.children).forEach((el,i)=>{
   const row=i<cols?0:1,items=row?k-cols:cols,dx=(i%cols)-(items-1)/2,f=dx/Math.max(1,cols/2);
   el.style.setProperty('--x',w/2+dx*step-cw/2+'px');
-  el.style.setProperty('--y',lift+row*.62*cw+(rows>1?0:f*f*cw*.09)+'px');
+  el.style.setProperty('--y',lift+spare+row*.62*cw+(rows>1?0:f*f*cw*.09)+'px');
   el.style.setProperty('--tilt',rows>1?'0deg':f*3.6+'deg')
  });
  const n=t?.children.length;
@@ -246,13 +219,19 @@ const sky=document.createElement('div'),flying=new Map();
 sky.id='sky';sky.setAttribute('aria-hidden','true');document.body.append(sky);
 const glide='cubic-bezier(.3,.15,.2,1)';
 function land(){for(const [id,{el,copy}] of flying){copy.remove();el.style.opacity='';flying.delete(id)}}
-// Send a copy of a card from one place to another, with a small lift on the way.
-function launch(html,w,from,to,{duration,delay=0,fade=false}){
- const copy=document.createElement('div');
- copy.className='flight';copy.style.width=w+'px';copy.innerHTML=html;sky.append(copy);
- const run=tween(copy,[{transform:from.toString()},{transform:to.toString()}],{easing:glide,duration,delay,fill:'both'});
- tween(copy.firstElementChild,[{transform:'none',easing:'ease-out'},{transform:'scale(1.08)',easing:'ease-in-out',offset:.35},{transform:'none'}],{duration,delay,easing:'linear'});
- if(fade)tween(copy,fade==='in'?[{opacity:0},{opacity:1,offset:.25},{opacity:1}]:[{opacity:1},{opacity:1,offset:.75},{opacity:0}],{duration,delay,easing:'linear',fill:'both'});
+// Send a copy of a card from one place to another. It rises towards you, swings over and settles.
+// Turned cards start face down and show their face on the way.
+function launch(html,w,from,to,{duration,fade=false,turned=false}){
+ const copy=document.createElement('div'),opt={duration,easing:'linear',fill:'both'};
+ copy.className='flight';copy.style.width=w+'px';copy.innerHTML=`<span class="arc">${html}${turned?backCard():''}</span>`;sky.append(copy);
+ const arc=copy.firstElementChild,run=tween(copy,[{transform:from.toString()},{transform:to.toString()}],{easing:glide,duration,fill:'both'});
+ tween(arc,[{transform:'none',easing:'cubic-bezier(.3,0,.4,1)'},{transform:'translateY(-9%) scale(1.24)',easing:'cubic-bezier(.5,0,.6,1)',offset:.4},{transform:'none'}],opt);
+ if(turned){
+  arc.classList.add('turning');
+  const turn=(el,a,z)=>tween(el,[{transform:a},{transform:a,offset:.08,easing:'ease-in-out'},{transform:z,offset:.62},{transform:z}],opt);
+  turn(arc.firstElementChild,'rotateY(180deg)','rotateY(0deg)');turn(arc.lastElementChild,'rotateY(0deg)','rotateY(-180deg)')
+ }
+ if(fade)tween(copy,fade==='in'?[{opacity:0},{opacity:1,offset:.12},{opacity:1}]:[{opacity:1},{opacity:1,offset:.75},{opacity:0}],opt);
  return {copy,run}
 }
 const zone=el=>el.classList.contains('hc')?'hand':'table';
@@ -268,14 +247,14 @@ const handOf=i=>[...$$('#seat'+i+' .backs .paper')].filter(p=>p.offsetWidth).pop
 // Move every card from where it was. A bot's card comes from its hand, and bids it takes back return there.
 function travel(before,i=0){
  if(!moving())return;
- const duration=[560,430,320][config.speed];
+ const duration=[820,640,380][config.speed];
  for(const el of $$('[data-id]')){
   const id=el.dataset.id,old=before[id],body=el.querySelector('.paper');delete before[id];
   if(!old&&!i)continue;
   const to=place(body),t=old&&between(old,to);
   if(old&&!t)continue;
   if(old&&zone(el)===old.zone||zone(el)==='hand'){tween(body,[{transform:t},{transform:'none'}],apart(old,to)<160?310:{duration:430,easing:glide});continue}
-  const w=Math.max(to.w,old?.w||0),{copy,run}=launch(`<span class="paper">${body.innerHTML}</span>`,w,onto(old||place(handOf(i)),w),onto(to,w),{duration,fade:old?false:'in'});
+  const w=Math.max(to.w,old?.w||0),{copy,run}=launch(`<span class="paper">${body.innerHTML}</span>`,w,onto(old||place(handOf(i)),w),onto(to,w),{duration,fade:old?false:'in',turned:!old});
   el.style.opacity=0;flying.set(id,{el,copy});
   run.onfinish=()=>{if(flying.get(id)?.copy===copy){copy.remove();el.style.opacity='';flying.delete(id)}}
  }
@@ -301,7 +280,6 @@ async function gather(b){
    turn(copy.firstElementChild,'rotateY(0deg)','rotateY(180deg)');turn(copy.lastElementChild,'rotateY(-180deg)','rotateY(0deg)')
   }else{copy.lastElementChild.remove();tween(copy,[{opacity:1},{opacity:1,offset:.86},{opacity:0}],opt)}
  });
- setTimeout(ping,ms*.4,'sweep');
  await wait(ms)
 }
 
@@ -380,7 +358,7 @@ function panel(){
  const toggle=(a,v,label)=>button(a,`<i></i>`,'toggle '+(v?'yes':''),label,false,'role="switch" aria-checked="'+v+'"');
  const item=(a,k,l)=>button(a,icon(k)+l,'menuitem');
  if(modal==='menu')return item('help','help','How to play')+item('scores','cup','Scores')+item('log','clock','Round history')+item('settings','settings','Settings')+item('home','menu','Main menu')+`<a class="menuitem" href="../../">${icon('shelf')}All games</a>`+`<p class="small">${storeOK?'Your game is saved in this browser.':'Saving is unavailable. Keep this tab open to resume.'}</p>`+button('close','Back to game','primary wide');
- if(modal==='settings')return `<div class="setting">Sound effects ${toggle('sound',config.sound,'Sound effects')}</div><div class="setting">Animations ${toggle('motion',moving(),'Animations')}</div><div class="setting"><span>Play with one tap<small>Skip the confirm step for bids and plays.</small></span> ${toggle('tap',config.tap,'Play with one tap')}</div><div class="pace">Bot pace</div>${groups('pace',['Relaxed','Normal','Fast'],config.speed)}${button('close','Done','primary wide')}`;
+ if(modal==='settings')return `<div class="setting">Animations ${toggle('motion',moving(),'Animations')}</div><div class="setting"><span>Play with one tap<small>Skip the confirm step for bids and plays.</small></span> ${toggle('tap',config.tap,'Play with one tap')}</div><div class="pace">Bot pace</div>${groups('pace',['Relaxed','Normal','Fast'],config.speed)}${button('close','Done','primary wide')}`;
  if(modal==='help')return how();
  if(modal==='player')return playerPanel();
  if(modal==='new')return `<p class="plain">This will end your current match in round ${g.round} and clear its scores.</p><div class="resultactions">${button('close','Cancel','secondary')}${button('discard','End game','primary')}</div>`;
@@ -424,8 +402,7 @@ async function perform(c){
  clearTimeout(timer);busy=true;
  const i=g.turn,stage=g.phase;
  if(stage==='cover')await gather(c);
- const old=capture(),wasMine=mine();
- if(c===ZERO)ping('sweep');
+ const old=capture();
  move(g,c);picked=planned=null;save();finalView=0;
  if(stage==='cover')sky.replaceChildren();
  ending=g.phase==='score';
@@ -433,13 +410,12 @@ async function perform(c){
  if(stage==='cover'){
   if(c>=0)tween($('.bid[data-id="'+c+'"]'),[{scale:1},{scale:1.18,offset:.35},{scale:1}],320);
   else tween($('#seat'+i+' .extra'),[{scale:.4},{scale:1.35,offset:.45},{scale:1}],360);
-  ping(c>=0?'cover':'extra')
- }else{travel(old,i);if(c>=0)ping('deal');else if(c===PASS&&!i)ping()}
+ }else travel(old,i);
  if(ending){
   $$('.delta').forEach((el,k)=>tween(el,[{opacity:0,scale:.3},{opacity:1,scale:1.15,offset:.6},{opacity:1,scale:1}],{duration:380,delay:300+k*110}));
   await wait([3000,2100,1100][config.speed]);ending=false;render();
-  const won=over(g)&&champs(g).includes(0);ping(won?'win':'ready');if(won)confetti()
- }else if(!wasMine&&mine())ping('ready');
+  if(over(g)&&champs(g).includes(0))confetti()
+ }
  busy=false;
  if(queued){const a=queued;queued='';action(a)}
  schedule()
@@ -449,25 +425,21 @@ function skip(){
  clearTimeout(timer);
  const old=capture();
  while(auto())move(g,planned??choose(g,20)),planned=null;
- picked=null;finalView=0;save();render();if(g.phase!=='score')travel(old);ping('ready')
+ picked=null;finalView=0;save();render();if(g.phase!=='score')travel(old)
 }
 function setting(a){
- if(a==='sound')config.sound=!config.sound;
  if(a==='motion')config.motion=!moving();
  if(a==='tap')config.tap=!config.tap;
  if(a.startsWith('pace'))config.speed=+a.slice(4);
- savePrefs();if(a==='sound')ping();
- $$('.audio').forEach(el=>{const on=document.activeElement===el,box=document.createElement('div');box.innerHTML=aud();const fresh=box.firstElementChild;el.replaceWith(fresh);if(on)fresh.focus()});
- if(modal)show(modal)
+ savePrefs();if(modal)show(modal)
 }
 function action(a){
  if(!a)return;
- if(a==='sound'||a==='motion'||a==='tap'||a.startsWith('pace')){if(a!=='sound')ping();setting(a);return}
- if(['menu','help','scores','log','new','settings'].includes(a)||a.startsWith('player')&&!a.startsWith('players')){ping();tab=0;if(a.startsWith('player')){who=+a.slice(6);a='player'}show(a);return}
- if(a==='close'){ping();hide();return}
- if(a.startsWith('tab')){ping();tab=+a.slice(3);show('help');return}
+ if(a==='motion'||a==='tap'||a.startsWith('pace')){setting(a);return}
+ if(['menu','help','scores','log','new','settings'].includes(a)||a.startsWith('player')&&!a.startsWith('players')){tab=0;if(a.startsWith('player')){who=+a.slice(6);a='player'}show(a);return}
+ if(a==='close'){hide();return}
+ if(a.startsWith('tab')){tab=+a.slice(3);show('help');return}
  if(busy){if(['skip','home'].includes(a)){queued=a;if(modal)hide()}return}
- if(a.startsWith('card')||a.startsWith('bid')){}else ping();
  if(a==='discard'||a==='home'){
   hide();atHome=true;picked=planned=null;if(a==='discard'){g=null;save()}render();return
  }
@@ -484,12 +456,12 @@ function action(a){
  if(['start','again','next','resume'].includes(a)){
   const {n,level,cross,escape,simple}=config;
   if(a!=='resume')g=a==='next'?nextRound(g):create(a==='again'?g.opt:{n,level,cross,escape,simple});
-  sky.replaceChildren();atHome=ending=false;finalView=0;picked=planned=null;save();render();if(g.phase!=='score'){dealIn();ping('deal')}return
+  sky.replaceChildren();atHome=ending=false;finalView=0;picked=planned=null;save();render();if(g.phase!=='score')dealIn();return
  }
  if(a.startsWith('view')){finalView=+a.slice(4);render();$('.resultinner').classList.add('settled');return}
  if(a==='skip'){skip();return}
  if(!mine())return;
- if(a.startsWith('card')){const c=+a.slice(4);if(picked===c||config.tap)perform(c);else{ping();pick(c)}return}
+ if(a.startsWith('card')){const c=+a.slice(4);if(picked===c||config.tap)perform(c);else pick(c);return}
  if(a.startsWith('bid')){perform(+a.slice(3));return}
  if(a==='play'&&picked!=null)perform(picked);
  if(a==='pass'){if(!g.p[0].bids.length||canCross(g))show('pass');else perform(PASS)}
