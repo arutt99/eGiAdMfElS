@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- The twelve box covers on the home page. Render with: node home/tools/covers.cjs -->
+<!-- The thirteen box covers on the home page. Render with: node home/tools/covers.cjs -->
 <meta charset="utf-8">
 <link rel="stylesheet" href="../../games/party-line/card.css">
 <style>
@@ -72,10 +72,22 @@ body{margin:0;display:flex;flex-wrap:wrap;gap:20px;background:#333}
 #party-line .pcard{filter:brightness(1.4) saturate(1.15);border-radius:15px;border:3px solid #fff3;box-shadow:inset 0 2px #ffffff40,0 14px 22px #2a083899}
 #party-line .hung:after{content:"";position:absolute;left:76px;top:-17px;width:20px;height:44px;border-radius:5px;background:linear-gradient(90deg,#f7dca4 50%,#d7a960 50%);box-shadow:0 4px 6px #0006}
 
+#spies{background:url(../../games/spies/assets/table.svg) 50% 64%/auto 118%}
+#spies .t{top:50px;font:700 232px/1 DMBold;letter-spacing:-18px;text-indent:-18px;color:#fff6df;transform:skewX(-7deg);text-shadow:0 8px 0 #06302e,0 18px 28px #01141499}
+#spies .t span{position:relative}
+#spies .t svg{position:absolute;width:116px;left:-16px;top:31px;transform:skewX(7deg);overflow:visible;filter:drop-shadow(0 7px 0 #06302e)}
+#sp-cards{inset:0}
+#spies .card{position:absolute;width:244px;height:366px;left:198px;top:346px;border-radius:19px;overflow:hidden;background:#fffaf0;transform-origin:50% 112%;box-shadow:0 3px 0 #b3a47d,-9px 16px 28px #011414b0}
+#spies .card svg{position:absolute;left:3.5%;top:2.35%;width:93%;height:95.3%;border-radius:11px}
+
 .grain{inset:0;mix-blend-mode:overlay;opacity:.5}
 </style>
 <svg width="0" height="0" style="position:absolute"><filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="3" seed="4"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 1.6 -.55"/></filter>
 <filter id="paper"><feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="3"/><feColorMatrix type="saturate" values="0"/></filter></svg>
+
+<div class="c" id="spies">
+ <h1 class="t">Sp<span>i<svg viewBox="0 0 60 36"><path d="M1 18Q30-16 59 18 30 52 1 18Z" fill="#ffcf5c"/><circle cx="30" cy="18" r="11" fill="#0a2a2c"/><circle cx="30" cy="18" r="4.6" fill="#fff6df"/></svg></span>es</h1><div id="sp-cards"></div>
+ <svg class="fill grain" style="opacity:.22"><rect width="100%" height="100%" filter="url(#paper)"/></svg></div>
 
 <div class="c" id="party-line"><svg class="fill" id="pl-confetti" viewBox="0 0 640 800"></svg><div id="pl-cards"></div>
  <h1 class="t">Party Line</h1>
@@ -258,4 +270,9 @@ const rows=[[252,62,[[4,3,.17],[1,12,.5],[2,7,.83]]],[522,58,[[3,8,.03],[0,1,.34
 document.getElementById('pl-cards').innerHTML=rows.map(([y,sag,cards])=>{const at=t=>y+sag*4*t*(1-t);
  return `<svg class="fill" style="position:absolute" viewBox="0 0 640 800"><path d="M-20 ${at(-.03)}Q320 ${y+sag*2} 660 ${at(1.03)}" fill="none" stroke="#fbeec9" stroke-width="5"/></svg>`+
  cards.map(([s,r,t])=>`<div class="hung" style="left:${t*640-86}px;top:${at(t)}px;rotate:${Math.atan(sag*4*(1-2*t)/640)*57.3}deg">${face(cardId(s,r))}</div>`).join('')}).join('');
+</script>
+<script type="module">
+// Spies: the game's own cards, with one still face down.
+import {face,backArt} from '../../games/spies/cards.mjs';
+document.getElementById('sp-cards').innerHTML=[[44,-32],[56,-16],[9,0],[28,16],[0,32]].map(([c,r])=>`<div class="card" style="rotate:${r}deg">${c?face(c):backArt}</div>`).join('');
 </script>
